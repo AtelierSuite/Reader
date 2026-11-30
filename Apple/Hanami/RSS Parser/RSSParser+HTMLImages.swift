@@ -29,7 +29,7 @@ public nonisolated extension RSSParser {
 
     func extractImageFromHTML(_ html: String) -> String? {
         let candidates = imageSourceCandidates(in: html)
-        return candidates.first(where: { isLikelyHeroImage($0) }) ?? candidates.first
+        return candidates.first(where: { isLikelyHeroImage($0) })
     }
 
     func isLikelyHeroImage(_ url: String) -> Bool {
