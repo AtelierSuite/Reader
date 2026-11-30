@@ -47,11 +47,38 @@ public nonisolated extension DatabaseManager {
         }
     }
 
+    struct NLPArticleResult: Sendable {
+        public let articleID: Int64
+        public var didAnalyzeSentiment = false
+        public var sentimentScore: Double?
+        public var didExtractEntities = false
+        public var entities: [(name: String, type: String)] = []
+    }
+
+    /// Commits a chunk of results at once instead of up to four writes per item.
+    func applyNLPResults(_ results: [NLPArticleResult]) throws {
+        guard !results.isEmpty else { return }
+        try database.joinableTransaction {
+            for result in results {
+                if result.didAnalyzeSentiment {
+                    if let score = result.sentimentScore {
+                        try updateSentimentScore(score, for: result.articleID)
+                    }
+                    try markSentimentProcessed(articleId: result.articleID)
+                }
+                if result.didExtractEntities {
+                    try insertEntities(result.entities, for: result.articleID)
+                    try markEntitiesProcessed(articleId: result.articleID)
+                }
+            }
+        }
+    }
+
     // MARK: - Entity CRUD
 
     func insertEntities(_ entities: [(name: String, type: String)], for articleId: Int64) throws {
         guard !entities.isEmpty else { return }
-        try database.transaction {
+        try database.joinableTransaction {
             for entity in entities {
                 try database.run(nlpEntities.insert(
                     nlpEntityArticleID <- articleId,
