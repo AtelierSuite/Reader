@@ -199,7 +199,7 @@ struct PodcastEpisodeView: View {
                    newPhase == .interacting || newPhase == .tracking {
                     isTranscriptAutoScrolling = false
                     isKeepingScreenAwake = false
-                    UIApplication.shared.isIdleTimerDisabled = false
+                    ScreenWakeCoordinator.shared.release(.transcriptFollowAlong)
                 }
             }
             .overlay(alignment: .bottom) {

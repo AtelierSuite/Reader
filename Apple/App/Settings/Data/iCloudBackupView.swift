@@ -98,7 +98,7 @@ struct iCloudBackupView: View {
     private func performBackup() {
         isBackingUp = true
         #if !os(macOS)
-        UIApplication.shared.isIdleTimerDisabled = true
+        ScreenWakeCoordinator.shared.hold(.backup)
         #endif
         Task {
             do {
@@ -109,7 +109,7 @@ struct iCloudBackupView: View {
                 showBackupError = true
             }
             #if !os(macOS)
-            UIApplication.shared.isIdleTimerDisabled = false
+            ScreenWakeCoordinator.shared.release(.backup)
             #endif
             isBackingUp = false
         }
