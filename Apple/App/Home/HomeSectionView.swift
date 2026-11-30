@@ -177,7 +177,9 @@ struct HomeSectionView: View {
             startRefreshWithoutBlocking(source: source)
         }
         .hideReadContentPrompt(
-            isVisible: visibility.containsReadContent(shownArticles, isRead: feedManager.isRead)
+            isVisible: { [visibility, shownArticles, feedManager] in
+                visibility.containsReadContent(shownArticles, isRead: feedManager.isRead)
+            }
         ) {
             Task { await hideShownReadContent() }
         }

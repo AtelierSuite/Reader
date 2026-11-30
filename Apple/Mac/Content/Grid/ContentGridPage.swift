@@ -91,31 +91,13 @@ struct ContentGridPage: View {
     }
 
     private func item(_ article: Article) -> some View {
-        Button {
-            actions.open(.article(article.id))
-        } label: {
-            if style == .cards || style == .scroll {
-                ContentImmersiveTile(
-                    article: article,
-                    feed: feedManager.feedsByID[article.feedID],
-                    isRead: feedManager.isRead(article),
-                    style: style
-                )
-            } else {
-                ContentGridItem(
-                    article: article,
-                    feedTitle: feedManager.feedsByID[article.feedID]?.title,
-                    isRead: feedManager.isRead(article),
-                    style: style
-                )
-            }
-        }
-        .buttonStyle(.plain)
-        .contextMenu {
-            ContentContextMenu(article: article, feedManager: feedManager, actions: actions)
-        }
-        .markReadOnScroll(article: article)
-        .onAppear { loadMoreIfLast(article) }
+        ContentGridCell(
+            article: article,
+            style: style,
+            feedManager: feedManager,
+            actions: actions,
+            onAppear: { loadMoreIfLast(article) }
+        )
     }
 
     private var minimumWidth: CGFloat {

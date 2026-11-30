@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import Synchronization
 
 @Observable
 public final class FeedManager {
@@ -138,6 +139,8 @@ public final class FeedManager {
     public internal(set) var pageHidesReadContent = FeedManager.loadPageHidesReadContent(from: .shared)
 
     @ObservationIgnored nonisolated(unsafe) private var userDefaultsObserver: NSObjectProtocol?
+    /// Defaults writes arrive in bursts, so the checks they trigger are coalesced into one.
+    @ObservationIgnored nonisolated private let isDefaultsCheckScheduled = Atomic<Bool>(false)
     @ObservationIgnored private var lastObservedHideReels: Bool =
         UserDefaults.standard.bool(forKey: FeedManager.hideInstagramReelsDefaultsKey)
 
@@ -158,10 +161,16 @@ public final class FeedManager {
             object: UserDefaults.standard,
             queue: nil
         ) { [weak self] _ in
+            guard let self,
+                  self.isDefaultsCheckScheduled.compareExchange(
+                      expected: false, desired: true, ordering: .relaxed
+                  ).exchanged else { return }
             Task { @MainActor [weak self] in
-                self?.handleHideReelsChangeIfNeeded()
-                self?.reloadRefreshTimestampsFromDefaults()
-                self?.reloadFocusFromDefaults()
+                guard let self else { return }
+                self.isDefaultsCheckScheduled.store(false, ordering: .relaxed)
+                self.handleHideReelsChangeIfNeeded()
+                self.reloadRefreshTimestampsFromDefaults()
+                self.reloadFocusFromDefaults()
             }
         }
     }

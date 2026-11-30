@@ -3,13 +3,11 @@ import Hanami
 
 struct TimelineStyleView: View {
 
-    @Environment(FeedManager.self) var feedManager
     let articles: [Article]
     var onLoadMore: (() -> Void)?
     var headerView: AnyView?
     var usesStackLayout: Bool = false
-    // Computed in init: body re-evaluates on every read-mask flush via
-    // isRead, and regrouping the whole list there costs a Calendar/ICU
+    // Computed in init: regrouping the whole list in body costs a Calendar/ICU
     // call per article.
     private let groups: [(key: String, articles: [Article])]
 
@@ -51,7 +49,7 @@ struct TimelineStyleView: View {
                             })
                             .opacity(0)
 
-                            timelineRow(
+                            TimelineRow(
                                 article: article,
                                 isFirst: index == 0,
                                 isLast: index == group.articles.count - 1,
@@ -98,7 +96,7 @@ struct TimelineStyleView: View {
                         .padding(.bottom, 4)
                     ForEach(Array(group.articles.enumerated()), id: \.element.id) { index, article in
                         ArticleLink(article: article, label: {
-                            timelineRow(
+                            TimelineRow(
                                 article: article,
                                 isFirst: index == 0,
                                 isLast: index == group.articles.count - 1,
@@ -185,39 +183,4 @@ struct TimelineStyleView: View {
         formatter.timeStyle = .none
         return formatter
     }()
-
-    private func titleWeight(isFeatured: Bool, isRead: Bool) -> Font.Weight {
-        if isFeatured { return .semibold }
-        return isRead ? .regular : .medium
-    }
-
-    private func timelineRow(article: Article, isFirst: Bool, isLast: Bool,
-                             isFeatured: Bool = false) -> some View {
-        let isRead = feedManager.isRead(article)
-        return HStack(alignment: .top, spacing: 0) {
-            Group {
-                if let date = article.publishedDate {
-                    RelativeTimeText(date: date)
-                        .font(isFeatured ? .subheadline : .caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("")
-                        .font(isFeatured ? .subheadline : .caption)
-                }
-            }
-            .frame(width: 64, alignment: .trailing)
-            .padding(.top, 12)
-
-            TimelineConnector(isFirst: isFirst, isLast: isLast, isRead: isRead)
-                .frame(width: 28)
-
-            Text(article.displayTitle)
-                .font(isFeatured ? .body : .subheadline)
-                .fontWeight(titleWeight(isFeatured: isFeatured, isRead: isRead))
-                .foregroundStyle(isRead ? .secondary : .primary)
-                .lineLimit(isFeatured ? 3 : 2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 12)
-        }
-    }
 }

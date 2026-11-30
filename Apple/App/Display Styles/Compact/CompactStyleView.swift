@@ -3,30 +3,10 @@ import Hanami
 
 struct CompactStyleView: View {
 
-    @Environment(FeedManager.self) var feedManager
     let articles: [Article]
     var onLoadMore: (() -> Void)?
     var headerView: AnyView?
     var usesStackLayout: Bool = false
-
-    private func articleLabel(for article: Article) -> some View {
-        let isRead = feedManager.isRead(article)
-        return HStack(alignment: .top) {
-            Text(article.displayTitle)
-                .font(.caption)
-                .fontWeight(isRead ? .regular : .medium)
-                .foregroundStyle(isRead ? .secondary : .primary)
-                .lineLimit(3)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            if let date = article.publishedDate {
-                RelativeTimeText(date: date)
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-            }
-        }
-    }
 
     var body: some View {
         if usesStackLayout {
@@ -89,7 +69,7 @@ struct CompactStyleView: View {
 
     private func articleRow(_ article: Article) -> some View {
         ArticleLink(article: article, label: {
-            articleLabel(for: article)
+            CompactArticleLabel(article: article)
                 .markReadOnScroll(article: article)
                 .contentShape(.rect)
         })
