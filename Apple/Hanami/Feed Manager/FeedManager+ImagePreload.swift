@@ -53,8 +53,7 @@ public extension FeedManager {
         limit: Int = 500
     ) async {
         let database = DatabaseManager.shared
-        let articles = (try? database.allArticles(since: cutoff, limit: limit)) ?? []
-        let urls = articles.compactMap { $0.imageURL }
+        let urls = (try? database.articleImageURLs(since: cutoff, limit: limit)) ?? []
         guard !urls.isEmpty else {
             log("ImageBackfill", "no candidate image URLs")
             return

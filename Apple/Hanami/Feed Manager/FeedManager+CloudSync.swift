@@ -81,7 +81,7 @@ public extension FeedManager {
     /// Mirrors `deleteFeed(_:)` minus the tombstone: the deletion originated
     /// remotely, so queueing it again would echo it back to CloudKit.
     private func applyRemoteFeedDeletion(_ feed: Feed) {
-        let articleIDs = (try? database.articles(forFeedID: feed.id)).map { $0.map(\.id) } ?? []
+        let articleIDs = (try? database.articleIDs(forFeedID: feed.id)) ?? []
         try? database.deleteFeed(id: feed.id)
         PodcastDownloadManager.cleanupOrphanedDownloads()
         SpotlightIndexer.removeArticles(feedID: feed.id, articleIDs: articleIDs)

@@ -96,8 +96,10 @@ public nonisolated enum ContentInsights {
         feedsLookup: [Int64: Feed],
         database: DatabaseManager
     ) -> [SimilarContent] {
-        articleIDs.compactMap { articleID in
-            guard let match = try? database.article(byID: articleID) else { return nil }
+        let matches = (try? database.articlesList(withIDs: articleIDs)) ?? []
+        let matchesByID = Dictionary(matches.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return articleIDs.compactMap { articleID in
+            guard let match = matchesByID[articleID] else { return nil }
             let feed = feedsLookup[match.feedID]
             return SimilarContent(
                 article: match,

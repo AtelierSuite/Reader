@@ -8,7 +8,7 @@ public nonisolated extension DatabaseManager {
             .filter(articleIsBookmarked == true && articleIsRead == false)
             .order(articlePublishedDate.desc)
             .limit(limit)
-        return try database.rows(query).map(rowToListArticle)
+        return try readDatabase.rows(query).map(rowToListArticle)
     }
 
     /// Tag names for every bookmark, so searching a list already in memory
@@ -19,7 +19,7 @@ public nonisolated extension DatabaseManager {
         )
         guard !namesByTagID.isEmpty else { return [:] }
         var result: [Int64: [String]] = [:]
-        for row in try database.rows(bookmarkTagItems) {
+        for row in try readDatabase.rows(bookmarkTagItems) {
             guard let name = namesByTagID[row[bookmarkTagItemTagID]] else { continue }
             result[row[bookmarkTagItemArticleID], default: []].append(name)
         }
