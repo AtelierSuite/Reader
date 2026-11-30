@@ -95,14 +95,23 @@ nonisolated enum YouTubePlayerScripts {
             try { callback(); } catch (error) {}
         };
         function containsPlayer(node) {
-            return node.nodeType === 1 && (node.matches('video, .html5-video-player')
-                || node.querySelector('video, .html5-video-player'));
+            if (node.nodeType !== 1) return false;
+            if (node.matches('video, .html5-video-player')) return true;
+            return node.firstElementChild !== null
+                && node.querySelector('video, .html5-video-player') !== null;
+        }
+        function anyContainsPlayer(nodes) {
+            for (var index = 0; index < nodes.length; index++) {
+                if (containsPlayer(nodes[index])) return true;
+            }
+            return false;
         }
         var sharedMutationObserver = new MutationObserver(function(records) {
-            var changed = records.some(function(record) {
-                return Array.from(record.addedNodes).some(containsPlayer)
-                    || Array.from(record.removedNodes).some(containsPlayer);
-            });
+            var changed = false;
+            for (var index = 0; index < records.length && !changed; index++) {
+                changed = anyContainsPlayer(records[index].addedNodes)
+                    || anyContainsPlayer(records[index].removedNodes);
+            }
             if (!changed) return;
             if (mutationPending) return;
             var elapsed = Date.now() - mutationLastRun;

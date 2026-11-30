@@ -123,7 +123,8 @@ struct PodcastEpisodeView: View {
 
                     if isThisEpisode {
                         VStack(spacing: 16) {
-                            TimelineView(.periodic(from: .now, by: 1.0)) { _ in
+                            TimelineView(.periodic(by: 1.0, isPaused: !audioPlayer.isPlaying)) { _ in
+                                let _ = audioPlayer.seekRevision
                                 SeekBarView(
                                     currentTime: audioPlayer.currentTime(),
                                     duration: audioPlayer.duration,
@@ -172,7 +173,8 @@ struct PodcastEpisodeView: View {
 
                     Group {
                         if showingTranscript, let transcript, !transcript.isEmpty {
-                            TimelineView(.periodic(from: .now, by: 1.0)) { _ in
+                            TimelineView(.periodic(by: 1.0, isPaused: !audioPlayer.isPlaying)) { _ in
+                                let _ = audioPlayer.seekRevision
                                 TranscriptView(
                                     segments: transcript,
                                     currentTime: audioPlayer.currentTime(),

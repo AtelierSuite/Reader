@@ -20,6 +20,8 @@ extension YouTubePlayerWebView {
         private var chapterRetryCount = 0
         private var chaptersLoaded = false
         private var autoplayKickAttemptsRemaining = 0
+        private var autoplayKickStartedAt: ContinuousClock.Instant = .now
+        private static let autoplayKickDuration: Duration = .seconds(90)
         private weak var autoplayKickWebView: WKWebView?
 
         init(
@@ -81,6 +83,7 @@ extension YouTubePlayerWebView {
         func beginAutoplayKick(in webView: WKWebView) {
             autoplayKickWebView = webView
             autoplayKickAttemptsRemaining = 180
+            autoplayKickStartedAt = .now
             scheduleAutoplayKick()
         }
 
@@ -89,8 +92,10 @@ extension YouTubePlayerWebView {
             autoplayKickWebView = nil
         }
 
+        /// Checks twice a second while the page is loading, then eases off.
         private func scheduleAutoplayKick() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            let isEager = ContinuousClock.now - autoplayKickStartedAt < .seconds(15)
+            DispatchQueue.main.asyncAfter(deadline: .now() + (isEager ? 0.5 : 2)) { [weak self] in
                 self?.performAutoplayKick()
             }
         }
@@ -98,6 +103,10 @@ extension YouTubePlayerWebView {
         private func performAutoplayKick() {
             guard autoplayKickAttemptsRemaining > 0,
                   let webView = autoplayKickWebView else { return }
+            guard ContinuousClock.now - autoplayKickStartedAt < Self.autoplayKickDuration else {
+                cancelAutoplayKick()
+                return
+            }
             autoplayKickAttemptsRemaining -= 1
             webView.evaluateJavaScript(YouTubePlayerScripts.nativeAutoplayKick) { [weak self] result, _ in
                 DispatchQueue.main.async {
