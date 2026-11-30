@@ -11,6 +11,7 @@ public enum RedditWebFeedError: Error {
 @MainActor
 public final class RedditWebFeedScraper: NSObject, WKNavigationDelegate {
     let webView: WKWebView
+    private var appliesContentBlocker = true
     private var navigationContinuation: CheckedContinuation<Void, Error>?
     private var timeoutTask: Task<Void, Never>?
 
@@ -54,13 +55,25 @@ public final class RedditWebFeedScraper: NSObject, WKNavigationDelegate {
     }
 
     func load(_ url: URL) async throws {
-        try await withCheckedThrowingContinuation { continuation in
-            navigationContinuation = continuation
-            webView.load(.sakura(url: url, timeoutInterval: 20))
-            timeoutTask = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(20))
-                guard !Task.isCancelled else { return }
-                self?.completeNavigation(.failure(RedditWebFeedError.timedOut))
+        if appliesContentBlocker {
+            appliesContentBlocker = false
+            await OffscreenWebViewContentBlocker.apply(.imagesMediaAndFonts, to: webView.configuration)
+        }
+        try Task.checkCancellation()
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                navigationContinuation = continuation
+                webView.load(.sakura(url: url, timeoutInterval: 20))
+                timeoutTask = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(20))
+                    guard !Task.isCancelled else { return }
+                    self?.completeNavigation(.failure(RedditWebFeedError.timedOut))
+                }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                self?.webView.stopLoading()
+                self?.completeNavigation(.failure(CancellationError()))
             }
         }
         try await Task.sleep(for: .seconds(1))
