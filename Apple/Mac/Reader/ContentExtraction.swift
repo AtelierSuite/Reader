@@ -24,6 +24,10 @@ final class ContentExtraction {
         author = result.metadata.author
         publishedDate = result.metadata.publishedDate
         let resolved = result.text ?? article.content ?? article.summary ?? ""
+        if !resolved.isEmpty {
+            await ContentBlock.prepareIdentifiedBlocks(offMainActorFrom: resolved)
+        }
+        guard !Task.isCancelled else { return }
         text = resolved.isEmpty ? nil : resolved
     }
 }

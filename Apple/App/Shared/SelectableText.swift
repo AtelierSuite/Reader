@@ -47,7 +47,7 @@ struct SelectableText: UIViewRepresentable {
         if RubyMarkup.containsRuby(text) {
             context.coordinator.rubyLineBreakGuard.install(on: textView.textLayoutManager)
         }
-        textView.attributedText = buildAttributedString()
+        textView.attributedText = cachedAttributedString()
         context.coordinator.measuredHeights.removeAll()
         textView.invalidateIntrinsicContentSize()
     }
@@ -95,6 +95,24 @@ struct SelectableText: UIViewRepresentable {
             }
             return UIAction { _ in onLinkTap(url) }
         }
+    }
+
+    // NSCache is thread-safe.
+    nonisolated(unsafe) private static let attributedStringCache: NSCache<NSString, NSAttributedString> = {
+        let cache = NSCache<NSString, NSAttributedString>()
+        cache.countLimit = 500
+        return cache
+    }()
+
+    /// Blocks scrolled back into view reuse their parsed text instead of running Markdown again.
+    private func cachedAttributedString() -> NSAttributedString {
+        let key = "\(font.fontName)|\(font.pointSize)|\(textColor.hash)|\(text)" as NSString
+        if let cached = Self.attributedStringCache.object(forKey: key) {
+            return cached
+        }
+        let built = NSAttributedString(attributedString: buildAttributedString())
+        Self.attributedStringCache.setObject(built, forKey: key)
+        return built
     }
 
     private func buildAttributedString() -> NSAttributedString {

@@ -7,11 +7,12 @@ struct FeedImageCarouselView: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            LazyHStack(spacing: 8) {
                 ForEach(Array(urls.enumerated()), id: \.offset) { _, url in
                     CarouselImageView(url: url, height: 300)
                 }
             }
+            .frame(height: 300)
         }
         .scrollClipDisabled()
         .contentMargins(.horizontal, 0)
