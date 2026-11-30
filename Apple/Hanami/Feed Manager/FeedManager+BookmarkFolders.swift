@@ -98,6 +98,14 @@ public extension FeedManager {
         (try? database.latestBookmarkThumbnailURLs(inFolderID: folder.id)) ?? []
     }
 
+    func loadLatestBookmarkThumbnailURLs(in folder: BookmarkFolder) async -> [String] {
+        let database = database
+        let folderID = folder.id
+        return await Task.detached {
+            (try? database.latestBookmarkThumbnailURLs(inFolderID: folderID)) ?? []
+        }.value
+    }
+
     // MARK: - Default Folders
 
     func createDefaultBookmarkFoldersIfNeeded() {
