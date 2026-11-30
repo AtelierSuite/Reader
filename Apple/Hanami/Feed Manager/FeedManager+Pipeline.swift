@@ -296,7 +296,7 @@ public extension FeedManager {
             return
         }
 
-        if !skipImagePreload {
+        if !skipImagePreload, DeviceConditions.allowsAutomaticHeavyWork {
             let imageURLs = insertedArticles.compactMap { $0.imageURL }
             if !imageURLs.isEmpty {
                 log("FeedRefresh.PostInsert", "queuing image preload feedTitle=\(feedTitle) count=\(imageURLs.count)")

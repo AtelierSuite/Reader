@@ -73,7 +73,7 @@ struct MiniPlayerBar: View {
     @ViewBuilder
     private func artwork(for article: Article) -> some View {
         if let imageURL = article.imageURL, let url = URL(string: imageURL) {
-            CachedAsyncImage(url: url) {
+            CachedAsyncImage(url: url, maxPixelSize: 128) {
                 RoundedRectangle(cornerRadius: 6)
                     .fill(.secondary.opacity(0.15))
             }

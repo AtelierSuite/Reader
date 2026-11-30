@@ -62,7 +62,7 @@ struct PodcastEpisodeView: View {
             ScrollView {
                 VStack(spacing: 24) {
                     if let imageURL = article.imageURL, let url = URL(string: imageURL) {
-                        CachedAsyncImage(url: url) {
+                        CachedAsyncImage(url: url, maxPixelSize: 1200) {
                             RoundedRectangle(cornerRadius: 16)
                                 .fill(.secondary.opacity(0.15))
                                 .aspectRatio(1, contentMode: .fit)

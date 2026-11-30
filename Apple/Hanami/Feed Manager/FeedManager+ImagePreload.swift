@@ -14,13 +14,13 @@ public extension FeedManager {
             return out
         }()
 
-        let database = DatabaseManager.shared
+        let cachedURLs = DatabaseManager.shared.cachedImageURLs(among: deduped)
         let candidates: [URL] = deduped.compactMap { urlString in
             guard !urlString.hasPrefix("data:"),
                   let url = URL(string: urlString),
                   let scheme = url.scheme?.lowercased(),
                   scheme == "http" || scheme == "https",
-                  !database.isImageCached(for: urlString) else {
+                  !cachedURLs.contains(urlString) else {
                 return nil
             }
             return url
