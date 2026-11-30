@@ -45,6 +45,8 @@ public extension FeedManager {
         CloudSyncEngine.shared.noteListDeleted(syncID: syncID)
     }
 
+    private static var remoteFeedRefreshConcurrency: Int { 4 }
+
     private func handleRemoteSyncChanges(insertedNewFeeds: Bool) async {
         await loadFromDatabaseInBackground()
         guard insertedNewFeeds else { return }
@@ -58,9 +60,21 @@ public extension FeedManager {
             await self?.refreshIcons(for: newFeeds)
         }
         Task { [weak self] in
-            for feed in newFeeds {
-                try? await self?.refreshFeed(feed)
+            await withTaskGroup(of: Void.self) { group in
+                var remaining = newFeeds.makeIterator()
+                var running = 0
+                while let feed = remaining.next() {
+                    if running == Self.remoteFeedRefreshConcurrency {
+                        await group.next()
+                        running -= 1
+                    }
+                    group.addTask { [weak self] in
+                        try? await self?.refreshFeed(feed, reloadData: false)
+                    }
+                    running += 1
+                }
             }
+            await self?.loadFromDatabaseInBackground(animated: true)
         }
     }
 

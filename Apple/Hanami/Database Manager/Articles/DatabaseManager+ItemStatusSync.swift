@@ -43,7 +43,7 @@ public nonisolated extension DatabaseManager {
 
     func setItemStatusSyncIDs(_ pairs: [(url: String, syncID: String)]) {
         guard !pairs.isEmpty else { return }
-        _ = try? database.transaction {
+        _ = try? database.joinableTransaction {
             for pair in pairs {
                 _ = try database.run(
                     articles.filter(articleURL == pair.url).update(articleStatusSyncID <- pair.syncID)

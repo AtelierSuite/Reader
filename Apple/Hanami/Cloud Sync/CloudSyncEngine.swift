@@ -125,6 +125,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         catchUpPagePreferencesIfNeeded(startedFresh: stateSerialization == nil)
         migrateItemStatusesIfNeeded()
         enqueueDirtyItemStatuses()
+        enqueueItemStatusDeletions()
         log("CloudSyncEngine", "Started (fresh state: \(stateSerialization == nil))")
     }
 
@@ -151,6 +152,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         engine.state.add(pendingRecordZoneChanges: pagePreferenceSyncIDs.map { .saveRecord(Self.recordID(for: $0)) })
         let tombstoneIDs = (try? database.allSyncTombstoneIDs()) ?? []
         engine.state.add(pendingRecordZoneChanges: tombstoneIDs.map { .deleteRecord(Self.recordID(for: $0)) })
+        enqueueItemStatusDeletions()
         log("CloudSyncEngine", "Queued initial sync: \(feedSyncIDs.count) feeds, \(listSyncIDs.count) lists, \(tombstoneIDs.count) tombstones")
     }
 
@@ -211,18 +213,41 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         guard !dirty.isEmpty else { return }
         let syncIDs = dirty.map { (url: $0.url, syncID: Self.itemStatusSyncID(forURL: $0.url)) }
         database.setItemStatusSyncIDs(syncIDs)
+        // A status that exists again must not be deleted by a queued clean-up.
+        database.removeSyncTombstones(syncIDs: syncIDs.map(\.syncID))
         let changes = syncIDs.map { CKSyncEngine.PendingRecordZoneChange.saveRecord(Self.recordID(for: $0.syncID)) }
         engine.state.add(pendingRecordZoneChanges: changes)
         database.clearItemStatusDirty(urls: dirty.map(\.url))
         log("CloudSyncEngine", "Enqueued \(changes.count) item statuses")
     }
 
+    /// The deletions are kept as tombstones and handed to the engine a chunk
+    /// at a time, for the same reason status uploads are capped.
     public func noteItemStatusesDeleted(syncIDs: [String]) {
-        guard let engine, !syncIDs.isEmpty else { return }
-        for syncID in syncIDs {
-            database.setSyncEngineStateData(nil, forKey: Self.archivedRecordKeyPrefix + syncID)
+        guard engine != nil, !syncIDs.isEmpty else { return }
+        Task.detached(priority: .utility) { [weak self] in
+            guard let self else { return }
+            self.database.removeSyncEngineStateData(
+                forKeys: syncIDs.map { Self.archivedRecordKeyPrefix + $0 }
+            )
+            self.database.insertSyncTombstones(syncIDs: syncIDs)
+            self.enqueueItemStatusDeletions()
         }
+    }
+
+    func enqueueItemStatusDeletions() {
+        guard let engine else { return }
+        let isAlreadyDraining = engine.state.pendingRecordZoneChanges.contains { change in
+            guard case .deleteRecord(let recordID) = change else { return false }
+            return Self.isItemStatusID(recordID.recordName)
+        }
+        guard !isAlreadyDraining else { return }
+        let syncIDs = database.syncTombstoneIDs(
+            withPrefix: Self.itemStatusIDPrefix, limit: Self.maxItemStatusEnqueuePerPass
+        )
+        guard !syncIDs.isEmpty else { return }
         engine.state.add(pendingRecordZoneChanges: syncIDs.map { .deleteRecord(Self.recordID(for: $0)) })
+        log("CloudSyncEngine", "Enqueued \(syncIDs.count) item status deletions")
     }
 
     func migrateItemStatusesIfNeeded() {
