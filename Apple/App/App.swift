@@ -87,7 +87,9 @@ struct SakuraRSSApp: App {
                 .onReceive(
                     NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
                 ) { _ in
-                    AppSuspensionCoordinator.shared.appDidEnterBackground()
+                    AppSuspensionCoordinator.shared.appDidEnterBackground { [feedManager] in
+                        feedManager.isLoading || !feedManager.scopedRefreshes.isEmpty
+                    }
                 }
                 .onReceive(
                     NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)
