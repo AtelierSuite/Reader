@@ -68,8 +68,10 @@ public extension FeedManager {
             options: options
         )
         try Task.checkCancellation()
-        try database.updateFeedLastFetched(id: feed.id, date: Date())
-        try? database.saveHTTPValidators(validators, forFeedID: feed.id)
+        try database.writeBatch {
+            try database.updateFeedLastFetched(id: feed.id, date: Date())
+            try? database.saveHTTPValidators(validators, forFeedID: feed.id)
+        }
         if !options.contentOnly {
             FeedManager.scheduleFediverseProbeIfNeeded(for: feed, database: database)
         }
