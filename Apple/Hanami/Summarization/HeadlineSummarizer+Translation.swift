@@ -15,35 +15,31 @@ extension HeadlineSummarizer {
         _ events: [ResolvedEvent]
     ) async -> [ResolvedEvent] {
         let target = displayLanguage
-        return await withTaskGroup(of: (Int, ResolvedEvent).self) { group in
-            for (index, event) in events.enumerated() {
-                group.addTask {
-                    guard let detected = detectLanguage(of: event.headline),
-                          !languagesMatch(detected, target) else {
-                        return (index, event)
-                    }
-                    log(
-                        logModule,
-                        "translating headline (detected=\(detected.minimalIdentifier) -> \(target.minimalIdentifier)): \(event.headline)"
-                    )
-                    if let translated = await translate(headline: event.headline, into: target),
-                       !translated.isEmpty {
-                        return (
-                            index,
-                            ResolvedEvent(
-                                headline: translated,
-                                articleIDs: event.articleIDs,
-                                isMajorWorldEvent: event.isMajorWorldEvent
-                            )
-                        )
-                    }
-                    return (index, event)
-                }
+        var translatedEvents: [ResolvedEvent] = []
+        translatedEvents.reserveCapacity(events.count)
+        for event in events {
+            guard !Task.isCancelled,
+                  let detected = detectLanguage(of: event.headline),
+                  !languagesMatch(detected, target) else {
+                translatedEvents.append(event)
+                continue
             }
-            var indexed: [(Int, ResolvedEvent)] = []
-            for await item in group { indexed.append(item) }
-            return indexed.sorted { $0.0 < $1.0 }.map(\.1)
+            log(
+                logModule,
+                "translating headline (detected=\(detected.minimalIdentifier) -> \(target.minimalIdentifier)): \(event.headline)"
+            )
+            if let translated = await translate(headline: event.headline, into: target),
+               !translated.isEmpty {
+                translatedEvents.append(ResolvedEvent(
+                    headline: translated,
+                    articleIDs: event.articleIDs,
+                    isMajorWorldEvent: event.isMajorWorldEvent
+                ))
+            } else {
+                translatedEvents.append(event)
+            }
         }
+        return translatedEvents
     }
 
     /// The language the app is actually running in (the user's per-app
@@ -91,9 +87,11 @@ extension HeadlineSummarizer {
         let instructions = "Translate the user's text into \(langName). "
             + "Output only the translated text. Keep proper nouns. Do not add commentary."
         do {
-            let session = LanguageModelSession(instructions: instructions)
-            let response = try await session.respond(to: headline)
-            return response.content.trimmingCharacters(in: .whitespacesAndNewlines)
+            return try await withLanguageModelSessionGate {
+                let session = LanguageModelSession(instructions: instructions)
+                let response = try await session.respond(to: headline)
+                return response.content.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
         } catch {
             log(logModule, "translation failed: \(error.localizedDescription)")
             return nil

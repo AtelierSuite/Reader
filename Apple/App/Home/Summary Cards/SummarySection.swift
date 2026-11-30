@@ -253,6 +253,7 @@ private extension SummarySection {
     func maybeAutoRegenerate(count: Int) {
         guard hasGenerated, cachedIsPartial, !isGenerating,
               !feedManager.isLoading,
+              DeviceConditions.allowsAutomaticHeavyWork,
               count >= cachedArticleCountAtGeneration + 3 else { return }
         log(
             "Summary",
@@ -277,7 +278,7 @@ private extension SummarySection {
         // No wait/poll: generate only once the feed has finished loading.
         // While a refresh is in flight, the loading-completion observer (or the
         // end of the swipe-refresh pipeline) drives generation instead.
-        guard !feedManager.isLoading else { return }
+        guard !feedManager.isLoading, !DeviceConditions.isThermallyConstrained else { return }
         isGenerating = true
         await generateHeadlines(for: today)
     }
