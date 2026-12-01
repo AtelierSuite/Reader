@@ -141,6 +141,11 @@ struct SakuraRSSApp: App {
                     }
                 }
         }
+        #if os(iOS)
+        .backgroundTask(.urlSession(PodcastDownloadManager.backgroundSessionIdentifier)) {
+            await Self.finishBackgroundPodcastDownloads()
+        }
+        #endif
         #if os(visionOS)
         // Wide enough for the sidebar split view to stay expanded.
         .defaultSize(width: 1280, height: 820)
@@ -168,6 +173,7 @@ struct SakuraRSSApp: App {
             "Intelligence.ContentInsights.Enabled": true
         ])
         UnreadBadgeMode.migrateRemovedHomeTabModes(defaults: defaults)
+        Self.allowPodcastTranscriptionOnlyWhileOpen()
 
         if defaults.bool(forKey: "App.StartupInProgress") {
             Self.resetSavedNavigationState(defaults: defaults)

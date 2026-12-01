@@ -16,6 +16,9 @@ public final class PodcastTranscriptionQueue {
     @ObservationIgnored var currentTask: Task<Void, Never>?
     @ObservationIgnored var worker: Task<Void, Never>?
 
+    /// Transcription only runs while this allows it; waiting episodes stay queued otherwise.
+    @ObservationIgnored public var canStartWork: @MainActor () -> Bool = { true }
+
     private init() {}
 
     public var isTranscribing: Bool {

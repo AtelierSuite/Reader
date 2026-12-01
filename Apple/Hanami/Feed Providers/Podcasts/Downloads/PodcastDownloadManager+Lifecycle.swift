@@ -6,11 +6,6 @@ public extension PodcastDownloadManager {
         log("PodcastDownload", "Cancelling download for article \(articleID)")
         downloadTasks[articleID]?.cancel()
         downloadTasks[articleID] = nil
-        episodeTasks[articleID]?.cancel()
-        episodeTasks[articleID] = nil
-        if let continuation = downloadContinuations.removeValue(forKey: articleID) {
-            continuation.resume(throwing: CancellationError())
-        }
         activeDownloads[articleID] = nil
         if let dir = episodeDirectory(for: articleID),
            fileManager.fileExists(atPath: dir.path) {
@@ -50,6 +45,8 @@ public extension PodcastDownloadManager {
             try? DatabaseManager.shared.setDownloadPath(nil, for: identifier)
             try? DatabaseManager.shared.clearCachedTranscript(for: identifier)
         }
+        downloadTasks.values.forEach { $0.cancel() }
+        downloadTasks.removeAll()
         downloadedIDs.removeAll()
         activeDownloads.removeAll()
         log("PodcastDownload", "All downloads deleted")

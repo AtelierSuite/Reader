@@ -6,10 +6,11 @@ public extension PodcastDownloadManager {
         log("PodcastDownload", "Download completed for article \(articleID)")
         activeDownloads[articleID] = DownloadProgress(state: .completed, progress: 1.0)
         downloadTasks[articleID] = nil
-        episodeTasks[articleID] = nil
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(1))
-            self?.activeDownloads[articleID] = nil
+            if self?.activeDownloads[articleID]?.state == .completed {
+                self?.activeDownloads[articleID] = nil
+            }
         }
     }
 
@@ -21,6 +22,5 @@ public extension PodcastDownloadManager {
             error: error
         )
         downloadTasks[articleID] = nil
-        episodeTasks[articleID] = nil
     }
 }

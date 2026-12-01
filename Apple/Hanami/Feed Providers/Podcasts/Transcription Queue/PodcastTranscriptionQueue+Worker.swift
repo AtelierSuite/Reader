@@ -3,7 +3,7 @@ import Foundation
 extension PodcastTranscriptionQueue {
 
     func startWorkerIfNeeded() {
-        guard worker == nil, !waitingArticleIDs.isEmpty else { return }
+        guard worker == nil, !waitingArticleIDs.isEmpty, canStartWork() else { return }
         worker = Task { [weak self] in
             while let self, let articleID = self.takeNextArticleID() {
                 let task = Task { await self.transcribe(articleID: articleID) }
@@ -17,7 +17,7 @@ extension PodcastTranscriptionQueue {
     }
 
     private func takeNextArticleID() -> Int64? {
-        guard !waitingArticleIDs.isEmpty else { return nil }
+        guard !waitingArticleIDs.isEmpty, canStartWork() else { return nil }
         let articleID = waitingArticleIDs.removeFirst()
         currentArticleID = articleID
         return articleID

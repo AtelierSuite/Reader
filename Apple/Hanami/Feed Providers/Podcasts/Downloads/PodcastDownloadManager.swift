@@ -7,6 +7,8 @@ public final class PodcastDownloadManager: NSObject, URLSessionDownloadDelegate 
 
     public static let shared = PodcastDownloadManager()
 
+    public nonisolated static let backgroundSessionIdentifier = "com.tsubuzaki.SakuraRSS.PodcastDownloads"
+
     public var activeDownloads: [Int64: DownloadProgress] = [:]
 
     public var hasWorkInProgress: Bool {
@@ -19,30 +21,63 @@ public final class PodcastDownloadManager: NSObject, URLSessionDownloadDelegate 
 
     public var urlSession: URLSession!
     public var downloadTasks: [Int64: URLSessionDownloadTask] = [:]
-    public var taskArticleIDs: [Int: Int64] = [:]
-    public var downloadContinuations: [Int64: CheckedContinuation<URL, any Error>] = [:]
     public let fileManager = FileManager.default
 
-    public var episodeTasks: [Int64: Task<Void, Never>] = [:]
+    @ObservationIgnored var backgroundEventWaiters: [CheckedContinuation<Void, Never>] = []
 
     private override init() {
         super.init()
-        let config = URLSessionConfiguration.default
-        config.waitsForConnectivity = true
-        config.timeoutIntervalForRequest = 60
-        config.timeoutIntervalForResource = 3600
-        config.httpAdditionalHeaders = ["User-Agent": sakuraUserAgent]
         self.urlSession = URLSession(
-            configuration: config,
+            configuration: Self.sessionConfiguration(),
             delegate: self,
             delegateQueue: nil
         )
+        restoreRunningDownloads()
         Task { [weak self] in
             let ids = await Self.verifiedDownloadedIDs()
-            self?.downloadedIDs = ids
+            self?.downloadedIDs.formUnion(ids)
         }
         Task.detached(priority: .utility) {
             PodcastTranscriber.removeLegacyModel()
+        }
+    }
+
+    private static func sessionConfiguration() -> URLSessionConfiguration {
+        #if os(iOS)
+        let configuration = URLSessionConfiguration.background(withIdentifier: backgroundSessionIdentifier)
+        configuration.sessionSendsLaunchEvents = true
+        configuration.isDiscretionary = false
+        #else
+        let configuration = URLSessionConfiguration.default
+        configuration.waitsForConnectivity = true
+        #endif
+        configuration.timeoutIntervalForRequest = 60
+        configuration.timeoutIntervalForResource = 24 * 3600
+        configuration.httpAdditionalHeaders = ["User-Agent": sakuraUserAgent]
+        return configuration
+    }
+
+    /// Downloads keep running while the app is closed, so a new launch has to pick them back up.
+    private func restoreRunningDownloads() {
+        urlSession.getAllTasks { tasks in
+            let running = tasks.compactMap { task -> (PodcastDownloadTag, URLSessionDownloadTask)? in
+                guard let downloadTask = task as? URLSessionDownloadTask,
+                      downloadTask.state == .running || downloadTask.state == .suspended,
+                      let tag = PodcastDownloadTag(taskDescription: downloadTask.taskDescription) else {
+                    return nil
+                }
+                return (tag, downloadTask)
+            }
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                for (tag, downloadTask) in running where downloadTasks[tag.articleID] == nil {
+                    downloadTasks[tag.articleID] = downloadTask
+                    activeDownloads[tag.articleID] = DownloadProgress(
+                        state: .downloading,
+                        progress: downloadTask.progress.fractionCompleted
+                    )
+                }
+            }
         }
     }
 }
