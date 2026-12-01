@@ -27,8 +27,7 @@ struct PodcastPlayerView: View {
                     if showingTranscript, let transcript, !transcript.isEmpty {
                         TranscriptView(
                             segments: transcript,
-                            currentTime: isCurrentEpisode ? player.currentTime() : 0,
-                            isPlaying: isCurrentEpisode && player.isPlaying,
+                            playbackTime: { isCurrentEpisode ? player.currentTime() : 0 },
                             onSeek: seek,
                             scrollProxy: scrollProxy,
                             isAutoScrolling: $isTranscriptAutoScrolling

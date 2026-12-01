@@ -13,6 +13,8 @@ nonisolated struct TranscriptSegmentBuilder {
     private var segmentStart: TimeInterval?
     private var segmentEnd: TimeInterval = 0
     private var segmentSpeaker: String?
+    private var wordOffsets: [Int] = []
+    private var wordStarts: [TimeInterval] = []
 
     /// `separatesPieces` is for sources whose pieces are whole words or lines without their own spacing.
     mutating func consume(
@@ -41,6 +43,11 @@ nonisolated struct TranscriptSegmentBuilder {
         if let end {
             segmentEnd = max(segmentEnd, end)
         }
+        if let start {
+            let leadingWhitespace = piece.prefix { $0.isWhitespace }.count
+            wordOffsets.append(buffer.count + leadingWhitespace)
+            wordStarts.append(start)
+        }
         buffer.append(piece)
 
         guard let segmentStart else { return }
@@ -55,14 +62,20 @@ nonisolated struct TranscriptSegmentBuilder {
         defer {
             buffer = ""
             segmentStart = nil
+            wordOffsets = []
+            wordStarts = []
         }
         guard !trimmed.isEmpty, let start = segmentStart else { return }
+        let trimmedPrefixLength = buffer.prefix { $0.isWhitespace || $0.isNewline }.count
+        let hasWordTimings = wordOffsets.count > 1
         segments.append(TranscriptSegment(
             id: segments.count,
             start: start,
             end: max(segmentEnd, start + 0.001),
             text: trimmed,
-            speaker: segmentSpeaker
+            speaker: segmentSpeaker,
+            wordOffsets: hasWordTimings ? wordOffsets.map { max(0, $0 - trimmedPrefixLength) } : nil,
+            wordStarts: hasWordTimings ? wordStarts.map { ($0 * 100).rounded() / 100 } : nil
         ))
     }
 

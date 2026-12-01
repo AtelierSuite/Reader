@@ -282,6 +282,7 @@
 				"Petal/Element Picker/PetalElementPickerWebView+JS.swift",
 				Petal/PetalRecipeField.swift,
 				Petal/PetalSelectorField.swift,
+				"Podcast Player/TranscriptSegmentRow.swift",
 				"Podcast Player/TranscriptView.swift",
 				Settings/Browsing/BrowsingSettingsView.swift,
 				Settings/Browsing/ExcludedSitesView.swift,

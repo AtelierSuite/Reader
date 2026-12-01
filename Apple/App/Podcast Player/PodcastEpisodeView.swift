@@ -173,16 +173,13 @@ struct PodcastEpisodeView: View {
 
                     Group {
                         if showingTranscript, let transcript, !transcript.isEmpty {
-                            TimelineView(.periodic(from: .now, by: 1.0)) { _ in
-                                TranscriptView(
-                                    segments: transcript,
-                                    currentTime: audioPlayer.currentTime(),
-                                    isPlaying: audioPlayer.isPlaying,
-                                    onSeek: { audioPlayer.seek(to: $0) },
-                                    scrollProxy: scrollProxy,
-                                    isAutoScrolling: $isTranscriptAutoScrolling
-                                )
-                            }
+                            TranscriptView(
+                                segments: transcript,
+                                playbackTime: { audioPlayer.currentTime() },
+                                onSeek: { audioPlayer.seek(to: $0) },
+                                scrollProxy: scrollProxy,
+                                isAutoScrolling: $isTranscriptAutoScrolling
+                            )
                             .transition(.blurReplace)
                         } else {
                             episodeNotes

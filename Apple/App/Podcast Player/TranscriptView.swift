@@ -1,11 +1,11 @@
 import SwiftUI
 import Hanami
 
+/// Reads the playback position itself, so the transcript follows along wherever it is shown.
 struct TranscriptView: View {
 
     let segments: [TranscriptSegment]
-    let currentTime: TimeInterval
-    let isPlaying: Bool
+    let playbackTime: () -> TimeInterval
     let onSeek: (TimeInterval) -> Void
     /// Proxy from the enclosing scroll view; required so auto-follow doesn't nest scroll views.
     let scrollProxy: ScrollViewProxy
@@ -13,14 +13,48 @@ struct TranscriptView: View {
 
     @State private var lastActiveID: Int?
 
-    private var activeSegmentID: Int? {
-        guard !segments.isEmpty else { return nil }
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+            let activeSegmentID = activeSegmentID(at: playbackTime())
+            LazyVStack(alignment: .leading, spacing: 10) {
+                ForEach(segments.indices, id: \.self) { index in
+                    let segment = segments[index]
+                    if let speaker = segment.speaker, index == 0 || segments[index - 1].speaker != speaker {
+                        Text(speaker)
+                            .font(.footnote)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.secondary)
+                            .padding(.top, index == 0 ? 0 : 8)
+                    }
+                    TranscriptSegmentRow(
+                        segment: segment,
+                        isActive: segment.id == activeSegmentID,
+                        playbackTime: playbackTime,
+                        onSeek: onSeek
+                    )
+                    .id(segment.id)
+                }
+            }
+            .padding(.vertical, 12)
+            .onChange(of: activeSegmentID) { _, newID in
+                guard isAutoScrolling, let newID else { return }
+                if newID != lastActiveID {
+                    lastActiveID = newID
+                    withAnimation(.smooth) {
+                        scrollProxy.scrollTo(newID, anchor: .center)
+                    }
+                }
+            }
+        }
+    }
+
+    private func activeSegmentID(at time: TimeInterval) -> Int? {
         var low = 0
         var high = segments.count - 1
         var result: Int?
         while low <= high {
             let mid = (low + high) / 2
-            if segments[mid].start <= currentTime {
+            if segments[mid].start <= time {
                 result = segments[mid].id
                 low = mid + 1
             } else {
@@ -28,48 +62,5 @@ struct TranscriptView: View {
             }
         }
         return result
-    }
-
-    var body: some View {
-        LazyVStack(alignment: .leading, spacing: 10) {
-            ForEach(segments.indices, id: \.self) { index in
-                let segment = segments[index]
-                if let speaker = segment.speaker, index == 0 || segments[index - 1].speaker != speaker {
-                    Text(speaker)
-                        .font(.footnote)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, index == 0 ? 0 : 8)
-                }
-                segmentText(segment)
-                    .id(segment.id)
-            }
-        }
-        .padding(.vertical, 12)
-        .onChange(of: activeSegmentID) { _, newID in
-            guard isAutoScrolling, let newID else { return }
-            if newID != lastActiveID {
-                lastActiveID = newID
-                withAnimation(.smooth) {
-                    scrollProxy.scrollTo(newID, anchor: .center)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func segmentText(_ segment: TranscriptSegment) -> some View {
-        let isActive = segment.id == activeSegmentID
-        Text(segment.text)
-            .font(.body)
-            .fontWeight(.semibold)
-            .lineSpacing(4)
-            .foregroundStyle(isActive ? Color.primary : Color.primary.opacity(0.4))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(.rect)
-            .onTapGesture {
-                onSeek(segment.start)
-            }
-            .animation(.smooth, value: isActive)
     }
 }
