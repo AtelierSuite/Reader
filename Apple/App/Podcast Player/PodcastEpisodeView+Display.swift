@@ -16,6 +16,11 @@ extension PodcastEpisodeView {
         transcriptionQueue.statuses[article.id]
     }
 
+    var canCreateTranscript: Bool {
+        isDownloaded && transcript == nil && PodcastTranscriber.isAvailable
+            && !(transcriptionStatus?.isActive ?? false)
+    }
+
     var canPlay: Bool {
         isDownloaded || !isOffline
     }

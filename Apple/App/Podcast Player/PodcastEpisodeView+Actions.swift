@@ -10,6 +10,9 @@ extension PodcastEpisodeView {
         if isSummarizing {
             return String(localized: "Article.Summarizing", table: "Articles")
         }
+        if transcriptionStatus?.isActive ?? false {
+            return String(localized: "Transcript.Creating", table: "Podcast")
+        }
         return nil
     }
 }

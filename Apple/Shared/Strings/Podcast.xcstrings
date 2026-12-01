@@ -1691,6 +1691,136 @@
         }
       }
     },
+    "Transcript.Create" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkript erstellen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Transcript"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer une transcription"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea trascrizione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしを作成"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크립트 생성"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcriptie maken"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạo bản chép lời"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建转录文本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立轉錄文字"
+          }
+        }
+      }
+    },
+    "Transcript.Creating" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkript wird erstellt …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creating Transcript…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Création de la transcription…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creazione della trascrizione…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしを作成中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크립트 생성 중…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcriptie maken…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang tạo bản chép lời…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在创建转录文本…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在建立轉錄文字…"
+          }
+        }
+      }
+    },
     "Transcript.FollowAlong" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1892,61 +2022,61 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dadurch werden alle zwischengespeicherten Podcast-Transkripte von diesem Gerät entfernt. Sie können sie durch erneutes Herunterladen der Episoden regenerieren."
+            "value" : "Dadurch werden alle Podcast-Transkripte von diesem Gerät entfernt. Sie können sie über jede heruntergeladene Episode erneut erstellen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This will remove all cached podcast transcripts from this device. You can regenerate them by re-downloading episodes."
+            "value" : "This will remove all podcast transcripts from this device. You can create them again from each downloaded episode."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cela supprimera toutes les transcriptions de podcast en cache de cet appareil. Vous pourrez les régénérer en retéléchargeant les épisodes."
+            "value" : "Cela supprimera toutes les transcriptions de podcast de cet appareil. Vous pourrez les recréer depuis chaque épisode téléchargé."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo rimuoverà tutte le trascrizioni podcast memorizzate da questo dispositivo. Puoi rigenerarle riscaricando gli episodi."
+            "value" : "Questo rimuoverà tutte le trascrizioni dei podcast da questo dispositivo. Puoi crearle di nuovo da ogni episodio scaricato."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この操作により、キャッシュされたすべてのポッドキャスト文字起こしがデバイスから削除されます。エピソードを再ダウンロードすることで再生成できます。"
+            "value" : "この操作により、すべてのポッドキャスト文字起こしがデバイスから削除されます。ダウンロード済みのエピソードから再度作成できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 기기에서 캐시된 모든 팟캐스트 스크립트가 삭제됩니다. 에피소드를 다시 다운로드하여 재생성할 수 있습니다."
+            "value" : "이 기기에서 모든 팟캐스트 스크립트가 삭제됩니다. 다운로드한 각 에피소드에서 다시 생성할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiermee worden alle in de cache opgeslagen podcasttranscripties van dit apparaat verwijderd. Je kunt ze opnieuw genereren door afleveringen opnieuw te downloaden."
+            "value" : "Hiermee worden alle podcasttranscripties van dit apparaat verwijderd. Je kunt ze opnieuw maken vanuit elke gedownloade aflevering."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thao tác này sẽ xóa tất cả bản chép lời podcast đã lưu trong bộ nhớ đệm khỏi thiết bị này. Bạn có thể tạo lại bằng cách tải xuống lại các tập."
+            "value" : "Thao tác này sẽ xóa tất cả bản chép lời podcast khỏi thiết bị này. Bạn có thể tạo lại từ từng tập đã tải xuống."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这将从此设备中删除所有缓存的播客转录文本。您可以通过重新下载单集来重新生成。"
+            "value" : "这将从此设备中删除所有播客转录文本。您可以从每个已下载的单集重新创建。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這將從此裝置中移除所有快取的Podcast轉錄文字。您可以透過重新下載單集來重新產生。"
+            "value" : "這將從此裝置中移除所有Podcast轉錄文字。您可以從每個已下載的單集重新建立。"
           }
         }
       }
@@ -2152,7 +2282,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Transkripte werden auf deinem Gerät erstellt. Jede Sprache wird geladen, sobald sie zum ersten Mal benötigt wird."
+            "value" : "Transkripte werden auf Ihrem Gerät erstellt. Jede Sprache wird geladen, sobald sie zum ersten Mal benötigt wird."
           }
         },
         "en" : {

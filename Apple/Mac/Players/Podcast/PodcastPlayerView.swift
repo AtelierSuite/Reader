@@ -83,20 +83,16 @@ struct PodcastPlayerView: View {
                 }
                 HStack(spacing: 8) {
                     PodcastDownloadControl(article: article)
-                    transcriptToggle
+                    PodcastTranscriptControl(
+                        article: article,
+                        hasTranscript: !(transcript?.isEmpty ?? true),
+                        showingTranscript: $showingTranscript
+                    )
                 }
                 .buttonStyle(.bordered)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-    }
-
-    private var transcriptToggle: some View {
-        Toggle(isOn: $showingTranscript.animation(.smooth.speed(2.0))) {
-            Label(String(localized: "Transcripts.Title", table: "Podcast"), systemImage: "quote.bubble")
-        }
-        .toggleStyle(.button)
-        .disabled(transcript?.isEmpty ?? true)
     }
 
     private func loadTranscript() {

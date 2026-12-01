@@ -32,6 +32,15 @@ extension PodcastEpisodeView {
                 }
             }
 
+            if canCreateTranscript {
+                Divider()
+                Button {
+                    transcriptionQueue.enqueue(articleID: article.id)
+                } label: {
+                    Label(String(localized: "Transcript.Create", table: "Podcast"), systemImage: "quote.bubble")
+                }
+            }
+
             if article.hasLink, let articleURL = URL(string: article.url) {
                 Divider()
                 Button {
