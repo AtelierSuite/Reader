@@ -38,29 +38,34 @@ public extension FeedManager {
         }
 
         var inserted: [InsertedOPMLFeed] = []
-        for opmlFeed in opmlFeeds {
-            if database.feedExists(url: opmlFeed.xmlURL) {
-                continue
+        try database.writeBatch {
+            for opmlFeed in opmlFeeds {
+                if database.feedExists(url: opmlFeed.xmlURL) {
+                    continue
+                }
+                let siteURL = opmlFeed.htmlURL.isEmpty
+                    ? (FeedProviderRegistry.inferredSiteURL(forFeedURL: opmlFeed.xmlURL) ?? "")
+                    : opmlFeed.htmlURL
+                let feedID = try database.insertFeed(
+                    title: opmlFeed.title,
+                    url: opmlFeed.xmlURL,
+                    siteURL: siteURL,
+                    description: opmlFeed.description,
+                    category: opmlFeed.category
+                )
+                inserted.append(InsertedOPMLFeed(
+                    feedID: feedID,
+                    url: opmlFeed.xmlURL,
+                    siteURL: siteURL,
+                    category: opmlFeed.category,
+                    title: opmlFeed.title
+                ))
             }
-            let siteURL = opmlFeed.htmlURL.isEmpty
-                ? (FeedProviderRegistry.inferredSiteURL(forFeedURL: opmlFeed.xmlURL) ?? "")
-                : opmlFeed.htmlURL
-            let feedID = try database.insertFeed(
-                title: opmlFeed.title,
-                url: opmlFeed.xmlURL,
-                siteURL: siteURL,
-                description: opmlFeed.description,
-                category: opmlFeed.category
-            )
-            generateAcronymIcon(feedID: feedID, title: opmlFeed.title)
-            CloudSyncEngine.shared.noteFeedChanged(syncID: (try? database.feed(byID: feedID))?.syncID)
-            inserted.append(InsertedOPMLFeed(
-                feedID: feedID,
-                url: opmlFeed.xmlURL,
-                siteURL: siteURL,
-                category: opmlFeed.category,
-                title: opmlFeed.title
-            ))
+        }
+        // Sync IDs are read back once the batch has been committed.
+        for row in inserted {
+            generateAcronymIcon(feedID: row.feedID, title: row.title)
+            CloudSyncEngine.shared.noteFeedChanged(syncID: (try? database.feed(byID: row.feedID))?.syncID)
         }
 
         loadFromDatabase()

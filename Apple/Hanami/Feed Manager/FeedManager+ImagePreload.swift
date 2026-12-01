@@ -14,13 +14,13 @@ public extension FeedManager {
             return out
         }()
 
-        let database = DatabaseManager.shared
+        let cachedURLs = DatabaseManager.shared.cachedImageURLs(among: deduped)
         let candidates: [URL] = deduped.compactMap { urlString in
             guard !urlString.hasPrefix("data:"),
                   let url = URL(string: urlString),
                   let scheme = url.scheme?.lowercased(),
                   scheme == "http" || scheme == "https",
-                  !database.isImageCached(for: urlString) else {
+                  !cachedURLs.contains(urlString) else {
                 return nil
             }
             return url
@@ -53,8 +53,7 @@ public extension FeedManager {
         limit: Int = 500
     ) async {
         let database = DatabaseManager.shared
-        let articles = (try? database.allArticles(since: cutoff, limit: limit)) ?? []
-        let urls = articles.compactMap { $0.imageURL }
+        let urls = (try? database.articleImageURLs(since: cutoff, limit: limit)) ?? []
         guard !urls.isEmpty else {
             log("ImageBackfill", "no candidate image URLs")
             return

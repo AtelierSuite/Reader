@@ -3,7 +3,6 @@ import Hanami
 
 struct InboxStyleView: View {
 
-    @Environment(FeedManager.self) var feedManager
     let articles: [Article]
     var onLoadMore: (() -> Void)?
     var headerView: AnyView?
@@ -28,24 +27,10 @@ struct InboxStyleView: View {
             ForEach(articles) { article in
                 articleRow(article)
                 .swipeActions(edge: .leading) {
-                    Button {
-                        withAnimation(.smooth.speed(2.0)) {
-                            feedManager.toggleRead(article)
-                        }
-                    } label: {
-                        Image(systemName: feedManager.isRead(article) ? "envelope" : "envelope.open")
-                    }
-                    .tint(.blue)
+                    ArticleReadSwipeButton(article: article)
                 }
                 .swipeActions(edge: .trailing) {
-                    Button {
-                        withAnimation(.smooth.speed(2.0)) {
-                            feedManager.toggleBookmark(article)
-                        }
-                    } label: {
-                        Image(systemName: feedManager.isBookmarked(article) ? "bookmark.slash" : "bookmark")
-                    }
-                    .tint(.orange)
+                    ArticleBookmarkSwipeButton(article: article)
                 }
                 .modifier(MoveToFolderSwipeActionModifier(article: article))
                 .listRowBackground(Color.clear)

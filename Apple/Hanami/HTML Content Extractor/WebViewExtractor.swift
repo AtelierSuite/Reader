@@ -75,11 +75,13 @@ public final class WebViewExtractor: NSObject, WKNavigationDelegate {
     }
 
     private func startLoading(_ url: URL) async -> RenderedPage {
-        await withCheckedContinuation { continuation in
+        let config = WKWebViewConfiguration()
+        config.suppressesIncrementalRendering = true
+        await OffscreenWebViewContentBlocker.apply(.mediaAndFonts, to: config)
+        guard !Task.isCancelled else { return .failed }
+        return await withCheckedContinuation { continuation in
             self.continuation = continuation
 
-            let config = WKWebViewConfiguration()
-            config.suppressesIncrementalRendering = true
             let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 1024, height: 768), configuration: config)
             webView.navigationDelegate = self
             self.webView = webView
@@ -207,15 +209,19 @@ public final class WebViewExtractor: NSObject, WKNavigationDelegate {
             document.body.style.position = '';
         } catch (_) {}
 
-        const all = document.body.querySelectorAll('*');
-        for (const el of all) {
+        // Reading every element before removing any keeps this to one layout pass.
+        const hidden = [];
+        for (const el of document.body.querySelectorAll('*')) {
             const style = window.getComputedStyle(el);
             if (style.display === 'none'
                 || style.visibility === 'hidden'
                 || style.opacity === '0'
                 || (el.offsetWidth <= 1 && el.offsetHeight <= 1)) {
-                el.remove();
+                hidden.push(el);
             }
+        }
+        for (const el of hidden) {
+            el.remove();
         }
         return document.documentElement.outerHTML;
     })()

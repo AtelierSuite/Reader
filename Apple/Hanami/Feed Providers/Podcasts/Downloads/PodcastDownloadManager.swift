@@ -9,6 +9,10 @@ public final class PodcastDownloadManager: NSObject, URLSessionDownloadDelegate 
 
     public var activeDownloads: [Int64: DownloadProgress] = [:]
 
+    public var hasWorkInProgress: Bool {
+        activeDownloads.values.contains { $0.state == .downloading }
+    }
+
     /// Verified downloaded article IDs, kept in memory so row views don't
     /// query the database and filesystem on every render.
     public internal(set) var downloadedIDs: Set<Int64> = []

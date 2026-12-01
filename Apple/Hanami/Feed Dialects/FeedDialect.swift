@@ -25,7 +25,8 @@ public nonisolated enum FeedDialects {
         HatenaBookmarkDialect.self,
         ZennDialect.self,
         MisskeyDialect.self,
-        GitHubDialect.self
+        GitHubDialect.self,
+        SlashdotDialect.self
     ]
 
     public static func refine(_ feed: ParsedFeed, feedURL: String) -> ParsedFeed {

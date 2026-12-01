@@ -144,6 +144,18 @@ struct CachedAsyncImage<Placeholder: View>: View {
             return cached
         }
 
+        return await ImageLoadCoalescer.shared.image(forKey: key) {
+            await loadUncachedImage(from: url, maxPixelSize: maxPixelSize)
+        }
+    }
+
+    @concurrent nonisolated private static func loadUncachedImage(
+        from url: URL,
+        maxPixelSize: CGFloat
+    ) async -> UIImage? {
+        let urlString = url.absoluteString
+        let key = cacheKey(url, maxPixelSize)
+        let memoryCache = ImageMemoryCache.shared
         let database = DatabaseManager.shared
 
         if let cachedData = try? database.cachedImageData(for: urlString),

@@ -23,6 +23,7 @@ extension AudioPlayer {
                     log("YT Native", "remote play command")
                     YouTubePlayerSession.shared.play()
                 } else {
+                    self?.prepareToResume()
                     self?.player?.play()
                     self?.isPlaying = true
                     self?.postNowPlayingUpdate()

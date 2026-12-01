@@ -144,5 +144,11 @@ private struct TranscribingDonut: View {
                 isPulsing = true
             }
         }
+        .onChange(of: progress > 0) { _, hasProgress in
+            guard hasProgress else { return }
+            withAnimation(.linear(duration: 0)) {
+                isPulsing = false
+            }
+        }
     }
 }

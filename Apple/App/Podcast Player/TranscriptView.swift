@@ -6,6 +6,8 @@ struct TranscriptView: View {
 
     let segments: [TranscriptSegment]
     let playbackTime: () -> TimeInterval
+    let isPlaying: Bool
+    let seekRevision: Int
     let onSeek: (TimeInterval) -> Void
     /// Proxy from the enclosing scroll view; required so auto-follow doesn't nest scroll views.
     let scrollProxy: ScrollViewProxy
@@ -30,7 +32,7 @@ struct TranscriptView: View {
     }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+        TimelineView(.periodic(by: 0.5, isPaused: !isPlaying)) { _ in
             let activeSegmentID = activeSegmentID(at: playbackTime())
             let visibleIndices = visibleIndices
             LazyVStack(alignment: .leading, spacing: 10) {
@@ -56,6 +58,7 @@ struct TranscriptView: View {
                         segment: segment,
                         isActive: segment.id == activeSegmentID,
                         playbackTime: playbackTime,
+                        isPlaying: isPlaying,
                         onSeek: { time in
                             searchText = ""
                             onSeek(time)

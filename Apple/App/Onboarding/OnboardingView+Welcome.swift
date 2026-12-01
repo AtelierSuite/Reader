@@ -91,7 +91,7 @@ extension OnboardingView {
 
     private func performRestore() {
         isRestoring = true
-        UIApplication.shared.isIdleTimerDisabled = true
+        ScreenWakeCoordinator.shared.hold(.restore)
         Task {
             do {
                 try await iCloudBackupManager.shared.restore()
@@ -102,7 +102,7 @@ extension OnboardingView {
             } catch {
                 showRestoreError = true
             }
-            UIApplication.shared.isIdleTimerDisabled = false
+            ScreenWakeCoordinator.shared.release(.restore)
             isRestoring = false
         }
     }

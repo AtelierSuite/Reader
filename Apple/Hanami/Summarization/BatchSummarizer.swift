@@ -1,7 +1,7 @@
 import Foundation
 import FoundationModels
 
-/// Runs LLM batch summarization concurrently then combines into a single summary.
+/// Runs LLM batch summarization then combines into a single summary.
 public enum BatchSummarizer {
 
     public static let minArticleBodyCharacters = 200
@@ -26,7 +26,7 @@ public enum BatchSummarizer {
         return true
     }
 
-    /// Summarizes batches concurrently (max 3 at a time), then combines.
+    /// Summarizes batches one at a time, then combines.
     public static func summarize(
         batches: [String],
         instructions: String,
@@ -34,31 +34,13 @@ public enum BatchSummarizer {
     ) async throws -> String {
         var batchSummaries: [String] = []
 
-        try await withThrowingTaskGroup(of: String.self) { group in
-            var index = 0
-
-            while index < batches.count && index < 3 {
-                let batch = batches[index]
-                group.addTask {
-                    let session = LanguageModelSession(instructions: instructions)
-                    let response = try await session.respond(to: batch)
-                    return response.content
-                }
-                index += 1
+        for batch in batches {
+            try Task.checkCancellation()
+            let summary = try await withLanguageModelSessionGate {
+                let session = LanguageModelSession(instructions: instructions)
+                return try await session.respond(to: batch).content
             }
-
-            for try await result in group {
-                batchSummaries.append(result)
-                if index < batches.count {
-                    let batch = batches[index]
-                    group.addTask {
-                        let session = LanguageModelSession(instructions: instructions)
-                        let response = try await session.respond(to: batch)
-                        return response.content
-                    }
-                    index += 1
-                }
-            }
+            batchSummaries.append(summary)
         }
 
         guard !batchSummaries.isEmpty else { return "" }
@@ -68,9 +50,10 @@ public enum BatchSummarizer {
         }
 
         let combined = batchSummaries.joined(separator: "\n\n")
-        let session = LanguageModelSession(instructions: combineInstructions)
-        let response = try await session.respond(to: combined)
-        return response.content
+        return try await withLanguageModelSessionGate {
+            let session = LanguageModelSession(instructions: combineInstructions)
+            return try await session.respond(to: combined).content
+        }
     }
 
     /// Packs strings into batches fitting within `charLimit`.

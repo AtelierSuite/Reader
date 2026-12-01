@@ -11,7 +11,7 @@ public nonisolated extension DatabaseManager {
                 && articleHasFullText == true
                 && articleParserVersion == ContentResolver.parserVersion
         )
-        guard let row = try database.pluck(query) else { return nil }
+        guard let row = try readDatabase.pluck(query) else { return nil }
         return row[articleContent]
     }
 
@@ -41,7 +41,7 @@ public nonisolated extension DatabaseManager {
 
     func cachedArticleSummary(for articleId: Int64) throws -> String? {
         let query = articles.filter(articleID == articleId).select(articleAISummary)
-        guard let row = try database.pluck(query) else { return nil }
+        guard let row = try readDatabase.pluck(query) else { return nil }
         return row[articleAISummary]
     }
 
@@ -63,7 +63,7 @@ public nonisolated extension DatabaseManager {
         let query = articles
             .filter(articleID == articleId)
             .select(articleTranslatedTitle, articleTranslatedText, articleTranslatedSummary)
-        guard let row = try database.pluck(query) else { return nil }
+        guard let row = try readDatabase.pluck(query) else { return nil }
         let title = row[articleTranslatedTitle]
         let text = row[articleTranslatedText]
         let summary = row[articleTranslatedSummary]

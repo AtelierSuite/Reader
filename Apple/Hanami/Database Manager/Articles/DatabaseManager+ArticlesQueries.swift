@@ -56,6 +56,27 @@ public nonisolated extension DatabaseManager {
         return try readDatabase.rows(query).map(rowToListArticle).first
     }
 
+    func articleIDs(forFeedID fid: Int64) throws -> [Int64] {
+        try readDatabase.rows(articles.filter(articleFeedID == fid).select(articleID)).map { $0[articleID] }
+    }
+
+    func articleImageURLs(since date: Date, limit: Int) throws -> [String] {
+        let query = feedArticles
+            .filter(articlePublishedDate >= date.timeIntervalSince1970 && articleImageURL != nil)
+            .order(articlePublishedDate.desc)
+            .limit(limit)
+            .select(articleImageURL)
+        return try readDatabase.rows(query).compactMap { try? $0.get(articleImageURL) }
+    }
+
+    func unreadArticlesList(forFeedID fid: Int64, limit: Int) throws -> [Article] {
+        let query = selectingListColumns(articles)
+            .filter(articleFeedID == fid && articleIsRead == false)
+            .order(articlePublishedDate.desc)
+            .limit(limit)
+        return try readDatabase.rows(query).map(rowToListArticle)
+    }
+
     func articles(forFeedID fid: Int64, limit: Int? = nil) throws -> [Article] {
         var query = articles
             .filter(articleFeedID == fid)
@@ -231,11 +252,14 @@ public nonisolated extension DatabaseManager {
         guard !types.isEmpty else { return [] }
         let placeholders = types.map { _ in "?" }.joined(separator: ", ")
         let sql = """
-            SELECT DISTINCT a.*
-            FROM nlp_entities ne
-            JOIN articles a ON ne.article_id = a.id
-            WHERE LOWER(ne.name) = LOWER(?)
-              AND ne.type IN (\(placeholders))
+            SELECT a.*
+            FROM articles a
+            WHERE a.id IN (
+                SELECT ne.article_id
+                FROM nlp_entities ne
+                WHERE LOWER(ne.name) = LOWER(?)
+                  AND ne.type IN (\(placeholders))
+            )
             ORDER BY a.published_date DESC
             LIMIT ?
             """

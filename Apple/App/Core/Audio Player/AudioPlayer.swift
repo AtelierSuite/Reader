@@ -19,6 +19,8 @@ final class AudioPlayer {
     var isPlaying = false
     var duration: TimeInterval = 0
     var isLoading = false
+    /// Bumped on every seek, so views paused with the player still follow the position.
+    var seekRevision = 0
 
     var currentArticleID: Int64?
     var currentFeedID: Int64?
@@ -114,6 +116,30 @@ final class AudioPlayer {
                 self.postNowPlayingUpdate()
             }
             .store(in: &cancellables)
+
+        NotificationCenter.default.publisher(for: AVPlayerItem.didPlayToEndTimeNotification, object: playerItem)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.handlePlaybackEnded()
+            }
+            .store(in: &cancellables)
+    }
+
+    private func handlePlaybackEnded() {
+        isPlaying = false
+        seekRevision += 1
+        postNowPlayingUpdate()
+        if isPrimary {
+            deactivateAudioSession()
+        }
+    }
+
+    /// Resuming after the episode ended starts it over, with the session active again.
+    func prepareToResume() {
+        activateAudioSession()
+        if duration > 0, currentTime() >= duration - 0.5 {
+            seek(to: 0)
+        }
     }
 
     func togglePlayPause() {
@@ -121,6 +147,7 @@ final class AudioPlayer {
         if isPlaying {
             player?.pause()
         } else {
+            prepareToResume()
             player?.play()
             player?.rate = playbackRate
         }
@@ -139,6 +166,7 @@ final class AudioPlayer {
 
     func seek(to time: TimeInterval) {
         player?.seek(to: CMTime(seconds: time, preferredTimescale: 600))
+        seekRevision += 1
         updateNowPlayingElapsedTime(time)
     }
 

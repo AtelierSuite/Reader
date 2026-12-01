@@ -12,12 +12,14 @@ extension ContentBlock {
         case preserved(String)
     }
 
+    nonisolated private static let preservedMarkerExpression = try? NSRegularExpression(
+        pattern: #"\{\{(IMG|CODE|VIDEO|YOUTUBE|XPOST|EMBED|TABLE|DL|MATH)\}\}.*?\{\{/\1\}\}"#,
+        options: .dotMatchesLineSeparators
+    )
+
     /// Splits marker-encoded text into translatable spans and preserved marker blocks.
     static func translationSegments(from text: String) -> [TranslationSegment] {
-        let pattern = #"\{\{(IMG|CODE|VIDEO|YOUTUBE|XPOST|EMBED|TABLE|DL|MATH)\}\}.*?\{\{/\1\}\}"#
-        guard let regex = try? NSRegularExpression(
-            pattern: pattern, options: .dotMatchesLineSeparators
-        ) else {
+        guard let regex = preservedMarkerExpression else {
             return text.isEmpty ? [] : [.translatable(text)]
         }
 

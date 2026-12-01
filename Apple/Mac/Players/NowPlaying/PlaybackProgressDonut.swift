@@ -1,3 +1,4 @@
+import Hanami
 import SwiftUI
 
 /// How far through the episode or video playback is, as a ring that fills
@@ -8,7 +9,7 @@ struct PlaybackProgressDonut: View {
     let elapsedFraction: () -> Double
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: isPlaying ? 1 : 60)) { _ in
+        TimelineView(.periodic(by: 1, isPaused: !isPlaying)) { _ in
             let fraction = min(max(elapsedFraction(), 0), 1)
             ZStack {
                 Circle()

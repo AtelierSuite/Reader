@@ -177,8 +177,11 @@ public nonisolated extension DatabaseManager {
         try database.run(syncTombstones.delete())
     }
 
+    /// Feed, list and page tombstones. Item status deletions are queued in the
+    /// same table but drained separately, a chunk at a time.
     func allSyncTombstoneIDs() throws -> [String] {
-        try database.rows(syncTombstones).map { row in
+        let query = syncTombstones.filter(!tombstoneSyncID.like(CloudSyncEngine.itemStatusIDPrefix + "%"))
+        return try database.rows(query).map { row in
             row[tombstoneSyncID]
         }
     }
@@ -196,7 +199,7 @@ public nonisolated extension DatabaseManager {
 
     func setSyncEngineStateData(_ entries: [(key: String, data: Data)]) {
         guard !entries.isEmpty else { return }
-        _ = try? database.transaction {
+        _ = try? database.joinableTransaction {
             for entry in entries {
                 _ = try database.run(syncState.insert(
                     or: .replace,

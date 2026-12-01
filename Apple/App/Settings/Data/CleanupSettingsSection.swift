@@ -147,12 +147,12 @@ struct CleanupSettingsSection: View {
         guard let cutoffDate = cutoff.cutoffDate() else { return }
         isCleaningUp = true
         #if !os(macOS)
-        UIApplication.shared.isIdleTimerDisabled = true
+        ScreenWakeCoordinator.shared.hold(.cleanup)
         #endif
         Task {
             await feedManager.deleteArticlesAndVacuum(olderThan: cutoffDate, keeping: OpenContent.articleIDs())
             #if !os(macOS)
-            UIApplication.shared.isIdleTimerDisabled = false
+            ScreenWakeCoordinator.shared.release(.cleanup)
             #endif
             isCleaningUp = false
             showCleanupSuccess = true

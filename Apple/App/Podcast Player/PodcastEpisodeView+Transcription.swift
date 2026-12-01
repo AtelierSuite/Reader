@@ -11,7 +11,7 @@ extension PodcastEpisodeView {
             Button {
                 isTranscriptAutoScrolling = true
                 isKeepingScreenAwake = true
-                UIApplication.shared.isIdleTimerDisabled = true
+                ScreenWakeCoordinator.shared.hold(.transcriptFollowAlong)
                 let currentTime = audioPlayer.currentTime()
                 if let active = transcript.last(where: { $0.start <= currentTime })?.id {
                     withAnimation(.smooth) {

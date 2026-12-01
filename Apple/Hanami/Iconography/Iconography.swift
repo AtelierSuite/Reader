@@ -20,7 +20,8 @@ public actor Iconography {
     }()
 
     public let cacheDirectory: URL
-    public var memoryCache: [String: PlatformImage] = [:]
+    public let memoryCache = IconMemoryCache()
+    var iconRequests: [String: Task<PlatformImage?, Never>] = [:]
     public var failedLookups: [String: Date] = [:]
     var appStoreIconDates: [String: Date] = [:]
     var appStoreIconRequests: [Int: Task<PlatformImage?, Never>] = [:]
@@ -62,8 +63,19 @@ public actor Iconography {
             return image
         }
 
-        return await fetchAndCacheIcon(for: domain, siteURL: siteURL, cacheKey: cacheKey, filePath: filePath)
+        if let request = iconRequests[cacheKey] {
+            return await request.value
+        }
+        let request = Task {
+            await fetchAndCacheIcon(for: domain, siteURL: siteURL, cacheKey: cacheKey, filePath: filePath)
+        }
+        iconRequests[cacheKey] = request
+        let image = await request.value
+        iconRequests[cacheKey] = nil
+        return image
     }
+
+    private static let refreshConcurrency = 4
 
     /// Clears caches for the given domains and re-fetches their icons.
     public func refreshIcons(for entries: [(domain: String, siteURL: String?)]) async {
@@ -78,10 +90,16 @@ public actor Iconography {
             try? FileManager.default.removeItem(at: metricsSidecarURL(for: cacheKey))
         }
         await withTaskGroup(of: Void.self) { group in
+            var running = 0
             for entry in entries {
+                if running == Self.refreshConcurrency {
+                    await group.next()
+                    running -= 1
+                }
                 group.addTask {
                     _ = await self.icon(for: entry.domain, siteURL: entry.siteURL)
                 }
+                running += 1
             }
         }
     }
@@ -98,6 +116,9 @@ public actor Iconography {
         guard isProfileBased(domain: domain, siteURL: siteURL),
               let siteURL = siteURL, let url = URL(string: siteURL) else {
             return domain
+        }
+        if let reference = PodcastLinkResolver.showReference(for: url) {
+            return "podcasts.apple.com/podcast/id\(reference.showID)"
         }
         let host = url.host ?? domain
         let path = url.path

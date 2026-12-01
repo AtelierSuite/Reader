@@ -7,16 +7,16 @@ struct KeepScreenOnDuringPodcastWork: ViewModifier {
     @State private var transcriptionQueue = PodcastTranscriptionQueue.shared
 
     private var isWorking: Bool {
-        !manager.activeDownloads.isEmpty || transcriptionQueue.isTranscribing
+        manager.hasWorkInProgress || transcriptionQueue.isTranscribing
     }
 
     func body(content: Content) -> some View {
         content
             .onChange(of: isWorking, initial: true) { _, isWorking in
-                UIApplication.shared.isIdleTimerDisabled = isWorking
+                ScreenWakeCoordinator.shared.setHeld(isWorking, for: .podcastWork)
             }
             .onDisappear {
-                UIApplication.shared.isIdleTimerDisabled = false
+                ScreenWakeCoordinator.shared.release(.podcastWork)
             }
     }
 }

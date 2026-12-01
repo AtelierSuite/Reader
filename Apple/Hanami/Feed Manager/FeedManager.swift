@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import Synchronization
 
 @Observable
 public final class FeedManager {
@@ -138,6 +139,8 @@ public final class FeedManager {
     public internal(set) var pageHidesReadContent = FeedManager.loadPageHidesReadContent(from: .shared)
 
     @ObservationIgnored nonisolated(unsafe) private var userDefaultsObserver: NSObjectProtocol?
+    /// Defaults writes arrive in bursts, so the checks they trigger are coalesced into one.
+    @ObservationIgnored nonisolated private let isDefaultsCheckScheduled = Atomic<Bool>(false)
     @ObservationIgnored private var lastObservedHideReels: Bool =
         UserDefaults.standard.bool(forKey: FeedManager.hideInstagramReelsDefaultsKey)
 
@@ -158,10 +161,16 @@ public final class FeedManager {
             object: UserDefaults.standard,
             queue: nil
         ) { [weak self] _ in
+            guard let self,
+                  self.isDefaultsCheckScheduled.compareExchange(
+                      expected: false, desired: true, ordering: .relaxed
+                  ).exchanged else { return }
             Task { @MainActor [weak self] in
-                self?.handleHideReelsChangeIfNeeded()
-                self?.reloadRefreshTimestampsFromDefaults()
-                self?.reloadFocusFromDefaults()
+                guard let self else { return }
+                self.isDefaultsCheckScheduled.store(false, ordering: .relaxed)
+                self.handleHideReelsChangeIfNeeded()
+                self.reloadRefreshTimestampsFromDefaults()
+                self.reloadFocusFromDefaults()
             }
         }
     }
@@ -214,7 +223,8 @@ public final class FeedManager {
         let settledGeneration = await articleStateWritesFinished()
         do {
             let (loadedFeeds, loadedArticles, loadedUnreadCounts, loadedReelsCounts,
-                 loadedLists, loadedListFeedIDs, loadedBookmarkFolders) = try await Task.detached {
+                 loadedLists, loadedListFeedIDs, loadedBookmarkFolders,
+                 loadedPageHidesReadContent) = try await Task.detached {
                 let feeds = try dbm.allFeeds()
                 let articles = try dbm.allArticlesList(limit: 200)
                 let rawUnreadCounts = (try? dbm.allUnreadCounts()) ?? [:]
@@ -224,7 +234,11 @@ public final class FeedManager {
                 let lists = (try? dbm.allLists()) ?? []
                 let listFeedIDs = (try? dbm.allListFeedIDs()) ?? [:]
                 let bookmarkFolders = (try? dbm.allBookmarkFolders()) ?? []
-                return (feeds, articles, unreadCounts, reelsCounts, lists, listFeedIDs, bookmarkFolders)
+                let pageHidesReadContent = FeedManager.loadPageHidesReadContent(from: dbm)
+                return (
+                    feeds, articles, unreadCounts, reelsCounts, lists, listFeedIDs, bookmarkFolders,
+                    pageHidesReadContent
+                )
             }.value
             await MainActor.run {
                 let apply = {
@@ -236,7 +250,7 @@ public final class FeedManager {
                     self.lists = loadedLists
                     self.listFeedIDs = loadedListFeedIDs
                     self.bookmarkFolders = loadedBookmarkFolders
-                    self.applyLoadedPageHidesReadContent(FeedManager.loadPageHidesReadContent(from: dbm))
+                    self.applyLoadedPageHidesReadContent(loadedPageHidesReadContent)
                     self.pendingReadIDs.removeAll()
                     self.unflushedReadIDs.removeAll()
                     self.pendingReadDecrements.removeAll()

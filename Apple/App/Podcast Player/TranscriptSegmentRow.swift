@@ -10,12 +10,13 @@ struct TranscriptSegmentRow: View {
     let segment: TranscriptSegment
     let isActive: Bool
     let playbackTime: () -> TimeInterval
+    let isPlaying: Bool
     let onSeek: (TimeInterval) -> Void
 
     var body: some View {
         Group {
             if isActive, segment.wordStarts != nil {
-                TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+                TimelineView(.periodic(by: 0.1, isPaused: !isPlaying)) { _ in
                     Text(spokenText(at: playbackTime()))
                 }
             } else {

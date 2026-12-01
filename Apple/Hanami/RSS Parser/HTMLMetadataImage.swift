@@ -21,9 +21,21 @@ public nonisolated enum HTMLMetadataImage {
         return !nonHTMLExtensions.contains(pathExtension)
     }
 
+    /// Shared across feeds, so a large refresh doesn't open a page download per item at once.
+    private static let fetchLimiter = AsyncLimiter(capacity: 6)
+
     public static func fetchImageURL(
         for articleURL: URL,
         timeout: TimeInterval = 5
+    ) async -> String? {
+        await fetchLimiter.run {
+            await fetchImageURLWithoutLimit(for: articleURL, timeout: timeout)
+        }
+    }
+
+    private static func fetchImageURLWithoutLimit(
+        for articleURL: URL,
+        timeout: TimeInterval
     ) async -> String? {
         guard let scheme = articleURL.scheme?.lowercased(),
               scheme == "http" || scheme == "https" else {

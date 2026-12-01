@@ -13,8 +13,8 @@ struct IconProgressBadge: View {
     var cornerRadius: CGFloat = 12
 
     var body: some View {
-        if isCooldownActive {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
+        if let cooldownEnd = activeCooldownEnd {
+            TimelineView(.explicit(Self.updateDates(until: cooldownEnd))) { context in
                 if let progress = cooldownProgress(now: context.date) {
                     ZStack {
                         shape
@@ -34,13 +34,26 @@ struct IconProgressBadge: View {
         }
     }
 
-    /// Whether a cooldown is currently elapsing. When false the periodic
-    /// timeline is skipped entirely so idle feed icons don't re-render once a
-    /// second.
-    private var isCooldownActive: Bool {
-        guard let lastFetched, cooldown > 0 else { return false }
+    private static let updateInterval: TimeInterval = 5
+
+    /// When the cooldown now elapsing ends, or nil when none is.
+    private var activeCooldownEnd: Date? {
+        guard let lastFetched, cooldown > 0 else { return nil }
         let elapsed = Date().timeIntervalSince(lastFetched)
-        return elapsed >= 0 && elapsed < cooldown
+        guard elapsed >= 0, elapsed < cooldown else { return nil }
+        return lastFetched.addingTimeInterval(cooldown)
+    }
+
+    /// The timeline ends with the cooldown, so an idle icon stops waking the app.
+    private static func updateDates(until cooldownEnd: Date) -> [Date] {
+        let now = Date()
+        var dates = Array(stride(
+            from: now.timeIntervalSinceReferenceDate,
+            to: cooldownEnd.timeIntervalSinceReferenceDate,
+            by: updateInterval
+        ).map(Date.init(timeIntervalSinceReferenceDate:)))
+        dates.append(cooldownEnd)
+        return dates
     }
 
     private var shape: AnyShape {
