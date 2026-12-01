@@ -59,6 +59,8 @@ struct PodcastEpisodeView: View {
     @Namespace var imageViewerNamespace
 
     var body: some View {
+        // Read on every pass: a transcript stored while nothing reads this state is lost.
+        let hasTranscript = !(transcript?.isEmpty ?? true)
         ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(spacing: 24) {
@@ -134,7 +136,7 @@ struct PodcastEpisodeView: View {
 
                             PodcastPlayerControls(
                                 audioPlayer: audioPlayer,
-                                hasTranscript: transcript != nil,
+                                hasTranscript: hasTranscript,
                                 showingTranscript: $showingTranscript,
                                 playbackSpeed: $playbackSpeed,
                                 playbackSpeedPresets: playbackSpeedPresets
