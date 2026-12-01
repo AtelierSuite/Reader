@@ -39,6 +39,7 @@ struct PodcastEpisodeView: View {
     @State var transcript: [TranscriptSegment]?
     @State var showingTranscript: Bool = false
     @State var isTranscriptAutoScrolling: Bool = true
+    @State var isSearchingTranscript: Bool = false
     @State var isKeepingScreenAwake: Bool = false
 
     @State var translatedText: String?
@@ -180,7 +181,8 @@ struct PodcastEpisodeView: View {
                                 playbackTime: { audioPlayer.currentTime() },
                                 onSeek: { audioPlayer.seek(to: $0) },
                                 scrollProxy: scrollProxy,
-                                isAutoScrolling: $isTranscriptAutoScrolling
+                                isAutoScrolling: $isTranscriptAutoScrolling,
+                                isSearchActive: $isSearchingTranscript
                             )
                             .transition(.blurReplace)
                         } else {

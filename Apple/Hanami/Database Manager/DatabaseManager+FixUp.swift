@@ -108,6 +108,7 @@ public nonisolated extension DatabaseManager {
         // Podcast download & transcription columns
         _ = try? database.run(articles.addColumn(articleDownloadPath))
         _ = try? database.run(articles.addColumn(articleTranscriptJSON))
+        backfillTranscriptSearchText()
 
         // Comments cache marker on articles
         _ = try? database.run(articles.addColumn(articleCommentsFetchedAt))

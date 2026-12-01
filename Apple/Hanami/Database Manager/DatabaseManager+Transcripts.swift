@@ -24,7 +24,7 @@ public nonisolated extension DatabaseManager {
 
     func cachedTranscript(for articleId: Int64) throws -> [TranscriptSegment]? {
         let query = articles.filter(articleID == articleId).select(articleTranscriptJSON)
-        guard let row = try readDatabase.pluck(query) else { return nil }
+        guard let row = try database.pluck(query) else { return nil }
         guard let json = row[articleTranscriptJSON], let data = json.data(using: .utf8) else {
             return nil
         }
@@ -33,7 +33,7 @@ public nonisolated extension DatabaseManager {
 
     func hasCachedTranscript(for articleId: Int64) -> Bool {
         let query = articles.filter(articleID == articleId && articleTranscriptJSON != nil)
-        return ((try? readDatabase.scalar(query.count)) ?? 0) > 0
+        return ((try? database.scalar(query.count)) ?? 0) > 0
     }
 
     func cacheTranscript(_ segments: [TranscriptSegment], for articleId: Int64) throws {
@@ -41,15 +41,55 @@ public nonisolated extension DatabaseManager {
         guard let json = String(data: data, encoding: .utf8) else { return }
         let target = articles.filter(articleID == articleId)
         try database.run(target.update(articleTranscriptJSON <- json))
+        try storeTranscriptSearchText(segments, for: articleId)
     }
 
     func clearCachedTranscript(for articleId: Int64) throws {
         let target = articles.filter(articleID == articleId)
         try database.run(target.update(articleTranscriptJSON <- nil))
+        try database.run(
+            podcastTranscripts.filter(podcastTranscriptArticleID == articleId)
+                .update(podcastTranscriptSearchText <- nil)
+        )
     }
 
     func clearAllCachedTranscripts() throws {
         try database.run(articles.filter(articleTranscriptJSON != nil).update(articleTranscriptJSON <- nil))
+        try database.run(podcastTranscripts.update(podcastTranscriptSearchText <- nil))
+    }
+
+    // MARK: - Transcript Search
+
+    func articleIDs(withTranscriptMatching pattern: String, limit: Int) throws -> [Int64] {
+        let query = podcastTranscripts
+            .filter(podcastTranscriptSearchText.like(pattern))
+            .select(podcastTranscriptArticleID)
+            .limit(limit)
+        return try readDatabase.rows(query).map { $0[podcastTranscriptArticleID] }
+    }
+
+    /// Transcripts stored before they became searchable get their search text here.
+    func backfillTranscriptSearchText() {
+        let searchableIDs = Set((try? articleIDs(withTranscriptMatching: "%", limit: .max)) ?? [])
+        let query = articles
+            .filter(articleTranscriptJSON != nil)
+            .select(articleID, articleTranscriptJSON)
+        guard let rows = try? database.rows(query) else { return }
+        for row in rows where !searchableIDs.contains(row[articleID]) {
+            guard let data = row[articleTranscriptJSON]?.data(using: .utf8),
+                  let segments = try? JSONDecoder().decode([TranscriptSegment].self, from: data) else { continue }
+            try? storeTranscriptSearchText(segments, for: row[articleID])
+        }
+    }
+
+    private func storeTranscriptSearchText(_ segments: [TranscriptSegment], for articleId: Int64) throws {
+        let searchText = segments.map(\.text).joined(separator: " ")
+        try database.run(podcastTranscripts.upsert(
+            podcastTranscriptArticleID <- articleId,
+            podcastTranscriptSearchText <- searchText,
+            onConflictOf: podcastTranscriptArticleID,
+            set: [podcastTranscriptSearchText <- searchText]
+        ))
     }
 
     // MARK: - Transcription Queue
@@ -118,7 +158,7 @@ public nonisolated extension DatabaseManager {
 
     func publisherTranscriptLink(for articleId: Int64) throws -> PublisherTranscriptLink? {
         let query = podcastTranscripts.filter(podcastTranscriptArticleID == articleId)
-        guard let row = try readDatabase.pluck(query), let url = row[podcastTranscriptSourceURL] else {
+        guard let row = try database.pluck(query), let url = row[podcastTranscriptSourceURL] else {
             return nil
         }
         return PublisherTranscriptLink(url: url, type: row[podcastTranscriptSourceType] ?? "")

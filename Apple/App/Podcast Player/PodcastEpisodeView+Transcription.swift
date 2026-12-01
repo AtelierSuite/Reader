@@ -6,7 +6,8 @@ extension PodcastEpisodeView {
     /// Overlay button that re-enables transcript auto-scroll and jumps to the active segment.
     @ViewBuilder
     func followAlongOverlay(scrollProxy: ScrollViewProxy) -> some View {
-        if showingTranscript, let transcript, !transcript.isEmpty, !isTranscriptAutoScrolling {
+        if showingTranscript, let transcript, !transcript.isEmpty, !isTranscriptAutoScrolling,
+           !isSearchingTranscript {
             Button {
                 isTranscriptAutoScrolling = true
                 isKeepingScreenAwake = true
