@@ -26,6 +26,10 @@ struct PodcastIntegrationSettings: View {
                 isConfirmingDeleteDownloads = true
             }
             .disabled(downloadsSize == 0)
+            PodcastAutoDownloadControls {
+                downloadsSize = PodcastDownloadManager.totalDownloadedSize()
+            }
+            SettingsNote(text: String(localized: "Downloads.Auto.Footer", table: "Podcast"))
 
             Text(String(localized: "Transcripts.Title", table: "Podcast"))
                 .font(.headline)

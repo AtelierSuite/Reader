@@ -44,6 +44,10 @@ public extension PodcastDownloadManager {
         }
         downloadedIDs.insert(articleID)
         markCompleted(articleID: articleID)
+        if tag.isAutomatic {
+            try? DatabaseManager.shared.markAutoDownloaded(articleID: articleID)
+            removeSurplusAutoDownloads()
+        }
         Task {
             let hasPublisherTranscript = await PublisherTranscriptLoader.shared.loadIfNeeded(articleID: articleID)
             if !hasPublisherTranscript, !tag.isAutomatic {

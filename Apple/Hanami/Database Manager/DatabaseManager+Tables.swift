@@ -13,6 +13,7 @@ nonisolated extension DatabaseManager {
         try createTodayQuickAccessTable()
         try createPagePreferencesTable()
         try createPodcastTranscriptsTable()
+        try createPodcastAutoDownloadsTable()
         migrateNotificationColumns()
     }
 

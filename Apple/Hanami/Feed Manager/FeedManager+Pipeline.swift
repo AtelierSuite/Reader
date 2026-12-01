@@ -58,6 +58,9 @@ public extension FeedManager {
         try? database.recordPublisherTranscripts(transcriptLinks, forFeedID: feed.id)
 
         let isPodcastFeed = feed.isPodcast || parsedFeed.isPodcast
+        if isPodcastFeed, feed.lastFetched != nil, !insertedIDs.isEmpty {
+            await PodcastDownloadManager.shared.autoDownloadNewEpisodes(articleIDs: insertedIDs)
+        }
         await FeedManager.runPostInsertPipeline(
             insertedIDs: insertedIDs,
             feedTitle: feedTitleForIndex,

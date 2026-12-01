@@ -22,6 +22,7 @@ public extension PodcastDownloadManager {
         }
         PodcastTranscriptionQueue.shared.cancel(articleID: articleID)
         try DatabaseManager.shared.setDownloadPath(nil, for: articleID)
+        try? DatabaseManager.shared.unmarkAutoDownloaded(articleID: articleID)
         try? DatabaseManager.shared.clearCachedTranscript(for: articleID)
         downloadedIDs.remove(articleID)
         activeDownloads[articleID] = nil
@@ -45,6 +46,7 @@ public extension PodcastDownloadManager {
             try? DatabaseManager.shared.setDownloadPath(nil, for: identifier)
             try? DatabaseManager.shared.clearCachedTranscript(for: identifier)
         }
+        try? DatabaseManager.shared.unmarkAllAutoDownloads()
         downloadTasks.values.forEach { $0.cancel() }
         downloadTasks.removeAll()
         downloadedIDs.removeAll()

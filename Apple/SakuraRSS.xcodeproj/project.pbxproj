@@ -309,6 +309,7 @@
 				Settings/Integrations/ClearThisPage/ClearThisPageAddress.swift,
 				Settings/Integrations/Instagram/InstagramLoginView.swift,
 				Settings/Integrations/Pixiv/PixivLoginView.swift,
+				Settings/Integrations/Podcast/PodcastAutoDownloadControls.swift,
 				Settings/Integrations/Podcast/PodcastTranscriptionSettingsSection.swift,
 				Settings/Integrations/Podcast/TranscriptionModelSetup.swift,
 				Settings/Integrations/ProviderSignInView.swift,
