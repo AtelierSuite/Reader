@@ -22,6 +22,7 @@ extension CloudSyncEngine: CKSyncEngineDelegate {
             // Drains the next chunk of any dirty-status backlog that was
             // held back by maxItemStatusEnqueuePerPass.
             noteItemStatusChanged()
+            enqueueItemStatusDeletions()
         case .sentDatabaseChanges, .willFetchChanges, .willFetchRecordZoneChanges,
              .didFetchRecordZoneChanges, .willSendChanges:
             break
@@ -36,10 +37,11 @@ extension CloudSyncEngine: CKSyncEngineDelegate {
     ) async -> CKSyncEngine.RecordZoneChangeBatch? {
         let scope = context.options.scope
         let pendingChanges = syncEngine.state.pendingRecordZoneChanges.filter { scope.contains($0) }
+        let prefetched = prefetchItemStatuses(for: pendingChanges)
         return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pendingChanges) { recordID in
             let record: CKRecord?
             if Self.isItemStatusID(recordID.recordName) {
-                record = self.record(forItemStatusSyncID: recordID.recordName)
+                record = self.record(forItemStatusSyncID: recordID.recordName, prefetched: prefetched)
             } else if Self.isListID(recordID.recordName) {
                 record = self.record(forListSyncID: recordID.recordName)
             } else if Self.isPagePreferenceID(recordID.recordName) {
@@ -98,22 +100,27 @@ extension CloudSyncEngine: CKSyncEngineDelegate {
         syncEngine: CKSyncEngine
     ) {
         archiveSystemFields(of: sent.savedRecords)
-        for deletedRecordID in sent.deletedRecordIDs {
-            try? database.removeSyncTombstone(syncID: deletedRecordID.recordName)
-            database.setSyncEngineStateData(
-                nil, forKey: Self.archivedRecordKeyPrefix + deletedRecordID.recordName
-            )
-        }
+        let deletedSyncIDs = sent.deletedRecordIDs.map(\.recordName)
+        database.removeSyncTombstones(syncIDs: deletedSyncIDs)
+        database.removeSyncEngineStateData(forKeys: deletedSyncIDs.map { Self.archivedRecordKeyPrefix + $0 })
         for failedSave in sent.failedRecordSaves {
             handleFailedRecordSave(failedSave, syncEngine: syncEngine)
         }
         for (recordID, error) in sent.failedRecordDeletes {
             log("CloudSyncEngine", "Failed to delete record \(recordID.recordName): \(error.localizedDescription)")
-            if error.code == .unknownItem {
+            // A status deletion the engine gave up on must not be queued again forever.
+            let isAbandonedStatusDeletion = Self.isItemStatusID(recordID.recordName)
+                && !Self.retryableDeleteErrorCodes.contains(error.code)
+            if error.code == .unknownItem || isAbandonedStatusDeletion {
                 try? database.removeSyncTombstone(syncID: recordID.recordName)
             }
         }
     }
+
+    private static let retryableDeleteErrorCodes: Set<CKError.Code> = [
+        .networkUnavailable, .networkFailure, .serviceUnavailable, .requestRateLimited,
+        .zoneBusy, .notAuthenticated, .accountTemporarilyUnavailable, .operationCancelled
+    ]
 
     private func handleFailedRecordSave(
         _ failedSave: CKSyncEngine.Event.SentRecordZoneChanges.FailedRecordSave,

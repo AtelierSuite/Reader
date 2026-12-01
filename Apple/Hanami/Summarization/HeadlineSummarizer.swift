@@ -32,7 +32,7 @@ public enum HeadlineSummarizer {
     static let batchCharLimit = 3000
     public static let snippetCharLimit = 300
     public static let maxArticlesConsidered = 30
-    static let maxConcurrentBatches = 3
+    static let maxConcurrentBatches = 1
 
     /// Bump whenever the headline prompt template, input format, event
     /// cap, or resolver changes in a way that would invalidate cached
@@ -197,12 +197,14 @@ public enum HeadlineSummarizer {
         )
         log(logModule, "batch[\(batchIndex)] prompt:\n\(prompt)")
         do {
-            let session = LanguageModelSession(instructions: instructions)
-            let response = try await session.respond(
-                to: prompt,
-                generating: HeadlineEventList.self
-            )
-            let events = response.content.events
+            let events = try await withLanguageModelSessionGate {
+                let session = LanguageModelSession(instructions: instructions)
+                let response = try await session.respond(
+                    to: prompt,
+                    generating: HeadlineEventList.self
+                )
+                return response.content.events
+            }
             logRawEvents(batchIndex: batchIndex, events: events)
             let resolved = resolve(events: events, batch: batch)
             log(

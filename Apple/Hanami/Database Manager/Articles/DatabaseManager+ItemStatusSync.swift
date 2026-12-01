@@ -30,7 +30,10 @@ public nonisolated extension DatabaseManager {
     }
 
     func itemStatus(byStatusSyncID syncID: String) throws -> ItemStatusChange? {
-        guard let row = try database.pluck(articles.filter(articleStatusSyncID == syncID)) else { return nil }
+        let query = articles
+            .filter(articleStatusSyncID == syncID)
+            .select(articleURL, articleIsRead, articleIsBookmarked, articleStatusModifiedAt)
+        guard let row = try database.pluck(query) else { return nil }
         return ItemStatusChange(
             url: row[articleURL],
             isRead: row[articleIsRead],
@@ -43,7 +46,7 @@ public nonisolated extension DatabaseManager {
 
     func setItemStatusSyncIDs(_ pairs: [(url: String, syncID: String)]) {
         guard !pairs.isEmpty else { return }
-        _ = try? database.transaction {
+        _ = try? database.joinableTransaction {
             for pair in pairs {
                 _ = try database.run(
                     articles.filter(articleURL == pair.url).update(articleStatusSyncID <- pair.syncID)

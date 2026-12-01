@@ -10,7 +10,7 @@ extension PodcastEpisodeView {
             Button {
                 isTranscriptAutoScrolling = true
                 isKeepingScreenAwake = true
-                UIApplication.shared.isIdleTimerDisabled = true
+                ScreenWakeCoordinator.shared.hold(.transcriptFollowAlong)
                 if let active = activeTranscriptID(in: transcript) {
                     withAnimation(.smooth) {
                         scrollProxy.scrollTo(active, anchor: .center)

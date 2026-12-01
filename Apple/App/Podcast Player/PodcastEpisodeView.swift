@@ -62,7 +62,7 @@ struct PodcastEpisodeView: View {
             ScrollView {
                 VStack(spacing: 24) {
                     if let imageURL = article.imageURL, let url = URL(string: imageURL) {
-                        CachedAsyncImage(url: url) {
+                        CachedAsyncImage(url: url, maxPixelSize: 1200) {
                             RoundedRectangle(cornerRadius: 16)
                                 .fill(.secondary.opacity(0.15))
                                 .aspectRatio(1, contentMode: .fit)
@@ -123,7 +123,8 @@ struct PodcastEpisodeView: View {
 
                     if isThisEpisode {
                         VStack(spacing: 16) {
-                            TimelineView(.periodic(from: .now, by: 1.0)) { _ in
+                            TimelineView(.periodic(by: 1.0, isPaused: !audioPlayer.isPlaying)) { _ in
+                                let _ = audioPlayer.seekRevision
                                 SeekBarView(
                                     currentTime: audioPlayer.currentTime(),
                                     duration: audioPlayer.duration,
@@ -172,7 +173,8 @@ struct PodcastEpisodeView: View {
 
                     Group {
                         if showingTranscript, let transcript, !transcript.isEmpty {
-                            TimelineView(.periodic(from: .now, by: 1.0)) { _ in
+                            TimelineView(.periodic(by: 1.0, isPaused: !audioPlayer.isPlaying)) { _ in
+                                let _ = audioPlayer.seekRevision
                                 TranscriptView(
                                     segments: transcript,
                                     currentTime: audioPlayer.currentTime(),
@@ -199,7 +201,7 @@ struct PodcastEpisodeView: View {
                    newPhase == .interacting || newPhase == .tracking {
                     isTranscriptAutoScrolling = false
                     isKeepingScreenAwake = false
-                    UIApplication.shared.isIdleTimerDisabled = false
+                    ScreenWakeCoordinator.shared.release(.transcriptFollowAlong)
                 }
             }
             .overlay(alignment: .bottom) {

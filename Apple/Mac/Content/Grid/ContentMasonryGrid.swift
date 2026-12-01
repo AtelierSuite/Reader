@@ -9,10 +9,11 @@ struct ContentMasonryGrid<Item: View>: View {
     @State private var columnCount = 3
 
     var body: some View {
+        let columns = articlesByColumn
         HStack(alignment: .top, spacing: 18) {
-            ForEach(0..<columnCount, id: \.self) { column in
+            ForEach(columns.indices, id: \.self) { column in
                 LazyVStack(spacing: 18) {
-                    ForEach(articles(inColumn: column)) { article in
+                    ForEach(columns[column]) { article in
                         item(article)
                     }
                 }
@@ -25,9 +26,11 @@ struct ContentMasonryGrid<Item: View>: View {
         }
     }
 
-    private func articles(inColumn column: Int) -> [Article] {
-        articles.enumerated()
-            .filter { $0.offset % columnCount == column }
-            .map(\.element)
+    private var articlesByColumn: [[Article]] {
+        var columns = [[Article]](repeating: [], count: columnCount)
+        for (offset, article) in articles.enumerated() {
+            columns[offset % columnCount].append(article)
+        }
+        return columns
     }
 }

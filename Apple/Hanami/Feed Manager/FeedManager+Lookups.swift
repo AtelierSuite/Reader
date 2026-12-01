@@ -29,6 +29,12 @@ public extension FeedManager {
         (try? database.article(byID: id))
     }
 
+    /// Reads the `content` blob off the main actor.
+    func loadArticle(byID id: Int64) async -> Article? {
+        let database = database
+        return await Task.detached { try? database.article(byID: id) }.value
+    }
+
     /// Skips the `content` blob, for chrome that only shows the title and image.
     func listArticle(byID id: Int64) -> Article? {
         (try? database.listArticle(byID: id))

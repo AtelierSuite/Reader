@@ -13,6 +13,10 @@ final class BackgroundActivityAssertion: @unchecked Sendable {
     private var release: DispatchSemaphore?
     private var expirationHandlers: [UUID: @Sendable () -> Void] = [:]
 
+    var isActive: Bool {
+        lock.withLock { activeCount > 0 }
+    }
+
     func acquire(reason: String, onExpiration: @escaping @Sendable () -> Void) -> UUID {
         let token = UUID()
         lock.lock()

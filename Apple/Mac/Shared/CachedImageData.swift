@@ -1,7 +1,8 @@
 import AppKit
 import Hanami
 
-/// Reads an image from the database's image cache, as iOS does, before going to the network.
+/// Reads an image from the database's image cache, as iOS does, before going to the network,
+/// and keeps what it downloads there so it isn't fetched again after a restart.
 enum CachedImageData {
 
     // NSCache is thread-safe.
@@ -15,7 +16,14 @@ enum CachedImageData {
         if let cached = try? DatabaseManager.shared.cachedImageData(for: url.absoluteString) {
             return cached
         }
-        return try? await URLSession.shared.data(for: .sakuraImage(url: url)).0
+        guard let (data, response) = try? await URLSession.shared.data(for: .sakuraImage(url: url)) else {
+            return nil
+        }
+        let statusCode = (response as? HTTPURLResponse)?.statusCode ?? 200
+        if (200..<300).contains(statusCode), !data.isEmpty {
+            try? DatabaseManager.shared.cacheImageData(ImageDownsampler.cacheableData(data), for: url.absoluteString)
+        }
+        return data
     }
 
     nonisolated static func cachedImage(_ url: URL, maxPixelSize: CGFloat) -> NSImage? {

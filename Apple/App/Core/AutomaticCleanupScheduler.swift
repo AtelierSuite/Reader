@@ -22,7 +22,7 @@ nonisolated enum AutomaticCleanupScheduler {
         }
         let request = BGProcessingTaskRequest(identifier: taskIdentifier)
         request.requiresNetworkConnectivity = false
-        request.requiresExternalPower = false
+        request.requiresExternalPower = true
         request.earliestBeginDate = Date(timeIntervalSinceNow: 24 * 60 * 60)
         do {
             try BGTaskScheduler.shared.submit(request)

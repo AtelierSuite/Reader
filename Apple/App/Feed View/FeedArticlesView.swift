@@ -15,6 +15,7 @@ struct FeedArticlesView: View {
     @State private var preloadedEntries: [ArticleIDEntry] = []
     @AppStorage("Instagram.HideReels") private var hideReels: Bool = false
     @State private var visibility = ArticleVisibilityTracker()
+    @State private var isScopedRefreshActive = false
     @State private var scrollToTopTick: Int = 0
     @State private var effectiveDisplayStyle: FeedDisplayStyle?
     @State private var prominentColors: [Color] = []
@@ -156,15 +157,12 @@ struct FeedArticlesView: View {
             headerView: AnyView(
                 FeedHeaderView(feed: currentFeed)
             ),
-            additionalLeadingToolbar: scopedRefreshState.hasActiveProgress ? AnyView(
-                FeedRefreshProgressDonut(
-                    progress: scopedRefreshState.progress,
-                    isStopping: scopedRefreshState.isStopping,
-                    onStop: { [scope = scopeKey] in feedManager.cancelScopedRefresh(scope: scope) }
-                )
+            additionalLeadingToolbar: isScopedRefreshActive ? AnyView(
+                ScopedRefreshDonut(scope: scopeKey)
             ) : nil,
             effectiveStyleBinding: $effectiveDisplayStyle
         )
+        .trackScopedRefreshActivity(scope: scopeKey, isActive: $isScopedRefreshActive)
         .environment(\.feedBackgroundColors, prominentColors)
         .environment(\.currentFeedID, feed.id)
         .animation(.smooth.speed(2.0), value: styleSupportsRichHeader)
@@ -189,7 +187,9 @@ struct FeedArticlesView: View {
             acceptPendingRefresh()
         }
         .hideReadContentPrompt(
-            isVisible: visibility.containsReadContent(shownArticles, isRead: feedManager.isRead)
+            isVisible: { [visibility, shownArticles, feedManager] in
+                visibility.containsReadContent(shownArticles, isRead: feedManager.isRead)
+            }
         ) {
             Task { await hideShownReadContent() }
         }

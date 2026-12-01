@@ -103,12 +103,13 @@ struct FeedArticleRow: View {
                 .lineLimit(allowsUnlimitedTitleLines ? nil : 3)
                 .truncationMode(.tail)
 
-                if imageLayout != .single, multipleImageURLs.count > 1 {
+                let carouselURLs = imageLayout == .single ? [] : multipleImageURLs
+                if carouselURLs.count > 1 {
                     Group {
                         if imageLayout == .grid {
-                            FeedImageGridView(urls: multipleImageURLs)
+                            FeedImageGridView(urls: carouselURLs)
                         } else {
-                            FeedImageCarouselView(urls: multipleImageURLs)
+                            FeedImageCarouselView(urls: carouselURLs)
                         }
                     }
                     .padding(.top, 4)

@@ -47,6 +47,18 @@ public nonisolated extension DatabaseManager {
         return row[imageCacheURL] == url
     }
 
+    func cachedImageURLs(among urls: [String]) -> Set<String> {
+        var cached: Set<String> = []
+        for chunk in urls.chunked(into: 500) {
+            let query = imageCache.select(imageCacheURL).filter(chunk.contains(imageCacheURL))
+            guard let rows = try? imageDatabase.rows(query) else { continue }
+            for row in rows {
+                cached.insert(row[imageCacheURL])
+            }
+        }
+        return cached
+    }
+
     func cacheImageData(_ data: Data, for url: String) throws {
         try imageDatabase.run(imageCache.insert(or: .replace,
             imageCacheURL <- url,

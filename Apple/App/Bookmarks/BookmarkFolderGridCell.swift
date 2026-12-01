@@ -40,8 +40,9 @@ struct BookmarkFolderGridCell: View {
         .frame(maxWidth: .infinity)
         .contentShape(.rect)
         .task(id: ThumbnailKey(folderID: folder.id, revision: feedManager.dataRevision)) {
-            thumbnailURLs = feedManager.latestBookmarkThumbnailURLs(in: folder)
-                .compactMap(URL.init(string:))
+            let urls = await feedManager.loadLatestBookmarkThumbnailURLs(in: folder)
+            guard !Task.isCancelled else { return }
+            thumbnailURLs = urls.compactMap(URL.init(string:))
         }
     }
 

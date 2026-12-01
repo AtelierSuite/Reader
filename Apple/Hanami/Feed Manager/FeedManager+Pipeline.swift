@@ -68,8 +68,10 @@ public extension FeedManager {
             options: options
         )
         try Task.checkCancellation()
-        try database.updateFeedLastFetched(id: feed.id, date: Date())
-        try? database.saveHTTPValidators(validators, forFeedID: feed.id)
+        try database.writeBatch {
+            try database.updateFeedLastFetched(id: feed.id, date: Date())
+            try? database.saveHTTPValidators(validators, forFeedID: feed.id)
+        }
         if !options.contentOnly {
             FeedManager.scheduleFediverseProbeIfNeeded(for: feed, database: database)
         }
@@ -294,7 +296,7 @@ public extension FeedManager {
             return
         }
 
-        if !skipImagePreload {
+        if !skipImagePreload, DeviceConditions.allowsAutomaticHeavyWork {
             let imageURLs = insertedArticles.compactMap { $0.imageURL }
             if !imageURLs.isEmpty {
                 log("FeedRefresh.PostInsert", "queuing image preload feedTitle=\(feedTitle) count=\(imageURLs.count)")

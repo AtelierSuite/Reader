@@ -18,7 +18,7 @@ public extension FeedManager {
         let cooldownRaw = UserDefaults.standard.string(forKey: "BackgroundRefresh.Cooldown")
         let cooldownSeconds = (cooldownRaw.flatMap(FeedRefreshCooldown.init(rawValue:)) ?? .fiveMinutes).seconds
         let candidates = feeds.filter {
-            !PetalRecipe.isPetalFeedURL($0.url) && (feedIDs?.contains($0.id) ?? true)
+            !PetalRecipe.isPetalFeedURL($0.url) && !$0.isRedditFeed && (feedIDs?.contains($0.id) ?? true)
         }
         let attempts = Self.loadBackgroundAttempts(keepingFeedIDs: Set(feeds.map(\.id)))
         let lastRefreshed = { (feed: Feed) in Self.stalenessDate(of: feed, attempts: attempts) }

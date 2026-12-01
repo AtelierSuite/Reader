@@ -104,12 +104,13 @@ struct AudioBlockView: View {
             }
 
         endObserver = NotificationCenter.default
-            .publisher(for: AVPlayerItem.didPlayToEndTimeNotification)
+            .publisher(for: AVPlayerItem.didPlayToEndTimeNotification, object: player.currentItem)
             .receive(on: DispatchQueue.main)
             .sink { _ in
                 isPlaying = false
                 pausedDisplayTime = 0
                 player.seek(to: .zero)
+                releaseAudioSession()
             }
     }
 
@@ -120,7 +121,16 @@ struct AudioBlockView: View {
         endObserver = nil
         player?.pause()
         player = nil
+        if isPlaying {
+            releaseAudioSession()
+        }
         isPlaying = false
+    }
+
+    /// Left alone while the podcast or video player is using the session.
+    private func releaseAudioSession() {
+        guard !AudioPlayer.shared.isPlaying, !YouTubePlayerSession.shared.isActive else { return }
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     private func togglePlayPause() {
@@ -128,6 +138,7 @@ struct AudioBlockView: View {
         if isPlaying {
             player.pause()
             pausedDisplayTime = currentTime()
+            releaseAudioSession()
         } else {
             try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
             try? AVAudioSession.sharedInstance().setActive(true)

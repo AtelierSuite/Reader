@@ -68,19 +68,19 @@ public extension FeedManager {
             let all = (try? database.articlesList(forFeedID: feed.id, limit: limit)) ?? []
             return applyRules(all, feedID: feed.id)
         }
-        var fetchLimit = max(limit * 4, 100)
+        // Rules hide some of what the query returns, so it widens until enough is left.
+        var fetchLimit = max(limit * 2, 50)
         let maxIterations = 20
         for _ in 0..<maxIterations {
-            let all = (try? database.articlesList(forFeedID: feed.id, limit: fetchLimit)) ?? []
-            let pool = applyRules(all, feedID: feed.id)
-            let unread = pool.filter { !$0.isRead }
-            if unread.count >= limit || pool.count < fetchLimit {
-                return Array(unread.prefix(limit))
+            let unread = (try? database.unreadArticlesList(forFeedID: feed.id, limit: fetchLimit)) ?? []
+            let shown = applyRules(unread, feedID: feed.id)
+            if shown.count >= limit || unread.count < fetchLimit {
+                return Array(shown.prefix(limit))
             }
             fetchLimit *= 2
         }
-        let all = (try? database.articlesList(forFeedID: feed.id, limit: fetchLimit)) ?? []
-        return Array(applyRules(all, feedID: feed.id).filter { !$0.isRead }.prefix(limit))
+        let unread = (try? database.unreadArticlesList(forFeedID: feed.id, limit: fetchLimit)) ?? []
+        return Array(applyRules(unread, feedID: feed.id).prefix(limit))
     }
 
     func articles(for feed: Feed, since date: Date) -> [Article] {

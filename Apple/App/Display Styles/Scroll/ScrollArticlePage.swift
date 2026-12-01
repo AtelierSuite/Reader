@@ -81,7 +81,9 @@ struct ScrollArticlePage: View {
                 expandedArticle = nil
                 return
             }
-            expandedArticle = feedManager.article(byID: article.id) ?? article
+            let loaded = await feedManager.loadArticle(byID: article.id)
+            guard !Task.isCancelled else { return }
+            expandedArticle = loaded ?? article
         }
         .task(id: article.imageURL) {
             guard let urlString = article.imageURL, let url = URL(string: urlString) else { return }

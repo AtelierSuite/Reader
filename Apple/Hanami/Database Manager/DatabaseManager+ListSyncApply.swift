@@ -13,14 +13,14 @@ nonisolated extension DatabaseManager {
             }
             let localModifiedAt = listUserModifiedAt(syncID: synced.syncID) ?? .distantPast
             if localModifiedAt > (synced.userModifiedAt ?? .distantPast) { return .skipped }
-            try database.transaction {
+            try database.joinableTransaction {
                 try writeSyncedListFields(synced, listID: localID)
                 try replaceListMembers(listID: localID, listSyncID: synced.syncID,
                                        memberFeedSyncIDs: synced.memberFeedSyncIDs)
             }
             return .applied
         }
-        try database.transaction {
+        try database.joinableTransaction {
             let insertedID = try database.run(lists.insert(
                 listName <- synced.name,
                 listIcon <- synced.icon,
@@ -39,7 +39,7 @@ nonisolated extension DatabaseManager {
     private func mergeFirstSyncedList(_ synced: SyncedList, into localID: Int64) throws {
         let mergedMembers = Set(try memberFeedSyncIDs(forListID: localID, listSyncID: synced.syncID))
             .union(synced.memberFeedSyncIDs)
-        try database.transaction {
+        try database.joinableTransaction {
             try writeSyncedListFields(synced, listID: localID)
             let target = lists.filter(listID == localID)
             try database.run(target.update(
@@ -93,7 +93,7 @@ nonisolated extension DatabaseManager {
         guard !pendingRows.isEmpty else { return false }
         let tombstoneIDs = Set(try allSyncTombstoneIDs())
         var resolvedAny = false
-        try database.transaction {
+        try database.joinableTransaction {
             for pending in pendingRows {
                 let pendingRow = listPendingMembers.filter(
                     pendingMemberListSyncID == pending.listSyncID && pendingMemberFeedSyncID == pending.feedSyncID

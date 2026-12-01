@@ -38,7 +38,7 @@ public nonisolated extension DatabaseManager {
             )
             .order(articlePublishedDate.desc)
             .limit(limit)
-        return try database.rows(query).map { row in
+        return try readDatabase.rows(query).map { row in
             UnprocessedNLPArticle(
                 id: row[articleID],
                 needsSentiment: !row[articleSentimentProcessed],
@@ -47,11 +47,38 @@ public nonisolated extension DatabaseManager {
         }
     }
 
+    struct NLPArticleResult: Sendable {
+        public let articleID: Int64
+        public var didAnalyzeSentiment = false
+        public var sentimentScore: Double?
+        public var didExtractEntities = false
+        public var entities: [(name: String, type: String)] = []
+    }
+
+    /// Commits a chunk of results at once instead of up to four writes per item.
+    func applyNLPResults(_ results: [NLPArticleResult]) throws {
+        guard !results.isEmpty else { return }
+        try database.joinableTransaction {
+            for result in results {
+                if result.didAnalyzeSentiment {
+                    if let score = result.sentimentScore {
+                        try updateSentimentScore(score, for: result.articleID)
+                    }
+                    try markSentimentProcessed(articleId: result.articleID)
+                }
+                if result.didExtractEntities {
+                    try insertEntities(result.entities, for: result.articleID)
+                    try markEntitiesProcessed(articleId: result.articleID)
+                }
+            }
+        }
+    }
+
     // MARK: - Entity CRUD
 
     func insertEntities(_ entities: [(name: String, type: String)], for articleId: Int64) throws {
         guard !entities.isEmpty else { return }
-        try database.transaction {
+        try database.joinableTransaction {
             for entity in entities {
                 try database.run(nlpEntities.insert(
                     nlpEntityArticleID <- articleId,
@@ -66,7 +93,7 @@ public nonisolated extension DatabaseManager {
         let query = nlpEntities
             .filter(nlpEntityArticleID == articleId)
             .order(nlpEntityID.asc)
-        return try database.rows(query).map {
+        return try readDatabase.rows(query).map {
             (name: $0[nlpEntityName], type: $0[nlpEntityType])
         }
     }
@@ -82,7 +109,7 @@ public nonisolated extension DatabaseManager {
             """
         let bindings: [Binding?] = ids.map { $0 as Binding? }
         var result: [Int64: Set<String>] = [:]
-        for row in try database.rows(sql, bindings) {
+        for row in try readDatabase.rows(sql, bindings) {
             guard let articleId = row[0] as? Int64,
                   let name = row[1] as? String,
                   !name.isEmpty else { continue }
@@ -106,7 +133,7 @@ public nonisolated extension DatabaseManager {
             """
         log("SQLite", "topEntities(type:, since:, limit:) - \(sql)")
         var results: [(name: String, count: Int)] = []
-        for row in try database.rows(sql, type, date.timeIntervalSince1970, limit) {
+        for row in try readDatabase.rows(sql, type, date.timeIntervalSince1970, limit) {
             if let name = row[0] as? String, let count = row[1] as? Int64 {
                 results.append((name: name, count: Int(count)))
             }
@@ -132,7 +159,7 @@ public nonisolated extension DatabaseManager {
         bindings.append(date.timeIntervalSince1970)
         bindings.append(limit)
         var results: [(name: String, count: Int)] = []
-        for row in try database.rows(sql, bindings) {
+        for row in try readDatabase.rows(sql, bindings) {
             if let name = row[0] as? String, let count = row[1] as? Int64 {
                 results.append((name: name, count: Int(count)))
             }
@@ -152,7 +179,7 @@ public nonisolated extension DatabaseManager {
             """
         log("SQLite", "articleIDs(forEntity:, type:) - \(sql)")
         var ids: [Int64] = []
-        for row in try database.rows(sql, name, type) {
+        for row in try readDatabase.rows(sql, name, type) {
             if let id = row[0] as? Int64 {
                 ids.append(id)
             }
@@ -176,7 +203,7 @@ public nonisolated extension DatabaseManager {
         var bindings: [Binding?] = [name as Binding?]
         bindings.append(contentsOf: types.map { $0 as Binding? })
         var ids: [Int64] = []
-        for row in try database.rows(sql, bindings) {
+        for row in try readDatabase.rows(sql, bindings) {
             if let id = row[0] as? Int64 {
                 ids.append(id)
             }
@@ -192,13 +219,13 @@ public nonisolated extension DatabaseManager {
         }
         let windowStart = pubDate.addingTimeInterval(-Double(hours) * 3600)
         let windowEnd = pubDate.addingTimeInterval(Double(hours) * 3600)
-        let query = articles
+        let query = selectingListColumns(articles)
             .filter(articlePublishedDate >= windowStart.timeIntervalSince1970
                     && articlePublishedDate <= windowEnd.timeIntervalSince1970
                     && articleID != article.id)
             .order(articlePublishedDate.desc)
             .limit(limit)
-        return try database.rows(query).map(rowToArticle)
+        return try readDatabase.rows(query).map(rowToListArticle)
     }
 
     func sentimentScore(for articleId: Int64) throws -> Double? {
@@ -206,7 +233,7 @@ public nonisolated extension DatabaseManager {
             .select(articleSentimentScore)
             .filter(articleID == articleId)
             .limit(1)
-        return try database.pluck(query)?[articleSentimentScore]
+        return try readDatabase.pluck(query)?[articleSentimentScore]
     }
 
     // MARK: - Similar Content Cache
@@ -216,7 +243,7 @@ public nonisolated extension DatabaseManager {
             .select(articleSimilarComputed)
             .filter(articleID == articleId)
             .limit(1)
-        return try database.pluck(query)?[articleSimilarComputed] ?? false
+        return try readDatabase.pluck(query)?[articleSimilarComputed] ?? false
     }
 
     func isEntitiesProcessed(articleId: Int64) throws -> Bool {
@@ -224,7 +251,7 @@ public nonisolated extension DatabaseManager {
             .select(articleEntitiesProcessed)
             .filter(articleID == articleId)
             .limit(1)
-        return try database.pluck(query)?[articleEntitiesProcessed] ?? false
+        return try readDatabase.pluck(query)?[articleEntitiesProcessed] ?? false
     }
 
     func isSentimentProcessed(articleId: Int64) throws -> Bool {
@@ -232,14 +259,14 @@ public nonisolated extension DatabaseManager {
             .select(articleSentimentProcessed)
             .filter(articleID == articleId)
             .limit(1)
-        return try database.pluck(query)?[articleSentimentProcessed] ?? false
+        return try readDatabase.pluck(query)?[articleSentimentProcessed] ?? false
     }
 
     func cachedSimilarArticleIDs(forSourceID sourceID: Int64) throws -> [(id: Int64, distance: Double)] {
         let query = similarArticles
             .filter(similarSourceID == sourceID)
             .order(similarRank.asc)
-        return try database.rows(query).map {
+        return try readDatabase.rows(query).map {
             (id: $0[similarTargetID], distance: $0[similarDistance])
         }
     }
@@ -279,7 +306,7 @@ public nonisolated extension DatabaseManager {
     // MARK: - Analytics
 
     func totalArticlesRead() throws -> Int {
-        try database.scalar(articles.filter(articleIsRead == true).count)
+        try readDatabase.scalar(articles.filter(articleIsRead == true).count)
     }
 
     func readingStreak() throws -> Int {
@@ -297,7 +324,7 @@ public nonisolated extension DatabaseManager {
         let calendar = Calendar.current
         var expectedDate = calendar.startOfDay(for: Date())
 
-        for row in try database.rows(sql) {
+        for row in try readDatabase.rows(sql) {
             guard let dayString = row[0] as? String,
                   let readDate = formatter.date(from: dayString) else { continue }
             let readDay = calendar.startOfDay(for: readDate)
@@ -322,7 +349,7 @@ public nonisolated extension DatabaseManager {
             DESC LIMIT 1
             """
         log("SQLite", "mostReadFeedID() - \(sql)")
-        for row in try database.rows(sql) {
+        for row in try readDatabase.rows(sql) {
             if let feedID = row[0] as? Int64 {
                 return feedID
             }
@@ -331,6 +358,6 @@ public nonisolated extension DatabaseManager {
     }
 
     func totalFeedCount() throws -> Int {
-        try database.scalar(feeds.count)
+        try readDatabase.scalar(feeds.count)
     }
 }

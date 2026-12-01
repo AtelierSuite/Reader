@@ -3,7 +3,7 @@ import Foundation
 /// Hard ceiling on concurrent refresh tasks per queue.
 public enum FeedRefreshQueueLimits {
     public static let `default` = 8
-    public static let fast = 24
+    public static let fast = 12
     public static let throttled = 2
 }
 

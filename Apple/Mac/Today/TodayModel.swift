@@ -23,8 +23,8 @@ final class TodayModel {
             return (
                 bookmarks: (try? database.bookmarkedArticles(limit: 20)) ?? [],
                 recents: (try? database.recentlyAccessedArticles()) ?? [],
-                podcasts: (try? database.articles(forFeedIDs: podcastFeedIDs, limit: 20, requireUnread: true)) ?? [],
-                videos: (try? database.articles(forFeedIDs: videoFeedIDs, limit: 20, requireUnread: true)) ?? []
+                podcasts: (try? database.articlesList(forFeedIDs: podcastFeedIDs, limit: 20, requireUnread: true)) ?? [],
+                videos: (try? database.articlesList(forFeedIDs: videoFeedIDs, limit: 20, requireUnread: true)) ?? []
             )
         }.value
         guard !Task.isCancelled else { return }

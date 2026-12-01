@@ -8,8 +8,20 @@ import AppKit
 
 public extension Iconography {
 
-    func cache(_ image: PlatformImage, cacheKey: String, filePath: URL) -> PlatformImage {
-        if let pngData = image.pngData() {
+    /// No icon is shown larger than this, so bigger artwork is shrunk before it is kept.
+    private static var maxStoredPixelSize: CGFloat { 256 }
+
+    func cache(_ fetchedImage: PlatformImage, cacheKey: String, filePath: URL) -> PlatformImage {
+        var image = fetchedImage
+        var pngData = fetchedImage.pngData()
+        if let cgImage = fetchedImage.cgImage,
+           CGFloat(max(cgImage.width, cgImage.height)) > Self.maxStoredPixelSize,
+           let sourceData = pngData,
+           let downsampled = ImageDownsampler.downsample(sourceData, maxPixelSize: Self.maxStoredPixelSize) {
+            image = downsampled
+            pngData = downsampled.pngData()
+        }
+        if let pngData {
             try? pngData.write(to: filePath)
         }
         attachDerivedMetrics(cacheKey: cacheKey, to: image)

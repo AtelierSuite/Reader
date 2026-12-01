@@ -65,8 +65,17 @@ struct BotChallengeWebView: UIViewRepresentable {
             isLoading = false
         }
 
+        private static let eagerPollingDuration: Duration = .seconds(60)
+
+        /// Polls every second at first, then eases off for a challenge left sitting.
         private func pollUntilCleared() async {
+            let eagerDeadline = ContinuousClock.now + Self.eagerPollingDuration
             while !Task.isCancelled {
+                let interval: Duration = ContinuousClock.now < eagerDeadline ? .seconds(1) : .seconds(4)
+                guard UIApplication.shared.applicationState == .active else {
+                    try? await Task.sleep(for: interval)
+                    continue
+                }
                 if let html = try? await webView?.evaluateJavaScript(
                     "document.documentElement.outerHTML"
                 ) as? String, !BotChallengeDetector.looksLikeChallenge(html) {
@@ -74,7 +83,7 @@ struct BotChallengeWebView: UIViewRepresentable {
                     onCleared()
                     return
                 }
-                try? await Task.sleep(for: .seconds(1))
+                try? await Task.sleep(for: interval)
             }
         }
     }

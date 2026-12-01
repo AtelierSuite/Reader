@@ -69,12 +69,8 @@ struct FollowingFeedGridCell: View {
                 )
                 .hoverEffect(.highlight)
                 .overlay(alignment: .topTrailing) {
-                    if !isWiggling, feedManager.unreadCount(for: feed) > 0 {
-                        unreadDot
-                            .offset(
-                                x: feed.isCircleIcon ? 0 : 4,
-                                y: feed.isCircleIcon ? 0 : -4
-                            )
+                    if !isWiggling {
+                        FeedUnreadDot(feed: feed)
                     }
                 }
                 .overlay(alignment: .topLeading) {
@@ -118,15 +114,6 @@ struct FollowingFeedGridCell: View {
     private func loadIcon() async -> UIImage? {
         let currentFeed = feedManager.feedsByID[feed.id] ?? feed
         return await Iconography.shared.icon(for: currentFeed)
-    }
-
-    private var unreadDot: some View {
-        Circle()
-            .fill(.blue.gradient)
-            .frame(width: 12, height: 12)
-            .overlay {
-                Circle().strokeBorder(.blue, lineWidth: 0.5)
-            }
     }
 
     private var deleteBadge: some View {

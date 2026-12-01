@@ -8,12 +8,25 @@ public final class PetalWebViewLoader: NSObject, WKNavigationDelegate {
     private var webView: WKWebView?
     private var continuation: CheckedContinuation<String?, Never>?
     private var timeoutTask: Task<Void, Never>?
+    private var hydrationTask: Task<Void, Never>?
 
     public func loadHTML(from url: URL) async -> String? {
-        await withCheckedContinuation { continuation in
+        await withTaskCancellationHandler {
+            await startLoading(url)
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                self?.finishWithNil()
+            }
+        }
+    }
+
+    private func startLoading(_ url: URL) async -> String? {
+        let config = WKWebViewConfiguration()
+        config.suppressesIncrementalRendering = true
+        await OffscreenWebViewContentBlocker.apply(.imagesMediaAndFonts, to: config)
+        guard !Task.isCancelled else { return nil }
+        return await withCheckedContinuation { continuation in
             self.continuation = continuation
-            let config = WKWebViewConfiguration()
-            config.suppressesIncrementalRendering = true
             let webView = WKWebView(
                 frame: CGRect(x: 0, y: 0, width: 1024, height: 768),
                 configuration: config
@@ -41,6 +54,8 @@ public final class PetalWebViewLoader: NSObject, WKNavigationDelegate {
     }
 
     private func cleanup() {
+        hydrationTask?.cancel()
+        hydrationTask = nil
         webView?.stopLoading()
         webView?.navigationDelegate = nil
         webView = nil
@@ -51,10 +66,11 @@ public final class PetalWebViewLoader: NSObject, WKNavigationDelegate {
     public func webView(_: WKWebView, didFinish _: WKNavigation!) {
         timeoutTask?.cancel()
         timeoutTask = nil
-        Task {
+        hydrationTask = Task { [weak self] in
             // Let client-side hydration run before snapshotting the DOM.
             try? await Task.sleep(for: .seconds(2))
-            self.extractHTML()
+            guard !Task.isCancelled else { return }
+            self?.extractHTML()
         }
     }
 

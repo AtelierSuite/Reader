@@ -6,10 +6,13 @@ struct InboxArticleRow: View {
     @Environment(FeedManager.self) var feedManager
     let article: Article
     @State private var icon: UIImage?
-    @State private var acronymIcon: UIImage?
-    @State private var feedName: String?
-    @State private var isSocialFeed = false
-    @State private var isCircleIcon = false
+
+    // Read straight from the feed so the row is complete on its first layout.
+    private var feed: Feed? { feedManager.feed(forArticle: article) }
+    private var acronymIcon: UIImage? { feed.flatMap { AcronymIconCache.shared.icon(for: $0) } }
+    private var feedName: String? { feed?.title }
+    private var isSocialFeed: Bool { feed?.isSocialFeed ?? false }
+    private var isCircleIcon: Bool { feed?.isCircleIcon ?? false }
 
     var body: some View {
         let isRead = feedManager.isRead(article)
@@ -110,11 +113,7 @@ struct InboxArticleRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .task {
-            if let feed = feedManager.feed(forArticle: article) {
-                feedName = feed.title
-                isSocialFeed = feed.isSocialFeed
-                isCircleIcon = feed.isCircleIcon
-                acronymIcon = AcronymIconCache.shared.icon(for: feed)
+            if let feed {
                 icon = await Iconography.shared.icon(for: feed)
             }
         }

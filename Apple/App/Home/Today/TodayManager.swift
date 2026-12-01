@@ -69,12 +69,12 @@ final class TodayManager {
         return TodayArticleData(
             recent: (try? database.recentlyAccessedArticles()) ?? [],
             bookmarks: (try? database.bookmarkedArticles()) ?? [],
-            podcastEpisodes: (try? database.articles(
+            podcastEpisodes: (try? database.articlesList(
                 forFeedIDs: podcastFeedIDs,
                 limit: 20,
                 requireUnread: true
             )) ?? [],
-            videoEpisodes: (try? database.articles(
+            videoEpisodes: (try? database.articlesList(
                 forFeedIDs: videoFeedIDs,
                 limit: 20,
                 requireUnread: true

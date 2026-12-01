@@ -23,10 +23,58 @@ nonisolated extension CloudSyncEngine {
         return record
     }
 
+    struct PrefetchedItemStatuses: Sendable {
+        var statuses: [String: ItemStatusChange] = [:]
+        var archivedSystemFields: [String: Data] = [:]
+        var syncIDs: Set<String> = []
+    }
+
+    /// Records past this fall back to single lookups.
+    private static let prefetchLimit = 500
+
+    func prefetchItemStatuses(
+        for pendingChanges: [CKSyncEngine.PendingRecordZoneChange]
+    ) -> PrefetchedItemStatuses {
+        var syncIDs: [String] = []
+        for change in pendingChanges {
+            guard case .saveRecord(let recordID) = change,
+                  Self.isItemStatusID(recordID.recordName) else { continue }
+            syncIDs.append(recordID.recordName)
+            if syncIDs.count == Self.prefetchLimit { break }
+        }
+        guard !syncIDs.isEmpty else { return PrefetchedItemStatuses() }
+        let archivedByKey = database.syncEngineStateData(
+            forKeys: syncIDs.map { Self.archivedRecordKeyPrefix + $0 }
+        )
+        var archivedSystemFields: [String: Data] = [:]
+        for (key, data) in archivedByKey {
+            archivedSystemFields[String(key.dropFirst(Self.archivedRecordKeyPrefix.count))] = data
+        }
+        return PrefetchedItemStatuses(
+            statuses: database.itemStatuses(byStatusSyncIDs: syncIDs),
+            archivedSystemFields: archivedSystemFields,
+            syncIDs: Set(syncIDs)
+        )
+    }
+
+    func record(forItemStatusSyncID syncID: String, prefetched: PrefetchedItemStatuses) -> CKRecord? {
+        guard prefetched.syncIDs.contains(syncID) else {
+            return record(forItemStatusSyncID: syncID)
+        }
+        guard let status = prefetched.statuses[syncID] else { return nil }
+        let record = prefetched.archivedSystemFields[syncID].flatMap(Self.record(fromArchivedSystemFields:))
+            ?? CKRecord(recordType: Self.itemStatusRecordType, recordID: Self.recordID(for: syncID))
+        return fill(record, with: status)
+    }
+
     func record(forItemStatusSyncID syncID: String) -> CKRecord? {
         guard let status = try? database.itemStatus(byStatusSyncID: syncID) else { return nil }
         let record = archivedRecord(syncID: syncID)
             ?? CKRecord(recordType: Self.itemStatusRecordType, recordID: Self.recordID(for: syncID))
+        return fill(record, with: status)
+    }
+
+    private func fill(_ record: CKRecord, with status: ItemStatusChange) -> CKRecord {
         record["url"] = status.url
         record["isRead"] = status.isRead
         record["isBookmarked"] = status.isBookmarked
@@ -56,34 +104,45 @@ nonisolated extension CloudSyncEngine {
 
     // MARK: - Applying Fetched Changes
 
+    /// Small enough that one transaction never holds the write connection for long.
+    private static var applyChunkSize: Int { 200 }
+
     func applyFetchedRecordZoneChanges(_ changes: CKSyncEngine.Event.FetchedRecordZoneChanges) {
         var insertedNewFeeds = false
         var appliedAnything = false
         archiveSystemFields(of: changes.modifications.map(\.record))
         let tombstoneIDs = Set((try? database.allSyncTombstoneIDs()) ?? [])
-        for modification in changes.modifications {
-            switch modification.record.recordType {
-            case Self.feedRecordType:
-                if applyFetchedRecord(modification.record, tombstoneIDs: tombstoneIDs) {
-                    insertedNewFeeds = true
+        for chunk in changes.modifications.chunked(into: Self.applyChunkSize) {
+            try? database.writeBatch {
+                for modification in chunk {
+                    switch modification.record.recordType {
+                    case Self.feedRecordType:
+                        if applyFetchedRecord(modification.record, tombstoneIDs: tombstoneIDs) {
+                            insertedNewFeeds = true
+                        }
+                        appliedAnything = true
+                    case Self.itemStatusRecordType:
+                        applyFetchedItemStatus(modification.record)
+                        appliedAnything = true
+                    case Self.listRecordType:
+                        applyFetchedList(modification.record, tombstoneIDs: tombstoneIDs)
+                        appliedAnything = true
+                    case Self.pagePreferenceRecordType:
+                        applyFetchedPagePreference(modification.record)
+                        appliedAnything = true
+                    default:
+                        break
+                    }
                 }
-                appliedAnything = true
-            case Self.itemStatusRecordType:
-                applyFetchedItemStatus(modification.record)
-                appliedAnything = true
-            case Self.listRecordType:
-                applyFetchedList(modification.record, tombstoneIDs: tombstoneIDs)
-                appliedAnything = true
-            case Self.pagePreferenceRecordType:
-                applyFetchedPagePreference(modification.record)
-                appliedAnything = true
-            default:
-                break
             }
         }
-        for deletion in changes.deletions {
-            applyRemoteDeletion(recordID: deletion.recordID)
-            appliedAnything = true
+        for chunk in changes.deletions.chunked(into: Self.applyChunkSize) {
+            try? database.writeBatch {
+                for deletion in chunk {
+                    applyRemoteDeletion(recordID: deletion.recordID)
+                    appliedAnything = true
+                }
+            }
         }
         if appliedAnything {
             // Lists can arrive before the feeds they contain, in this batch or an earlier one.
@@ -175,8 +234,12 @@ nonisolated extension CloudSyncEngine {
     }
 
     func archivedRecord(syncID: String) -> CKRecord? {
-        guard let data = database.syncEngineStateData(forKey: Self.archivedRecordKeyPrefix + syncID),
-              let unarchiver = try? NSKeyedUnarchiver(forReadingFrom: data) else { return nil }
+        database.syncEngineStateData(forKey: Self.archivedRecordKeyPrefix + syncID)
+            .flatMap(Self.record(fromArchivedSystemFields:))
+    }
+
+    static func record(fromArchivedSystemFields data: Data) -> CKRecord? {
+        guard let unarchiver = try? NSKeyedUnarchiver(forReadingFrom: data) else { return nil }
         unarchiver.requiresSecureCoding = true
         return CKRecord(coder: unarchiver)
     }

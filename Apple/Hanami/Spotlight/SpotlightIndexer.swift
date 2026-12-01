@@ -14,8 +14,27 @@ public nonisolated enum SpotlightIndexer {
 
     public static func indexArticles(_ articles: [Article], feedTitle: String?) {
         guard !articles.isEmpty else { return }
+        let entries = indexEntries(for: articles, feedTitle: feedTitle)
+        SpotlightOperationQueue.shared.enqueue {
+            await index(entries)
+        }
+    }
 
-        let entries = articles.map { article in
+    /// Indexes every feed in turn, loading one feed's rows at a time.
+    public static func reindexAllArticles(in feeds: [Feed], database: DatabaseManager) {
+        SpotlightOperationQueue.shared.enqueue {
+            for feed in feeds {
+                guard let articles = try? database.articlesForSpotlight(forFeedID: feed.id),
+                      !articles.isEmpty else { continue }
+                await index(indexEntries(for: articles, feedTitle: feed.title))
+            }
+        }
+    }
+
+    private static let indexBatchSize = 500
+
+    private static func indexEntries(for articles: [Article], feedTitle: String?) -> [IndexEntry] {
+        articles.map { article in
             IndexEntry(
                 identifier: uniqueIdentifier(for: article.id),
                 title: article.displayTitle,
@@ -28,9 +47,11 @@ public nonisolated enum SpotlightIndexer {
                 feedTitle: feedTitle
             )
         }
+    }
 
-        Task.detached(priority: .utility) {
-            let items = entries.map { entry -> CSSearchableItem in
+    private static func index(_ entries: [IndexEntry]) async {
+        for batch in entries.chunked(into: indexBatchSize) {
+            let items = batch.map { entry -> CSSearchableItem in
                 let attributes = CSSearchableItemAttributeSet(contentType: .text)
                 attributes.title = entry.title
                 attributes.contentDescription = entry.contentDescription
@@ -60,13 +81,13 @@ public nonisolated enum SpotlightIndexer {
     public static func removeArticles(feedID: Int64, articleIDs: [Int64]) {
         guard !articleIDs.isEmpty else { return }
         let identifiers = articleIDs.map { uniqueIdentifier(for: $0) }
-        Task.detached(priority: .utility) {
+        SpotlightOperationQueue.shared.enqueue {
             try? await CSSearchableIndex.default().deleteSearchableItems(withIdentifiers: identifiers)
         }
     }
 
     public static func removeAllArticles() {
-        Task.detached(priority: .utility) {
+        SpotlightOperationQueue.shared.enqueue {
             try? await CSSearchableIndex.default().deleteSearchableItems(
                 withDomainIdentifiers: [domainIdentifier]
             )

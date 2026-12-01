@@ -11,7 +11,7 @@ struct ContentBlockView: View {
             RubyTextView(text: text, fontSize: 15)
                 .frame(maxWidth: .infinity, alignment: .leading)
         case .text(let text):
-            Text(LocalizedStringKey(text))
+            Text(ContentBlockTextCache.attributedText(for: text))
                 .font(.system(size: 15))
                 .lineSpacing(5)
                 .textSelection(.enabled)

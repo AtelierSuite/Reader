@@ -45,14 +45,9 @@ struct PodcastStyleView: View {
                 .listRowSeparator(.hidden, edges: .top)
                 .listRowSeparator(.visible, edges: .bottom)
                 .swipeActions(edge: .leading) {
-                    Button {
-                        withAnimation(.smooth.speed(2.0)) {
-                            feedManager.toggleRead(article)
-                        }
-                    } label: {
-                        Image(systemName: feedManager.isRead(article) ? "arrow.uturn.backward" : "checkmark")
-                    }
-                    .tint(.blue)
+                    ArticleReadSwipeButton(
+                        article: article, readSymbol: "arrow.uturn.backward", unreadSymbol: "checkmark"
+                    )
                 }
                 .contextMenu {
                     ArticleReadMenuButton(article: article, labelStyle: .playedUnplayed)

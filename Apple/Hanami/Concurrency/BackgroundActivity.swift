@@ -1,5 +1,12 @@
 import Foundation
 
+public enum BackgroundActivity {
+
+    public static var isInFlight: Bool {
+        BackgroundActivityAssertion.shared.isActive
+    }
+}
+
 /// Runs `operation` while holding a background-execution assertion so the system
 /// defers app suspension until the work finishes. This prevents the `0xdead10cc`
 /// watchdog kill that occurs when the process is suspended while it still holds a

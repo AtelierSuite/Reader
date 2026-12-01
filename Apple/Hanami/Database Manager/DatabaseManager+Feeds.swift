@@ -28,11 +28,11 @@ public nonisolated extension DatabaseManager {
     }
 
     func allFeeds() throws -> [Feed] {
-        try database.rows(feeds.order(feedTitle.asc)).map(rowToFeed)
+        try readDatabase.rows(feeds.order(feedTitle.asc)).map(rowToFeed)
     }
 
     func feed(byID id: Int64) throws -> Feed? {
-        guard let row = try database.pluck(feeds.filter(feedID == id)) else { return nil }
+        guard let row = try readDatabase.pluck(feeds.filter(feedID == id)) else { return nil }
         return rowToFeed(row)
     }
 
@@ -100,12 +100,14 @@ public nonisolated extension DatabaseManager {
     }
 
     func deleteFeed(id: Int64) throws {
-        try database.run(articles.filter(articleFeedID == id).delete())
-        try database.run(feedRules.filter(ruleFeedID == id).delete())
-        try database.run(feedRefreshMetrics.filter(metricFeedID == id).delete())
-        try database.run(feedHTTPValidators.filter(validatorFeedID == id).delete())
-        try removeDeletedFeedFromLists(feedID: id)
-        try database.run(feeds.filter(feedID == id).delete())
+        try database.joinableTransaction {
+            try database.run(articles.filter(articleFeedID == id).delete())
+            try database.run(feedRules.filter(ruleFeedID == id).delete())
+            try database.run(feedRefreshMetrics.filter(metricFeedID == id).delete())
+            try database.run(feedHTTPValidators.filter(validatorFeedID == id).delete())
+            try removeDeletedFeedFromLists(feedID: id)
+            try database.run(feeds.filter(feedID == id).delete())
+        }
     }
 
     func deleteAllArticles() throws {
