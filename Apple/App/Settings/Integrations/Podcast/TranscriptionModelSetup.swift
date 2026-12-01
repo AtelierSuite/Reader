@@ -5,8 +5,8 @@ import Hanami
 import Observation
 import SwiftUI
 
-/// Turning on-device transcription on downloads its model; turning it off,
-/// or a failed download, removes it again. Shared by the iOS and Mac settings.
+/// Turning on-device transcription on downloads the model for the device's language;
+/// turning it off gives the models back to the system. Shared by the iOS and Mac settings.
 @MainActor
 @Observable
 final class TranscriptionModelSetup {
@@ -21,7 +21,6 @@ final class TranscriptionModelSetup {
     private(set) var downloadProgress: Double = 0
     private(set) var downloadError: DownloadError?
 
-    @ObservationIgnored private let engine: any TranscriptionEngine = FluidTranscriberEngine()
     @ObservationIgnored private var downloadTask: Task<Void, Never>?
     @ObservationIgnored private var userCancelledDownload = false
 
@@ -30,12 +29,10 @@ final class TranscriptionModelSetup {
         set { UserDefaults.standard.set(newValue, forKey: PodcastTranscriber.enabledKey) }
     }
 
-    /// Reconciles the setting with the model on disk when settings open.
+    var isSupportedOnDevice: Bool { PodcastTranscriber.isSupportedOnDevice }
+
     func bootstrap() {
-        if storedEnabled && !engine.isModelDownloaded {
-            storedEnabled = false
-        }
-        isEnabled = storedEnabled
+        isEnabled = storedEnabled && isSupportedOnDevice
     }
 
     func setEnabled(_ enabled: Bool) {
@@ -59,7 +56,7 @@ final class TranscriptionModelSetup {
             isDownloadingModel = false
             downloadProgress = 0
             storedEnabled = false
-            try? engine.deleteModel()
+            Task { await PodcastTranscriber.releaseModels() }
         }
     }
 
@@ -77,7 +74,7 @@ final class TranscriptionModelSetup {
         userCancelledDownload = false
         downloadTask = Task {
             do {
-                try await engine.downloadModel(progress: { fraction in
+                try await PodcastTranscriber.installModelForCurrentLanguage(progress: { fraction in
                     Task { @MainActor [weak self] in
                         self?.downloadProgress = fraction
                     }
@@ -95,14 +92,12 @@ final class TranscriptionModelSetup {
         downloadProgress = 0
         if userCancelledDownload {
             userCancelledDownload = false
-            try? engine.deleteModel()
             return
         }
         guard failed else { return }
         downloadError = NetworkMonitor.shared.isOnline ? .generic : .offline
         storedEnabled = false
         isEnabled = false
-        try? engine.deleteModel()
     }
 }
 

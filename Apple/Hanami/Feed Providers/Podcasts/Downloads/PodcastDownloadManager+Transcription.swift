@@ -2,8 +2,8 @@ import Foundation
 
 public extension PodcastDownloadManager {
 
-    func attemptTranscription(articleID: Int64, fileURL: URL, title: String) async {
-        guard await PodcastTranscriber.isAvailable else {
+    func attemptTranscription(articleID: Int64, fileURL: URL, languageSample: String) async {
+        guard PodcastTranscriber.isAvailable else {
             return
         }
         do {
@@ -13,7 +13,7 @@ public extension PodcastDownloadManager {
             }
             let segments = try await PodcastTranscriber.transcribe(
                 audioFileURL: fileURL,
-                title: title,
+                languageSample: languageSample,
                 progress: progressHandler
             )
             try DatabaseManager.shared.cacheTranscript(segments, for: articleID)

@@ -2152,61 +2152,61 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On-Device-Transkriptionen werden von NVIDIA Parakeet bereitgestellt."
+            "value" : "Transkripte werden auf deinem Gerät erstellt. Jede Sprache wird geladen, sobald sie zum ersten Mal benötigt wird."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On-device transcriptions are powered by NVIDIA Parakeet."
+            "value" : "Transcripts are created on your device. Each language is downloaded when it is first needed."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les transcriptions sur l'appareil sont propulsées par NVIDIA Parakeet."
+            "value" : "Les transcriptions sont créées sur votre appareil. Chaque langue est téléchargée lorsqu’elle est nécessaire pour la première fois."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le trascrizioni sul dispositivo sono basate su NVIDIA Parakeet."
+            "value" : "Le trascrizioni vengono create sul dispositivo. Ogni lingua viene scaricata la prima volta che serve."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オンデバイス文字起こしはNVIDIA Parakeetを使用しています。"
+            "value" : "文字起こしはデバイス上で作成されます。各言語のモデルは、初めて必要になったときにダウンロードされます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "온디바이스 전사는 NVIDIA Parakeet로 구동됩니다."
+            "value" : "스크립트는 기기에서 생성됩니다. 각 언어는 처음 필요할 때 다운로드됩니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Transcripties op het apparaat worden mogelijk gemaakt door NVIDIA Parakeet."
+            "value" : "Transcripties worden op je apparaat gemaakt. Elke taal wordt gedownload wanneer die voor het eerst nodig is."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chuyển lời trên thiết bị được cung cấp bởi NVIDIA Parakeet."
+            "value" : "Bản chép lời được tạo trên thiết bị của bạn. Mỗi ngôn ngữ được tải về khi cần đến lần đầu."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设备端转录由 NVIDIA Parakeet 提供支持。"
+            "value" : "转录文本在设备上生成。每种语言会在首次需要时下载。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "裝置端轉錄由 NVIDIA Parakeet 提供支援。"
+            "value" : "轉錄文字在裝置上產生。每種語言會在首次需要時下載。"
           }
         }
       }

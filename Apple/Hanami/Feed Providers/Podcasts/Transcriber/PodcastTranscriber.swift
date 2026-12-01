@@ -1,57 +1,56 @@
 import Foundation
 
-/// Dispatcher that gates transcription on user opt-in and model availability.
-public enum PodcastTranscriber {
+/// Gates on-device transcription on the user's opt-in and on what the device supports.
+public nonisolated enum PodcastTranscriber {
 
     public static let enabledKey = "Podcast.TranscriptionEnabled"
 
-    #if os(visionOS)
-
-    public static var isEnabled: Bool { false }
-
-    public static var isAvailable: Bool {
-        get async { false }
+    public static var isSupportedOnDevice: Bool {
+        SpeechTranscriptionEngine.isSupportedOnDevice
     }
-
-    public static func transcribe(
-        audioFileURL: URL,
-        title: String,
-        progress: (@Sendable (Double) -> Void)? = nil
-    ) async throws -> [TranscriptSegment] {
-        throw TranscriptionEngineError.notAvailable
-    }
-
-    #else
 
     public static var isEnabled: Bool {
         UserDefaults.standard.bool(forKey: enabledKey)
     }
 
-    public static var engine: any TranscriptionEngine { FluidTranscriberEngine() }
-
-    // MARK: - Public API
-
     public static var isAvailable: Bool {
-        get async {
-            guard isEnabled else { return false }
-            guard engine.isModelDownloaded else { return false }
-            return await engine.isAvailable
-        }
+        isEnabled && isSupportedOnDevice
     }
 
+    /// `languageSample` is text in the episode's language, such as its title and notes.
     public static func transcribe(
         audioFileURL: URL,
-        title: String,
+        languageSample: String,
         progress: (@Sendable (Double) -> Void)? = nil
     ) async throws -> [TranscriptSegment] {
-        guard isEnabled else {
-            throw TranscriptionEngineError.notAvailable
+        guard isAvailable else {
+            throw TranscriptionError.notAvailable
         }
-        guard engine.isModelDownloaded else {
-            throw TranscriptionEngineError.modelNotDownloaded
-        }
-        return try await engine.transcribe(audioFileURL: audioFileURL, title: title, progress: progress)
+        return try await SpeechTranscriptionEngine().transcribe(
+            audioFileURL: audioFileURL,
+            locale: TranscriptLanguage.locale(for: languageSample),
+            progress: progress
+        )
     }
 
-    #endif
+    /// Fetches the model for the device's language up front, so the first transcript needs no wait.
+    public static func installModelForCurrentLanguage(
+        progress: (@Sendable (Double) -> Void)? = nil
+    ) async throws {
+        let engine = SpeechTranscriptionEngine()
+        guard await engine.supportedLocale(for: .current) != nil else { return }
+        try await engine.installModel(for: .current, progress: progress)
+    }
+
+    public static func releaseModels() async {
+        await SpeechTranscriptionEngine().releaseModels()
+    }
+
+    /// Earlier versions kept their own speech model, which nothing uses any more.
+    public static func removeLegacyModel() {
+        guard let applicationSupport = FileManager.default.urls(
+            for: .applicationSupportDirectory, in: .userDomainMask
+        ).first else { return }
+        try? FileManager.default.removeItem(at: applicationSupport.appendingPathComponent("FluidAudio"))
+    }
 }

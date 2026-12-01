@@ -37,5 +37,8 @@ public final class PodcastDownloadManager: NSObject, URLSessionDownloadDelegate 
             let ids = await Self.verifiedDownloadedIDs()
             self?.downloadedIDs = ids
         }
+        Task.detached(priority: .utility) {
+            PodcastTranscriber.removeLegacyModel()
+        }
     }
 }

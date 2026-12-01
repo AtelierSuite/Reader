@@ -58,7 +58,7 @@ public extension PodcastDownloadManager {
             }
         }.value
 
-        let transcriptionAvailable = await PodcastTranscriber.isAvailable
+        let transcriptionAvailable = PodcastTranscriber.isAvailable
 
         log("PodcastDownload", "Starting URLSession download task for article \(articleID)")
         let tempURL: URL = try await withCheckedThrowingContinuation { continuation in
@@ -85,8 +85,8 @@ public extension PodcastDownloadManager {
         if transcriptionAvailable {
             log("PodcastDownload", "Transcription available, queuing transcription for article \(articleID)")
             activeDownloads[articleID] = DownloadProgress(state: .transcribing, progress: 0.0)
-            let title = article.title
-            await attemptTranscription(articleID: articleID, fileURL: destination, title: title)
+            let languageSample = [article.title, article.summary ?? ""].joined(separator: "\n")
+            await attemptTranscription(articleID: articleID, fileURL: destination, languageSample: languageSample)
         } else {
             log("PodcastDownload", "Transcription unavailable, skipping for article \(articleID)")
         }
