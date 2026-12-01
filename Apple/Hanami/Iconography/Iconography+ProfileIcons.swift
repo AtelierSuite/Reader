@@ -88,6 +88,9 @@ extension Iconography {
     /// Matches `cacheKey(domain:siteURL:)` for profile-based domains so existing caches are reused.
     nonisolated static func profileCacheKey(siteURL: String) -> String? {
         guard let url = URL(string: siteURL), let host = url.host else { return nil }
+        if let reference = PodcastLinkResolver.showReference(for: url) {
+            return "podcasts.apple.com/podcast/id\(reference.showID)"
+        }
         return url.path.isEmpty ? host : host + url.path
     }
 

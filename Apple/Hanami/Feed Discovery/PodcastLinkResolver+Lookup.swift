@@ -15,10 +15,28 @@ nonisolated extension PodcastLinkResolver {
         let collectionName: String?
         let collectionViewUrl: String?
         let feedUrl: String?
+        let artworkUrl600: String?
+        let artworkUrl100: String?
+        let artworkUrl60: String?
+
+        var artworkURL: URL? {
+            [artworkUrl600, artworkUrl100, artworkUrl60]
+                .compactMap { $0 }
+                .compactMap(URL.init(string:))
+                .first
+        }
     }
 
     private struct LookupResponse: Decodable {
         let results: [Show]
+    }
+
+    static func lookupShow(for reference: ShowReference) async -> Show? {
+        if let show = await lookup(showID: reference.showID, storefront: nil) {
+            return show
+        }
+        guard let storefront = reference.storefront else { return nil }
+        return await lookup(showID: reference.showID, storefront: storefront)
     }
 
     static func lookup(showID: String, storefront: String?) async -> Show? {

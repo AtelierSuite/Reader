@@ -18,6 +18,7 @@ public extension Iconography {
         if host == "reddit.com" || host.hasSuffix(".reddit.com") { return true }
         if host == "note.com" || host.hasSuffix(".note.com") { return true }
         if host == "netflix.com" || host == "www.netflix.com" { return true }
+        if host == "podcasts.apple.com" { return true }
         if SubstackProvider.isSubstackPublicationHost(host) { return true }
         if PixelfedProvider.isPixelfedHost(host) { return true }
         if DisplayStyleSetDomains.style(for: host) == .feed { return true }
@@ -27,8 +28,9 @@ public extension Iconography {
     /// Detects profile-based feeds including unlisted Mastodon instances.
     static func isProfileBased(domain: String, siteURL: String?) -> Bool {
         if isProfileBasedDomain(domain) { return true }
-        if let siteURL, let url = URL(string: siteURL), url.path.hasPrefix("/@") {
-            return true
+        if let siteURL, let url = URL(string: siteURL) {
+            if url.path.hasPrefix("/@") { return true }
+            if PodcastLinkResolver.showReference(for: url) != nil { return true }
         }
         return false
     }
@@ -54,6 +56,14 @@ public extension Iconography {
         guard let url = URL(string: siteURL) else {
             log("Icon", "profile avatar: bad siteURL \(siteURL)")
             return nil
+        }
+
+        if let artworkURL = await PodcastLinkResolver.artworkURL(for: url) {
+            if let image = await downloadImage(from: artworkURL) {
+                log("Icon", "profile avatar: downloaded podcast artwork \(artworkURL) for \(siteURL)")
+                return image
+            }
+            log("Icon", "profile avatar: podcast artwork download FAILED for \(artworkURL) (\(siteURL))")
         }
 
         if let provider = FeedProviderRegistry.metadataFetcher(forSiteURL: url) {

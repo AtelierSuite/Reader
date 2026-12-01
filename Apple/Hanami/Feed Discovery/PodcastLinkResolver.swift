@@ -34,10 +34,7 @@ public nonisolated enum PodcastLinkResolver {
 
     public static func discoveredFeed(for url: URL) async -> DiscoveredFeed? {
         guard let reference = showReference(for: url) else { return nil }
-        var show = await lookup(showID: reference.showID, storefront: nil)
-        if show == nil, let storefront = reference.storefront {
-            show = await lookup(showID: reference.showID, storefront: storefront)
-        }
+        let show = await lookupShow(for: reference)
         let storefront = reference.storefront ?? "us"
         let showPage = "https://podcasts.apple.com/\(storefront)/podcast/id\(reference.showID)"
         var feedURL = show?.feedUrl
@@ -50,6 +47,11 @@ public nonisolated enum PodcastLinkResolver {
             url: feedURL,
             siteURL: show?.collectionViewUrl ?? showPage
         )
+    }
+
+    public static func artworkURL(for url: URL) async -> URL? {
+        guard let reference = showReference(for: url) else { return nil }
+        return await lookupShow(for: reference)?.artworkURL
     }
 
     private static func digits(in segment: String, afterPrefix prefix: String) -> String? {

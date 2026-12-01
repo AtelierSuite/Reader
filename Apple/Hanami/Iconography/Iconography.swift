@@ -99,6 +99,9 @@ public actor Iconography {
               let siteURL = siteURL, let url = URL(string: siteURL) else {
             return domain
         }
+        if let reference = PodcastLinkResolver.showReference(for: url) {
+            return "podcasts.apple.com/podcast/id\(reference.showID)"
+        }
         let host = url.host ?? domain
         let path = url.path
         return path.isEmpty ? host : host + path
