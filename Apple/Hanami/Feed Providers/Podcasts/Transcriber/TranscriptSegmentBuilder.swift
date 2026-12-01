@@ -5,6 +5,7 @@ import Foundation
 nonisolated struct TranscriptSegmentBuilder {
 
     static let pauseThreshold: TimeInterval = 0.8
+    static let lingerThreshold: TimeInterval = 0.3
     static let softMaximumDuration: TimeInterval = 12
     static let hardMaximumDuration: TimeInterval = 24
 
@@ -15,6 +16,7 @@ nonisolated struct TranscriptSegmentBuilder {
     private var segmentSpeaker: String?
     private var wordOffsets: [Int] = []
     private var wordStarts: [TimeInterval] = []
+    private var wordLingers: [TimeInterval] = []
 
     /// `separatesPieces` is for sources whose pieces are whole words or lines without their own spacing.
     mutating func consume(
@@ -24,11 +26,15 @@ nonisolated struct TranscriptSegmentBuilder {
         speaker: String? = nil,
         separatesPieces: Bool = false
     ) {
+        let linger = Self.linger(of: piece, start: start, end: end)
         if let start, let segmentStart {
             let pausedLongEnough = start - segmentEnd >= Self.pauseThreshold
-            let ranTooLong = start - segmentStart >= Self.hardMaximumDuration
-            if pausedLongEnough || ranTooLong || speaker != segmentSpeaker {
+            let lingered = start - segmentStart >= Self.softMaximumDuration
+                && linger >= Self.lingerThreshold
+            if pausedLongEnough || lingered || speaker != segmentSpeaker {
                 flush()
+            } else if start - segmentStart >= Self.hardMaximumDuration {
+                flushUpToLongestPause()
             }
         }
         if separatesPieces, let last = buffer.last, let first = piece.first,
@@ -47,6 +53,7 @@ nonisolated struct TranscriptSegmentBuilder {
             let leadingWhitespace = piece.prefix { $0.isWhitespace }.count
             wordOffsets.append(buffer.count + leadingWhitespace)
             wordStarts.append(start)
+            wordLingers.append(linger)
         }
         buffer.append(piece)
 
@@ -64,6 +71,7 @@ nonisolated struct TranscriptSegmentBuilder {
             segmentStart = nil
             wordOffsets = []
             wordStarts = []
+            wordLingers = []
         }
         guard !trimmed.isEmpty, let start = segmentStart else { return }
         let trimmedPrefixLength = buffer.prefix { $0.isWhitespace || $0.isNewline }.count
@@ -77,6 +85,50 @@ nonisolated struct TranscriptSegmentBuilder {
             wordOffsets: hasWordTimings ? wordOffsets.map { max(0, $0 - trimmedPrefixLength) } : nil,
             wordStarts: hasWordTimings ? wordStarts.map { ($0 * 100).rounded() / 100 } : nil
         ))
+    }
+
+    /// Word time ranges run back to back, with a pause folded into the word that follows it,
+    /// so a pause shows up as a word held far longer than its length.
+    private static func linger(of piece: String, start: TimeInterval?, end: TimeInterval?) -> TimeInterval {
+        guard let start, let end else { return 0 }
+        let length = piece.trimmingCharacters(in: .whitespacesAndNewlines).count
+        return (end - start) / Double(max(1, length))
+    }
+
+    private mutating func flushUpToLongestPause() {
+        guard let segmentStart else { return }
+        var splitIndex: Int?
+        var longestLinger: TimeInterval = 0
+        for index in wordStarts.indices.dropFirst()
+        where wordStarts[index] - segmentStart >= Self.softMaximumDuration / 2 {
+            if wordLingers[index] > longestLinger {
+                longestLinger = wordLingers[index]
+                splitIndex = index
+            }
+        }
+        guard let splitIndex else {
+            flush()
+            return
+        }
+        let splitOffset = wordOffsets[splitIndex]
+        let remainder = String(buffer.dropFirst(splitOffset))
+        let remainingOffsets = wordOffsets[splitIndex...].map { $0 - splitOffset }
+        let remainingStarts = Array(wordStarts[splitIndex...])
+        let remainingLingers = Array(wordLingers[splitIndex...])
+        let lastEnd = segmentEnd
+
+        buffer = String(buffer.prefix(splitOffset))
+        segmentEnd = remainingStarts[0]
+        wordOffsets = Array(wordOffsets[..<splitIndex])
+        wordStarts = Array(wordStarts[..<splitIndex])
+        flush()
+
+        buffer = remainder
+        self.segmentStart = remainingStarts[0]
+        segmentEnd = lastEnd
+        wordOffsets = remainingOffsets
+        wordStarts = remainingStarts
+        wordLingers = remainingLingers
     }
 
     private static func endsSentence(_ piece: String) -> Bool {
