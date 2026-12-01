@@ -3,6 +3,8 @@ import SwiftSoup
 
 public nonisolated struct SlashdotExtractor: SiteContentExtractor {
 
+    public var prefersDesktopUserAgent: Bool { true }
+
     public func canHandle(url: URL) -> Bool {
         matchesHost(url, ["slashdot.org"])
     }
@@ -34,17 +36,40 @@ public nonisolated struct SlashdotExtractor: SiteContentExtractor {
         return ExtractionResult(text: text, metadata: metadata)
     }
 
-    /// Stories are bare text split by `<br><br>`, and SwiftSoup's pretty printer breaks lines
-    /// before inline tags in a `<div>`, which the extractor then keeps as line breaks.
+    /// Stories are bare text split by `<br>` tags and blank lines, with multi-paragraph quotes wrapped in `<i>`.
     private func paragraphedHTML(of body: Element, in document: Document) -> String? {
         document.outputSettings().prettyPrint(pretty: false)
         defer { document.outputSettings().prettyPrint(pretty: true) }
         guard let innerHTML = try? body.html() else { return nil }
-        let paragraphs = innerHTML
-            .split(separator: #/<br\s*/?>(?:\s*<br\s*/?>)+/#)
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let rawParagraphs = innerHTML
+            .replacing(#/</i>\s*<br\s*/?>/#, with: "</i>\n\n")
+            .split(separator: #/<br\s*/?>(?:\s*<br\s*/?>)+|\r?\n[ \t]*\r?\n|\r?\n[ \t]*(?=<i\b)/#)
+            .map { chunk in
+                chunk
+                    .replacing(#/(?:\s*<br\s*/?>)+\s*$/#, with: "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+            }
             .filter { !$0.isEmpty }
-        guard !paragraphs.isEmpty else { return nil }
-        return "<div>" + paragraphs.map { "<p>\($0)</p>" }.joined() + "</div>"
+        guard !rawParagraphs.isEmpty else { return nil }
+
+        var isInsideItalic = false
+        let balancedParagraphs = rawParagraphs.map { chunk -> String in
+            var paragraph = chunk
+            let openCount = chunk.matches(of: #/<i\b[^>]*>/#).count
+            let closeCount = chunk.matches(of: #/</i>/#).count
+            if isInsideItalic, paragraph.firstMatch(of: #/^\s*<i\b/#) == nil {
+                paragraph = "<i>" + paragraph
+            }
+            if openCount > closeCount {
+                isInsideItalic = true
+            } else if closeCount > openCount {
+                isInsideItalic = false
+            }
+            if isInsideItalic {
+                paragraph += "</i>"
+            }
+            return "<p>\(paragraph)</p>"
+        }
+        return "<div>" + balancedParagraphs.joined() + "</div>"
     }
 }

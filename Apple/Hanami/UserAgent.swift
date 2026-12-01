@@ -2,6 +2,8 @@ import Foundation
 
 public nonisolated let sakuraUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/605.1.15"
 
+public nonisolated let sakuraDesktopUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15"
+
 /// YouTube redirects cookieless EU requests to a consent page. `SOCS` values
 /// starting with `CAA` mean no choice was made and still get redirected.
 public nonisolated let youTubeConsentCookie = "SOCS=CAI"
@@ -22,7 +24,10 @@ public extension URLRequest {
         timeoutInterval: TimeInterval = 60
     ) -> URLRequest {
         var request = URLRequest(url: url, timeoutInterval: timeoutInterval)
-        request.setValue(sakuraUserAgent, forHTTPHeaderField: "User-Agent")
+        let userAgent = SiteContentExtractorRegistry.extractor(for: url)?.prefersDesktopUserAgent == true
+            ? sakuraDesktopUserAgent
+            : sakuraUserAgent
+        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         request.setValue(sakuraAcceptLanguage, forHTTPHeaderField: "Accept-Language")
         request.setValue(
             "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
