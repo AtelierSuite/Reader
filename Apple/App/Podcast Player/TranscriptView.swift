@@ -32,7 +32,15 @@ struct TranscriptView: View {
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 10) {
-            ForEach(segments) { segment in
+            ForEach(segments.indices, id: \.self) { index in
+                let segment = segments[index]
+                if let speaker = segment.speaker, index == 0 || segments[index - 1].speaker != speaker {
+                    Text(speaker)
+                        .font(.footnote)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, index == 0 ? 0 : 8)
+                }
                 segmentText(segment)
                     .id(segment.id)
             }

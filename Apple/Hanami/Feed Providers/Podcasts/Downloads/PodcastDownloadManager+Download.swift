@@ -80,6 +80,10 @@ public extension PodcastDownloadManager {
         downloadedIDs.insert(articleID)
 
         markCompleted(articleID: articleID)
-        PodcastTranscriptionQueue.shared.enqueue(articleID: articleID)
+        Task {
+            if await !PublisherTranscriptLoader.shared.loadIfNeeded(articleID: articleID) {
+                PodcastTranscriptionQueue.shared.enqueue(articleID: articleID)
+            }
+        }
     }
 }

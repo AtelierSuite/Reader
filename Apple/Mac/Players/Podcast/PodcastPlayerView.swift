@@ -42,10 +42,10 @@ struct PodcastPlayerView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .task(id: article.id) { loadTranscript() }
+        .task(id: article.id) { await refreshTranscript() }
         .onChange(of: downloadManager.activeDownloads[article.id]?.state) { _, state in
             if state == .completed || state == nil {
-                loadTranscript()
+                Task { await refreshTranscript() }
             }
         }
         .onChange(of: transcriptionQueue.statuses[article.id]) { _, status in
@@ -92,6 +92,16 @@ struct PodcastPlayerView: View {
                 .buttonStyle(.bordered)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Shows the stored transcript, fetching the publisher's when the episode has none.
+    private func refreshTranscript() async {
+        let articleID = article.id
+        loadTranscript()
+        guard transcript == nil else { return }
+        if await PublisherTranscriptLoader.shared.loadIfNeeded(articleID: articleID), articleID == article.id {
+            loadTranscript()
         }
     }
 

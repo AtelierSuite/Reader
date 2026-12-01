@@ -100,7 +100,16 @@ extension PodcastEpisodeView {
             translatedText = text
         }
         isDownloaded = downloadManager.isDownloaded(articleID: article.id)
+        await refreshTranscript()
+    }
+
+    /// Shows the stored transcript, fetching the publisher's when the episode has none.
+    func refreshTranscript() async {
         loadTranscript()
+        guard transcript == nil else { return }
+        if await PublisherTranscriptLoader.shared.loadIfNeeded(articleID: article.id) {
+            loadTranscript()
+        }
     }
 
     func loadTranscript() {

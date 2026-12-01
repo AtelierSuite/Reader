@@ -242,7 +242,7 @@ struct PodcastEpisodeView: View {
         .onChange(of: downloadProgress?.state) { _, newState in
             if newState == .completed || newState == nil {
                 isDownloaded = downloadManager.isDownloaded(articleID: article.id)
-                loadTranscript()
+                Task { await refreshTranscript() }
             }
         }
         .onChange(of: transcriptionStatus) { _, newStatus in

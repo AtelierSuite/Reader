@@ -46,6 +46,13 @@ nonisolated extension RSSParser {
              "itunes:author" where !isInsideItem,
              "itunes:owner" where !isInsideItem:
             hasITunesNamespace = true
+        case "podcast:transcript" where isInsideItem:
+            let candidate = attributeDict["url"].map {
+                PublisherTranscriptLink(url: $0, type: attributeDict["type"]?.lowercased() ?? "")
+            }
+            if let candidate, candidate.format.preference > (currentTranscript?.format.preference ?? 0) {
+                currentTranscript = candidate
+            }
         case "itunes:image" where isInsideItem:
             if let url = attributeDict["href"], currentImageURL.isEmpty {
                 currentImageURL = url
@@ -68,6 +75,7 @@ nonisolated extension RSSParser {
         mediaGroupDepth = 0
         currentAudioURL = ""
         currentDuration = ""
+        currentTranscript = nil
         currentSourceFields = [:]
         currentContentIsPlainText = false
     }

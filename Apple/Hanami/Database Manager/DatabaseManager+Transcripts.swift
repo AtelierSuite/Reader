@@ -79,4 +79,48 @@ public nonisolated extension DatabaseManager {
             .select(podcastTranscriptArticleID)
         return try database.rows(query).map { $0[podcastTranscriptArticleID] }
     }
+
+    // MARK: - Publisher Transcripts
+
+    /// Keyed by article URL. Only links that are new or changed are written.
+    func recordPublisherTranscripts(_ links: [String: PublisherTranscriptLink], forFeedID feedId: Int64) throws {
+        guard !links.isEmpty else { return }
+        let knownRows = try database.rows(
+            """
+            SELECT a.url, t.source_url FROM articles a
+            JOIN podcast_transcripts t ON t.article_id = a.id
+            WHERE a.feed_id = ? AND t.source_url IS NOT NULL
+            """,
+            feedId
+        )
+        var knownLinks: [String: String] = [:]
+        for row in knownRows {
+            if let url = row[0] as? String, let sourceURL = row[1] as? String {
+                knownLinks[url] = sourceURL
+            }
+        }
+        let changedLinks = links.filter { knownLinks[$0.key] != $0.value.url }
+        guard !changedLinks.isEmpty else { return }
+        try database.transaction {
+            for (url, link) in changedLinks {
+                try database.run(
+                    """
+                    INSERT INTO podcast_transcripts (article_id, source_url, source_type)
+                    SELECT id, ?, ? FROM articles WHERE feed_id = ? AND url = ?
+                    ON CONFLICT(article_id) DO UPDATE SET
+                        source_url = excluded.source_url, source_type = excluded.source_type
+                    """,
+                    link.url, link.type, feedId, url
+                )
+            }
+        }
+    }
+
+    func publisherTranscriptLink(for articleId: Int64) throws -> PublisherTranscriptLink? {
+        let query = podcastTranscripts.filter(podcastTranscriptArticleID == articleId)
+        guard let row = try readDatabase.pluck(query), let url = row[podcastTranscriptSourceURL] else {
+            return nil
+        }
+        return PublisherTranscriptLink(url: url, type: row[podcastTranscriptSourceType] ?? "")
+    }
 }

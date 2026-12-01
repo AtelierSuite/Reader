@@ -5,4 +5,5 @@ public nonisolated struct TranscriptSegment: Codable, Identifiable, Sendable, Ha
     public let start: TimeInterval
     public let end: TimeInterval
     public let text: String
+    public var speaker: String?
 }
