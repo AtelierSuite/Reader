@@ -1,0 +1,82 @@
+import Foundation
+@preconcurrency import SQLite
+
+public nonisolated extension DatabaseManager {
+
+    var podcastTranscripts: Table { Table("podcast_transcripts") }
+    var podcastTranscriptArticleID: SQLite.Expression<Int64> { SQLite.Expression<Int64>("article_id") }
+    var podcastTranscriptSourceURL: SQLite.Expression<String?> { SQLite.Expression<String?>("source_url") }
+    var podcastTranscriptSourceType: SQLite.Expression<String?> { SQLite.Expression<String?>("source_type") }
+    var podcastTranscriptQueuedAt: SQLite.Expression<Double?> { SQLite.Expression<Double?>("queued_at") }
+    var podcastTranscriptSearchText: SQLite.Expression<String?> { SQLite.Expression<String?>("search_text") }
+
+    func createPodcastTranscriptsTable() throws {
+        try database.run(podcastTranscripts.create(ifNotExists: true) { table in
+            table.column(podcastTranscriptArticleID, primaryKey: true)
+            table.column(podcastTranscriptSourceURL)
+            table.column(podcastTranscriptSourceType)
+            table.column(podcastTranscriptQueuedAt)
+            table.column(podcastTranscriptSearchText)
+        })
+    }
+
+    // MARK: - Transcript Cache
+
+    func cachedTranscript(for articleId: Int64) throws -> [TranscriptSegment]? {
+        let query = articles.filter(articleID == articleId).select(articleTranscriptJSON)
+        guard let row = try readDatabase.pluck(query) else { return nil }
+        guard let json = row[articleTranscriptJSON], let data = json.data(using: .utf8) else {
+            return nil
+        }
+        return try? JSONDecoder().decode([TranscriptSegment].self, from: data)
+    }
+
+    func hasCachedTranscript(for articleId: Int64) -> Bool {
+        let query = articles.filter(articleID == articleId && articleTranscriptJSON != nil)
+        return ((try? readDatabase.scalar(query.count)) ?? 0) > 0
+    }
+
+    func cacheTranscript(_ segments: [TranscriptSegment], for articleId: Int64) throws {
+        let data = try JSONEncoder().encode(segments)
+        guard let json = String(data: data, encoding: .utf8) else { return }
+        let target = articles.filter(articleID == articleId)
+        try database.run(target.update(articleTranscriptJSON <- json))
+    }
+
+    func clearCachedTranscript(for articleId: Int64) throws {
+        let target = articles.filter(articleID == articleId)
+        try database.run(target.update(articleTranscriptJSON <- nil))
+    }
+
+    func clearAllCachedTranscripts() throws {
+        try database.run(articles.filter(articleTranscriptJSON != nil).update(articleTranscriptJSON <- nil))
+    }
+
+    // MARK: - Transcription Queue
+
+    func queueTranscription(for articleId: Int64) throws {
+        try database.run(podcastTranscripts.upsert(
+            podcastTranscriptArticleID <- articleId,
+            podcastTranscriptQueuedAt <- Date().timeIntervalSince1970,
+            onConflictOf: podcastTranscriptArticleID,
+            set: [podcastTranscriptQueuedAt <- Date().timeIntervalSince1970]
+        ))
+    }
+
+    func unqueueTranscription(for articleId: Int64) throws {
+        let target = podcastTranscripts.filter(podcastTranscriptArticleID == articleId)
+        try database.run(target.update(podcastTranscriptQueuedAt <- nil))
+    }
+
+    func unqueueAllTranscriptions() throws {
+        try database.run(podcastTranscripts.update(podcastTranscriptQueuedAt <- nil))
+    }
+
+    func queuedTranscriptionArticleIDs() throws -> [Int64] {
+        let query = podcastTranscripts
+            .filter(podcastTranscriptQueuedAt != nil)
+            .order(podcastTranscriptQueuedAt.asc)
+            .select(podcastTranscriptArticleID)
+        return try database.rows(query).map { $0[podcastTranscriptArticleID] }
+    }
+}

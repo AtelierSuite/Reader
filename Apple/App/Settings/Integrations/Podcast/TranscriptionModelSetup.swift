@@ -56,15 +56,14 @@ final class TranscriptionModelSetup {
             isDownloadingModel = false
             downloadProgress = 0
             storedEnabled = false
+            PodcastTranscriptionQueue.shared.cancelAll()
             Task { await PodcastTranscriber.releaseModels() }
         }
     }
 
     func deleteAllTranscripts() {
-        let articleIDs = (try? DatabaseManager.shared.downloadedArticleIDs()) ?? []
-        for articleID in articleIDs {
-            try? DatabaseManager.shared.clearCachedTranscript(for: articleID)
-        }
+        PodcastTranscriptionQueue.shared.cancelAll()
+        try? DatabaseManager.shared.clearAllCachedTranscripts()
     }
 
     private func startDownload() {

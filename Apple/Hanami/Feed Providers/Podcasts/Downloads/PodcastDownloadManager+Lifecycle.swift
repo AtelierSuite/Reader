@@ -6,8 +6,8 @@ public extension PodcastDownloadManager {
         log("PodcastDownload", "Cancelling download for article \(articleID)")
         downloadTasks[articleID]?.cancel()
         downloadTasks[articleID] = nil
-        transcriptionTasks[articleID]?.cancel()
-        transcriptionTasks[articleID] = nil
+        episodeTasks[articleID]?.cancel()
+        episodeTasks[articleID] = nil
         if let continuation = downloadContinuations.removeValue(forKey: articleID) {
             continuation.resume(throwing: CancellationError())
         }
@@ -25,6 +25,7 @@ public extension PodcastDownloadManager {
            fileManager.fileExists(atPath: dir.path) {
             try fileManager.removeItem(at: dir)
         }
+        PodcastTranscriptionQueue.shared.cancel(articleID: articleID)
         try DatabaseManager.shared.setDownloadPath(nil, for: articleID)
         try? DatabaseManager.shared.clearCachedTranscript(for: articleID)
         downloadedIDs.remove(articleID)
@@ -34,6 +35,7 @@ public extension PodcastDownloadManager {
 
     func deleteAllDownloads() throws {
         log("PodcastDownload", "Deleting all downloads")
+        PodcastTranscriptionQueue.shared.cancelAll()
         guard let dir = downloadsDirectory else {
             log("PodcastDownload", "Downloads directory unavailable, skipping deleteAllDownloads")
             return

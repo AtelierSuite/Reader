@@ -10,6 +10,7 @@ struct PodcastPlayerView: View {
     let feedManager: FeedManager
     private let player = AudioPlayer.shared
     private let downloadManager = PodcastDownloadManager.shared
+    private let transcriptionQueue = PodcastTranscriptionQueue.shared
     @State private var transcript: [TranscriptSegment]?
     @State private var showingTranscript = false
     @State private var isTranscriptAutoScrolling = true
@@ -44,6 +45,11 @@ struct PodcastPlayerView: View {
         .task(id: article.id) { loadTranscript() }
         .onChange(of: downloadManager.activeDownloads[article.id]?.state) { _, state in
             if state == .completed || state == nil {
+                loadTranscript()
+            }
+        }
+        .onChange(of: transcriptionQueue.statuses[article.id]) { _, status in
+            if status == nil {
                 loadTranscript()
             }
         }
@@ -96,6 +102,9 @@ struct PodcastPlayerView: View {
     private func loadTranscript() {
         let cached = try? DatabaseManager.shared.cachedTranscript(for: article.id)
         transcript = (cached?.isEmpty ?? true) ? nil : cached
+        if transcript == nil {
+            showingTranscript = false
+        }
     }
 
     /// Starts the episode first when the transcript is read before it plays.

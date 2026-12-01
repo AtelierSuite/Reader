@@ -19,7 +19,7 @@ public final class PodcastDownloadManager: NSObject, URLSessionDownloadDelegate 
     public var downloadContinuations: [Int64: CheckedContinuation<URL, any Error>] = [:]
     public let fileManager = FileManager.default
 
-    public var transcriptionTasks: [Int64: Task<Void, Never>] = [:]
+    public var episodeTasks: [Int64: Task<Void, Never>] = [:]
 
     private override init() {
         super.init()

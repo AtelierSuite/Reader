@@ -64,6 +64,7 @@ struct SakuraRSSApp: App {
                     feedManager.updateBadgeCount()
                     requestReviewIfNeeded()
                     feedManager.reindexSpotlightIfSchemaChanged()
+                    PodcastTranscriptionQueue.shared.resumeQueuedWork()
                     // Off the launch path: the lookups are network round trips,
                     // and only previews that were found are worth a refresh.
                     Task(priority: .utility) { [feedManager] in
@@ -93,6 +94,7 @@ struct SakuraRSSApp: App {
                     NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)
                 ) { _ in
                     AppSuspensionCoordinator.shared.appDidEnterForeground()
+                    PodcastTranscriptionQueue.shared.resumeQueuedWork()
                     feedManager.updateBadgeCount()
                     feedManager.reloadRefreshTimestampsFromDefaults()
                     feedManager.reloadFocusFromDefaults()

@@ -33,7 +33,7 @@ public extension PodcastDownloadManager {
                 self?.markFailed(articleID: article.id, error: error.localizedDescription)
             }
         }
-        transcriptionTasks[article.id] = task
+        episodeTasks[article.id] = task
     }
 
     func performDownload(article: Article, audioURL: URL) async throws {
@@ -58,8 +58,6 @@ public extension PodcastDownloadManager {
             }
         }.value
 
-        let transcriptionAvailable = PodcastTranscriber.isAvailable
-
         log("PodcastDownload", "Starting URLSession download task for article \(articleID)")
         let tempURL: URL = try await withCheckedThrowingContinuation { continuation in
             let sessionTask = urlSession.downloadTask(with: audioURL)
@@ -81,16 +79,7 @@ public extension PodcastDownloadManager {
         try DatabaseManager.shared.setDownloadPath(relativePath, for: articleID)
         downloadedIDs.insert(articleID)
 
-        // Transcription failure is non-fatal; we still markCompleted below.
-        if transcriptionAvailable {
-            log("PodcastDownload", "Transcription available, queuing transcription for article \(articleID)")
-            activeDownloads[articleID] = DownloadProgress(state: .transcribing, progress: 0.0)
-            let languageSample = [article.title, article.summary ?? ""].joined(separator: "\n")
-            await attemptTranscription(articleID: articleID, fileURL: destination, languageSample: languageSample)
-        } else {
-            log("PodcastDownload", "Transcription unavailable, skipping for article \(articleID)")
-        }
-
         markCompleted(articleID: articleID)
+        PodcastTranscriptionQueue.shared.enqueue(articleID: articleID)
     }
 }

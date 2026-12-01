@@ -12,6 +12,10 @@ extension PodcastEpisodeView {
         downloadManager.activeDownloads[article.id]
     }
 
+    var transcriptionStatus: PodcastTranscriptionStatus? {
+        transcriptionQueue.statuses[article.id]
+    }
+
     var canPlay: Bool {
         isDownloaded || !isOffline
     }
@@ -91,9 +95,14 @@ extension PodcastEpisodeView {
             translatedText = text
         }
         isDownloaded = downloadManager.isDownloaded(articleID: article.id)
-        if let cached = try? DatabaseManager.shared.cachedTranscript(for: article.id),
-           !cached.isEmpty {
-            transcript = cached
+        loadTranscript()
+    }
+
+    func loadTranscript() {
+        let cached = try? DatabaseManager.shared.cachedTranscript(for: article.id)
+        transcript = (cached?.isEmpty ?? true) ? nil : cached
+        if transcript == nil {
+            showingTranscript = false
         }
     }
 }

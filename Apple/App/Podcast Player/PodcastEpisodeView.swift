@@ -33,6 +33,7 @@ struct PodcastEpisodeView: View {
     let playbackSpeedPresets: [Double] = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
 
     let downloadManager = PodcastDownloadManager.shared
+    let transcriptionQueue = PodcastTranscriptionQueue.shared
     let networkMonitor = NetworkMonitor.shared
     @State var isDownloaded: Bool = false
     @State var transcript: [TranscriptSegment]?
@@ -241,10 +242,12 @@ struct PodcastEpisodeView: View {
         .onChange(of: downloadProgress?.state) { _, newState in
             if newState == .completed || newState == nil {
                 isDownloaded = downloadManager.isDownloaded(articleID: article.id)
-                if let cached = try? DatabaseManager.shared.cachedTranscript(for: article.id),
-                   !cached.isEmpty {
-                    transcript = cached
-                }
+                loadTranscript()
+            }
+        }
+        .onChange(of: transcriptionStatus) { _, newStatus in
+            if newStatus == nil {
+                loadTranscript()
             }
         }
         .alert(String(localized: "Article.Summarize.Error", table: "Articles"), isPresented: Binding(
