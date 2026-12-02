@@ -93,4 +93,35 @@ public nonisolated extension DatabaseManager {
         let target = imageCache.filter(imageCachedAt < date.timeIntervalSince1970)
         try imageDatabase.run(target.delete())
     }
+
+    func imageCacheByteCount() -> Int {
+        let sql = "SELECT COALESCE(SUM(LENGTH(data)), 0) FROM image_cache"
+        guard let row = try? imageDatabase.rows(sql).first else { return 0 }
+        return Int((row[0] as? Int64) ?? 0)
+    }
+
+    /// Removes the oldest cached images until the cache fits in `maxBytes`.
+    @discardableResult
+    func trimImageCache(toMaxBytes maxBytes: Int) throws -> Int {
+        var excess = imageCacheByteCount() - maxBytes
+        guard excess > 0 else { return 0 }
+        let lengthExpression = SQLite.Expression<Int>(literal: "length(\"data\")")
+        var removedCount = 0
+        while excess > 0 {
+            let query = imageCache
+                .select(imageCacheURL, lengthExpression)
+                .order(imageCachedAt.asc)
+                .limit(200)
+            var urlsToRemove: [String] = []
+            for row in try imageDatabase.rows(query) {
+                guard excess > 0 else { break }
+                urlsToRemove.append(row[imageCacheURL])
+                excess -= row[lengthExpression]
+            }
+            guard !urlsToRemove.isEmpty else { break }
+            try imageDatabase.run(imageCache.filter(urlsToRemove.contains(imageCacheURL)).delete())
+            removedCount += urlsToRemove.count
+        }
+        return removedCount
+    }
 }
