@@ -6,6 +6,7 @@ struct BulkEditDisplayTab: View {
     let feedIDs: Set<Int64>
     var onApplied: () -> Void
 
+    @Environment(FeedManager.self) private var feedManager
     @State private var displayEnabled: Bool = false
     @State private var selectedStyle: FeedDisplayStyle = .inbox
 
@@ -50,11 +51,7 @@ struct BulkEditDisplayTab: View {
 
     private func applyToAll() {
         for feedID in feedIDs {
-            if displayEnabled {
-                UserDefaults.standard.set(selectedStyle.rawValue, forKey: "Display.Style.\(feedID)")
-            } else {
-                UserDefaults.standard.removeObject(forKey: "Display.Style.\(feedID)")
-            }
+            feedManager.setDisplayStyle(displayEnabled ? selectedStyle.rawValue : nil, forPageKey: String(feedID))
         }
         onApplied()
     }

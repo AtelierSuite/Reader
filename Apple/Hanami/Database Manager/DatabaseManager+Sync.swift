@@ -14,11 +14,13 @@ public nonisolated struct SyncedFeed: Sendable {
     public var isTitleCustomized: Bool
     public var notifiesNewContent: Bool
     public var userModifiedAt: Date?
+    public var settings: FeedSyncedSettings?
 
     public init(syncID: String, url: String, title: String, siteURL: String,
                 feedDescription: String, iconURL: String?, category: String?,
                 isPodcast: Bool, isMuted: Bool, isTitleCustomized: Bool,
-                notifiesNewContent: Bool, userModifiedAt: Date?) {
+                notifiesNewContent: Bool, userModifiedAt: Date?,
+                settings: FeedSyncedSettings? = nil) {
         self.syncID = syncID
         self.url = url
         self.title = title
@@ -31,6 +33,7 @@ public nonisolated struct SyncedFeed: Sendable {
         self.isTitleCustomized = isTitleCustomized
         self.notifiesNewContent = notifiesNewContent
         self.userModifiedAt = userModifiedAt
+        self.settings = settings
     }
 }
 
@@ -132,6 +135,7 @@ public nonisolated extension DatabaseManager {
             feedSyncID <- synced.syncID,
             feedUserModifiedAt <- synced.userModifiedAt?.timeIntervalSince1970
         ))
+        try synced.settings?.apply(toFeedID: insertedID, database: self)
         return (insertedID, true)
     }
 
@@ -157,6 +161,7 @@ public nonisolated extension DatabaseManager {
             feedNotifiesNewContent <- synced.notifiesNewContent,
             feedUserModifiedAt <- synced.userModifiedAt?.timeIntervalSince1970
         ))
+        try synced.settings?.apply(toFeedID: id, database: self)
     }
 
     // MARK: - Tombstones

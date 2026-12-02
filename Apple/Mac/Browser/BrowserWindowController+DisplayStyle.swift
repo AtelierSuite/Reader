@@ -47,7 +47,7 @@ extension BrowserWindowController {
     }
 
     func applyDisplayStyle(_ style: FeedDisplayStyle) {
-        displayStyleContext?.save(style)
+        displayStyleContext?.save(style, in: feedManager)
         splitViewController.detailViewController.reloadStyle(at: history.current)
         refreshDisplayStyleItem()
     }
