@@ -33,7 +33,8 @@ struct ContentGridPage: View {
         }
         .environment(feedManager)
         .task(id: "\(location.persistenceToken)|\(revisions.dataRevision)") {
-            let loaded = ContentQuery(feedManager: feedManager).articles(for: location)
+            let loaded = await ContentQuery(feedManager: feedManager).loadArticles(for: location)
+            guard !Task.isCancelled else { return }
             if presentedLocation == location {
                 presentation.absorb(loaded, isRead: feedManager.isRead)
             } else {

@@ -34,6 +34,7 @@ final class ContentListViewController: NSViewController {
     private var dataObserver: ChangeObserver?
     private var readStateObserver: ChangeObserver?
     private var pendingDataReload: DispatchWorkItem?
+    private var articleLoad: Task<Void, Never>?
     private var needsDataUpdate = false
     private var needsReadStateUpdate = false
     private let emptyStateView = NSHostingView(rootView: ContentEmptyStateView())
@@ -155,7 +156,6 @@ final class ContentListViewController: NSViewController {
         bookmarkBrowsing.searchText = ""
         showsBookmarkBar(for: location)
         reloadArticles(keepingSelection: false)
-        tableView.scrollRowToVisible(0)
     }
 
     /// Refreshes, sync and bookmark changes can bump `dataRevision` in quick
@@ -174,11 +174,16 @@ final class ContentListViewController: NSViewController {
     func updateArticles() {
         guard let location else { return }
         pendingDataReload?.cancel()
-        let reloaded = queriedArticles(for: location)
+        loadArticles(for: location) { [weak self] reloaded in
+            self?.applyUpdatedArticles(reloaded, at: location)
+        }
+    }
+
+    private func applyUpdatedArticles(_ reloaded: [Article], at location: BrowserLocation) {
         let style = ContentStyleContext(location: location, articles: reloaded, feedManager: feedManager)?
             .effectiveStyle ?? .inbox
         guard style == displayStyle, !articles.isEmpty else {
-            reloadArticles(keepingSelection: true)
+            applyReloadedArticles(reloaded, at: location, keepingSelection: true)
             return
         }
         allArticles = reloaded
@@ -194,8 +199,24 @@ final class ContentListViewController: NSViewController {
         guard let location else { return }
         pendingDataReload?.cancel()
         needsDataUpdate = false
+        loadArticles(for: location) { [weak self] reloaded in
+            self?.applyReloadedArticles(reloaded, at: location, keepingSelection: keepingSelection)
+        }
+    }
+
+    /// The query runs off the main thread; a newer load or a page change drops an older result.
+    private func loadArticles(for location: BrowserLocation, then apply: @escaping ([Article]) -> Void) {
+        articleLoad?.cancel()
+        articleLoad = Task { [weak self] in
+            guard let self else { return }
+            let reloaded = await queriedArticles(for: location)
+            guard !Task.isCancelled, self.location == location else { return }
+            apply(reloaded)
+        }
+    }
+
+    private func applyReloadedArticles(_ reloaded: [Article], at location: BrowserLocation, keepingSelection: Bool) {
         let selectedID = keepingSelection ? selectedArticle?.id : nil
-        let reloaded = queriedArticles(for: location)
         let style = ContentStyleContext(location: location, articles: reloaded, feedManager: feedManager)?
             .effectiveStyle ?? .inbox
         if keepingSelection {
@@ -216,6 +237,7 @@ final class ContentListViewController: NSViewController {
         if let selectedID, let row = articles.firstIndex(where: { $0.id == selectedID }) {
             tableView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
         } else if !keepingSelection {
+            tableView.scrollRowToVisible(0)
             reportedArticleID = nil
             onSelectArticle?(nil)
         }

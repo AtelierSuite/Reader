@@ -118,7 +118,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     private func showCurrentLocation() {
         splitViewController.show(history.current, context: history.backStack.last)
         updateTitle()
-        toolbarController.updateDisplayStyleItem(context: displayStyleContext)
+        refreshDisplayStyleItem()
         updateHandoffForCurrentLocation()
         window?.toolbar?.validateVisibleItems()
         window?.invalidateRestorableState()

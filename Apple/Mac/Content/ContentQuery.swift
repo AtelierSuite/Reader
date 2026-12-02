@@ -10,6 +10,13 @@ struct ContentQuery {
     /// Showing a page asks for its content from the detail pane, the list and
     /// the toolbar's style item in turn, so the last result is kept until the data changes.
     private static var lastResult: QueryResult?
+    private static var inFlightLoad: (key: QueryKey, task: Task<[Article], Never>)?
+
+    private struct QueryKey: Equatable {
+        let location: BrowserLocation
+        let bookmarkScope: BookmarkSmartGroup
+        let revision: Int
+    }
 
     private struct QueryResult {
         let location: BrowserLocation
@@ -29,6 +36,56 @@ struct ContentQuery {
             location: location, bookmarkScope: bookmarkScope, revision: revision, articles: articles
         )
         return articles
+    }
+
+    /// Runs the query off the main thread; the synchronous `articles(for:)` then reuses the result.
+    func loadArticles(for location: BrowserLocation) async -> [Article] {
+        let revision = feedManager.dataRevision
+        if let lastResult = Self.lastResult, lastResult.location == location,
+           lastResult.bookmarkScope == bookmarkScope, lastResult.revision == revision {
+            return lastResult.articles
+        }
+        let key = QueryKey(location: location, bookmarkScope: bookmarkScope, revision: revision)
+        if let inFlightLoad = Self.inFlightLoad, inFlightLoad.key == key {
+            return await inFlightLoad.task.value
+        }
+        let task = Task { await loadQueriedArticles(for: location) }
+        Self.inFlightLoad = (key, task)
+        let articles = await task.value
+        if Self.inFlightLoad?.key == key {
+            Self.inFlightLoad = nil
+        }
+        if feedManager.dataRevision == revision {
+            Self.lastResult = QueryResult(
+                location: location, bookmarkScope: bookmarkScope, revision: revision, articles: articles
+            )
+        }
+        return articles
+    }
+
+    private func loadQueriedArticles(for location: BrowserLocation) async -> [Article] {
+        switch location {
+        case .startPage, .allContent:
+            return await feedManager.loadAllArticles(olderLimit: 500)
+        case .feedSection(let section):
+            return await feedManager.loadArticles(for: section, limit: 500)
+        case .feed(let feedID):
+            guard let feed = feedManager.feedsByID[feedID] else { return [] }
+            return await feedManager.loadArticles(for: feed, limit: 500)
+        case .list(let listID):
+            guard let list = feedManager.lists.first(where: { $0.id == listID }) else { return [] }
+            return await feedManager.loadArticles(for: list, limit: 500)
+        case .bookmarks, .bookmarkFolder, .bookmarkTag, .search, .topic, .person:
+            guard let request = DatabaseContentRequest(location: location, bookmarkScope: bookmarkScope) else {
+                return []
+            }
+            let database = feedManager.database
+            return await Task.detached(priority: .userInitiated) {
+                request.articles(in: database)
+            }.value
+        case .article, .topics, .webPage:
+            return []
+        }
     }
 
     private func queryArticles(for location: BrowserLocation) -> [Article] {
