@@ -30,6 +30,14 @@ public nonisolated extension DatabaseManager {
         }
     }
 
+    internal func recordFeedRefreshMetrics(_ samples: [FeedRefreshMetricSample]) throws {
+        try database.joinableTransaction {
+            for sample in samples {
+                try recordFeedRefreshMetric(feedID: sample.feedID, durationMs: sample.durationMs)
+            }
+        }
+    }
+
     /// Returns every recorded refresh metric, keyed by feed id.
     func allFeedRefreshMetrics() throws -> [Int64: FeedRefreshMetric] {
         var results: [Int64: FeedRefreshMetric] = [:]

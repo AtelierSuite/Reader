@@ -87,17 +87,7 @@ public extension FeedManager {
     private func recordRefreshMetricIfPerformed(performed: Bool, feedID: Int64, started: Date) {
         guard performed else { return }
         let durationMs = max(0, Int(Date().timeIntervalSince(started) * 1000))
-        let database = self.database
-        Task.detached(priority: .utility) {
-            do {
-                try await withBackgroundActivity(reason: "Record refresh metric") {
-                    try database.recordFeedRefreshMetric(feedID: feedID, durationMs: durationMs)
-                }
-                log("FeedRefresh", "metric recorded id=\(feedID) durationMs=\(durationMs)")
-            } catch {
-                log("FeedRefresh", "metric record failed id=\(feedID) error=\(error.localizedDescription)")
-            }
-        }
+        FeedRefreshMetricBuffer.shared.record(feedID: feedID, durationMs: durationMs)
     }
 
     func deleteAllArticlesAndRefresh() async {
@@ -161,6 +151,7 @@ public extension FeedManager {
         )
         await MainActor.run { self.refreshTask = work }
         _ = await work.value
+        await FeedRefreshMetricBuffer.shared.flush()
         await loadFromDatabaseInBackground(animated: true)
         let finalCompleted = await finalizeRefreshAll()
         await postNotificationsForNewContent()
