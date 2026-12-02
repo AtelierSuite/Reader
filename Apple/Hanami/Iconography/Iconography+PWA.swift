@@ -7,38 +7,24 @@ import AppKit
 
 public extension Iconography {
 
-    /// Fetches a high-quality icon from a web app manifest or apple-touch-icon.
-    nonisolated func fetchPWAIcon(from siteURL: URL) async -> PlatformImage? {
+    nonisolated func fetchHomepage(_ siteURL: URL) async -> (html: String, baseURL: URL)? {
         do {
-            let (data, _) = try await Self.urlSession.data(from: siteURL)
-            guard let html = String(data: data, encoding: .utf8) else {
-                log("Icon", "PWA: failed to decode HTML from \(siteURL)")
+            let (data, response) = try await Self.urlSession.data(from: siteURL)
+            guard let html = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
+                log("Icon", "failed to decode HTML from \(siteURL)")
                 return nil
             }
-
-            if let manifestHref = extractLinkHref(from: html, rel: "manifest"),
-               let manifestURL = URL(string: manifestHref, relativeTo: siteURL),
-               let icon = await fetchManifestIcon(from: manifestURL.absoluteURL) {
-                log("Icon", "PWA: found manifest icon from \(manifestURL.absoluteURL)")
-                return icon
-            }
-
-            if let touchIconHref = extractLinkHref(from: html, rel: "apple-touch-icon"),
-               let iconURL = URL(string: touchIconHref, relativeTo: siteURL) {
-                let (iconData, _) = try await Self.urlSession.data(from: iconURL.absoluteURL)
-                if let image = PlatformImage(data: iconData), image.size.width >= 48 {
-                    log("Icon", "PWA: found apple-touch-icon from \(iconURL.absoluteURL) (\(image.size.width)x\(image.size.height))")
-                    return image
-                }
-                log("Icon", "PWA: apple-touch-icon too small or invalid from \(iconURL.absoluteURL)")
-            }
-
-            log("Icon", "PWA: no suitable icon found for \(siteURL)")
-            return nil
+            return (html, response.url ?? siteURL)
         } catch {
-            log("Icon", "PWA: fetch failed for \(siteURL): \(error.localizedDescription)")
+            log("Icon", "homepage fetch failed for \(siteURL): \(error.localizedDescription)")
             return nil
         }
+    }
+
+    nonisolated func fetchManifestIcon(html: String, baseURL: URL) async -> PlatformImage? {
+        guard let manifestHref = extractLinkHref(from: html, rel: "manifest"),
+              let manifestURL = URL(string: manifestHref, relativeTo: baseURL) else { return nil }
+        return await fetchManifestIcon(from: manifestURL.absoluteURL)
     }
 
     /// Fetches the largest icon from a web app manifest JSON.
@@ -70,20 +56,13 @@ public extension Iconography {
         }
     }
 
-    /// Fetches the apple-touch-icon referenced by the homepage's `<link rel="apple-touch-icon">` tag.
-    nonisolated func fetchAppleTouchIcon(from siteURL: URL) async -> PlatformImage? {
-        do {
-            let (data, _) = try await Self.urlSession.data(from: siteURL)
-            guard let html = String(data: data, encoding: .utf8),
-                  let touchIconHref = extractLinkHref(from: html, rel: "apple-touch-icon"),
-                  let iconURL = URL(string: touchIconHref, relativeTo: siteURL) else {
-                return nil
-            }
-            let (iconData, _) = try await Self.urlSession.data(from: iconURL.absoluteURL)
-            return PlatformImage(data: iconData)
-        } catch {
+    nonisolated func fetchAppleTouchIcon(html: String, baseURL: URL) async -> PlatformImage? {
+        guard let touchIconHref = extractLinkHref(from: html, rel: "apple-touch-icon"),
+              let iconURL = URL(string: touchIconHref, relativeTo: baseURL),
+              let (iconData, _) = try? await Self.urlSession.data(from: iconURL.absoluteURL) else {
             return nil
         }
+        return PlatformImage(data: iconData)
     }
 
     /// Parses icon size strings like "192x192" and returns the width.
