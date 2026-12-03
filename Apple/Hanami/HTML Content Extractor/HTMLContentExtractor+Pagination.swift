@@ -12,40 +12,67 @@ public nonisolated extension HTMLContentExtractor {
         baseURL: URL,
         excludeTitle: String? = nil
     ) async -> String? {
+        guard shouldFollowPagination() else { return nil }
+        let urls = nextPageURLs(from: html, baseURL: baseURL)
+        return await fetchPaginatedExtras(urls: urls, baseURL: baseURL, excludeTitle: excludeTitle)
+    }
+
+    static func fetchPaginatedExtras(
+        urls: [URL],
+        baseURL: URL,
+        excludeTitle: String? = nil
+    ) async -> String? {
+        guard shouldFollowPagination(), !urls.isEmpty else { return nil }
+
+        var uniqueURLs: [URL] = []
+        var visited: Set<String> = [baseURL.absoluteString]
+        for nextURL in urls.prefix(maxAdditionalPages) {
+            if visited.insert(nextURL.absoluteString).inserted {
+                uniqueURLs.append(nextURL)
+            }
+        }
+        guard !uniqueURLs.isEmpty else { return nil }
+
+        var orderedPages: [Int: String] = [:]
+        await withTaskGroup(of: (Int, String?).self) { group in
+            for (index, nextURL) in uniqueURLs.enumerated() {
+                group.addTask {
+                    do {
+                        let (data, response) = try await URLSession.shared.data(
+                            for: URLRequest.sakura(url: nextURL)
+                        )
+                        guard let pageHTML = HTMLDataDecoder.decode(data, response: response) else {
+                            return (index, nil)
+                        }
+                        let text = extractText(
+                            fromHTML: pageHTML,
+                            baseURL: nextURL,
+                            excludeTitle: excludeTitle
+                        )
+                        return (index, text)
+                    } catch {
+                        return (index, nil)
+                    }
+                }
+            }
+            for await (index, text) in group {
+                if let text, !text.isEmpty {
+                    orderedPages[index] = text
+                }
+            }
+        }
+
+        let combined = uniqueURLs.indices.compactMap { orderedPages[$0] }
+        return combined.isEmpty ? nil : combined.joined(separator: "\n\n")
+    }
+
+    private static func shouldFollowPagination() -> Bool {
         let defaults = UserDefaults.standard
         let key = "ArticleParser.followPagination"
         if defaults.object(forKey: key) != nil, !defaults.bool(forKey: key) {
-            return nil
+            return false
         }
-
-        let urls = nextPageURLs(from: html, baseURL: baseURL)
-        guard !urls.isEmpty else { return nil }
-
-        var combined: [String] = []
-        var visited: Set<String> = [baseURL.absoluteString]
-        for nextURL in urls.prefix(maxAdditionalPages) {
-            if visited.contains(nextURL.absoluteString) { continue }
-            visited.insert(nextURL.absoluteString)
-
-            do {
-                let (data, response) = try await URLSession.shared.data(
-                    for: URLRequest.sakura(url: nextURL)
-                )
-                guard let pageHTML = HTMLDataDecoder.decode(data, response: response) else {
-                    continue
-                }
-                if let text = extractText(
-                    fromHTML: pageHTML,
-                    baseURL: nextURL,
-                    excludeTitle: excludeTitle
-                ), !text.isEmpty {
-                    combined.append(text)
-                }
-            } catch {
-                continue
-            }
-        }
-        return combined.isEmpty ? nil : combined.joined(separator: "\n\n")
+        return true
     }
 
     /// Returns unique next-page URLs from rel=next and common "Next" anchors.
@@ -53,55 +80,90 @@ public nonisolated extension HTMLContentExtractor {
         guard let doc = try? SwiftSoup.parse(html, baseURL.absoluteString) else {
             return []
         }
+        return nextPageURLs(from: doc, baseURL: baseURL)
+    }
+
+    private static let nextPageClasses: Set<String> = [
+        "next", "next-page", "pagination-next", "pagenextload"
+    ]
+
+    private static let nextPageAriaLabels: Set<String> = [
+        "next", "next page"
+    ]
+
+    private static let nextPageLabels: Set<String> = [
+        "next", "next >", "next ›", "next page", "›"
+    ]
+
+    static func nextPageURLs(from document: Document, baseURL: URL) -> [URL] {
         var collector = NextPageURLCollector(baseURL: baseURL)
-        appendRelNext(into: &collector, document: doc)
-        appendNamedSelectors(into: &collector, document: doc)
-        appendNextLabelAnchors(into: &collector, document: doc)
-        return collector.urls
-    }
 
-    private static func appendRelNext(into collector: inout NextPageURLCollector, document: Document) {
-        guard let relNext = try? document.select("link[rel=next], a[rel=next]") else { return }
-        for element in relNext {
-            if let href = try? element.attr("href"), !href.isEmpty {
-                collector.add(href)
-            }
-        }
-    }
-
-    private static func appendNamedSelectors(
-        into collector: inout NextPageURLCollector, document: Document
-    ) {
-        let selectors = [
-            "a.next", "a.next-page", "a.pagination-next",
-            "a[aria-label=Next]", "a[aria-label=\"Next page\"]",
-            "a.pagenextload"
-        ]
-        for selector in selectors {
-            guard let elements = try? document.select(selector) else { continue }
-            for element in elements {
-                if let href = try? element.attr("href"), !href.isEmpty {
+        if let head = document.head() {
+            for child in head.children().array() where child.tagName().lowercased() == "link" {
+                let rel = ((try? child.attr("rel")) ?? "").lowercased()
+                if rel == "next", let href = try? child.attr("href"), !href.isEmpty {
                     collector.add(href)
                 }
             }
         }
+
+        if let body = document.body() {
+            var inspectedAnchors = 0
+            collectNextPageAnchors(
+                in: body,
+                inspectedAnchors: &inspectedAnchors,
+                into: &collector
+            )
+        }
+        return collector.urls
     }
 
-    private static func appendNextLabelAnchors(
-        into collector: inout NextPageURLCollector, document: Document
+    private static func collectNextPageAnchors(
+        in container: Element,
+        inspectedAnchors: inout Int,
+        into collector: inout NextPageURLCollector
     ) {
-        let nextLabels: Set<String> = [
-            "next", "next >", "next ›", "next page", "›"
-        ]
-        guard let anchors = try? document.select("a[href]") else { return }
-        for anchor in anchors.prefix(300) {
-            let text = ((try? anchor.text()) ?? "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .lowercased()
-            if nextLabels.contains(text),
-               let href = try? anchor.attr("href"), !href.isEmpty {
-                collector.add(href)
+        for child in container.children().array() {
+            if child.tagName().lowercased() == "a" {
+                let href = (try? child.attr("href")) ?? ""
+                if !href.isEmpty {
+                    let rel = ((try? child.attr("rel")) ?? "").lowercased()
+                    if rel == "next" {
+                        collector.add(href)
+                    } else if hasNextPageClassOrAriaLabel(child) {
+                        collector.add(href)
+                    } else if inspectedAnchors < 300 {
+                        inspectedAnchors += 1
+                        let text = ((try? child.text()) ?? "")
+                            .trimmingCharacters(in: .whitespacesAndNewlines)
+                            .lowercased()
+                        if nextPageLabels.contains(text) {
+                            collector.add(href)
+                        }
+                    }
+                }
+            }
+            collectNextPageAnchors(
+                in: child,
+                inspectedAnchors: &inspectedAnchors,
+                into: &collector
+            )
+        }
+    }
+
+    private static func hasNextPageClassOrAriaLabel(_ anchor: Element) -> Bool {
+        if let classAttribute = try? anchor.attr("class"), !classAttribute.isEmpty {
+            for token in classAttribute.split(whereSeparator: \.isWhitespace) {
+                if nextPageClasses.contains(token.lowercased()) {
+                    return true
+                }
             }
         }
+        if let ariaLabel = try? anchor.attr("aria-label"), !ariaLabel.isEmpty {
+            if nextPageAriaLabels.contains(ariaLabel.lowercased()) {
+                return true
+            }
+        }
+        return false
     }
 }

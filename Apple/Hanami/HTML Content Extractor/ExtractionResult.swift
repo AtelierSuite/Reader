@@ -5,16 +5,19 @@ public nonisolated struct ExtractionResult: Sendable {
     public var metadata: ArticleMetadata
     public var paywalled: Bool
     public var challenged: Bool
+    public var nextPageURLs: [URL]
 
     public init(
         text: String? = nil,
         metadata: ArticleMetadata = ArticleMetadata(),
         paywalled: Bool = false,
-        challenged: Bool = false
+        challenged: Bool = false,
+        nextPageURLs: [URL] = []
     ) {
         self.text = text
         self.metadata = metadata
         self.paywalled = paywalled
         self.challenged = challenged
+        self.nextPageURLs = nextPageURLs
     }
 }

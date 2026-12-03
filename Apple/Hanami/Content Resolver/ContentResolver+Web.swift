@@ -21,14 +21,13 @@ public extension ContentResolver {
             rawHTML: rawHTML, url: url, response: response
         )
 
-        let jsRendered = rawHTML.map(HTMLContentExtractor.looksJSRendered) ?? true
-
         if HTMLContentExtractor.isWeakExtraction(extraction.text) && !extraction.paywalled, let rawHTML {
             await tryAMPExtraction(into: &extraction, rawHTML: rawHTML, url: url)
         }
 
-        if HTMLContentExtractor.isWeakExtraction(extraction.text) && jsRendered
-            && !extraction.paywalled && !result.challenged {
+        if HTMLContentExtractor.isWeakExtraction(extraction.text)
+            && !extraction.paywalled && !result.challenged
+            && (rawHTML.map(HTMLContentExtractor.looksJSRendered) ?? true) {
             let webText = await extractViaWebView(from: url, excludeTitle: article.title)
             if let webText, !webText.isEmpty,
                !HTMLContentExtractor.isWeakExtraction(webText) || extraction.text == nil {
@@ -36,9 +35,10 @@ public extension ContentResolver {
             }
         }
 
-        if !extraction.paywalled, let rawHTML, let text = extraction.text, !text.isEmpty,
+        if !extraction.paywalled, !extraction.nextPageURLs.isEmpty,
+           let text = extraction.text, !text.isEmpty,
            let extras = await HTMLContentExtractor.fetchPaginatedExtras(
-            from: rawHTML, baseURL: url, excludeTitle: article.title
+            urls: extraction.nextPageURLs, baseURL: url, excludeTitle: article.title
            ) {
             extraction.text = text + "\n\n" + extras
         }

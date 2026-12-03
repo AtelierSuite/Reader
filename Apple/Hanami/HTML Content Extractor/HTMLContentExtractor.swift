@@ -85,6 +85,7 @@ public nonisolated final class HTMLContentExtractor {
         }
 
         let metadata = extractMetadata(from: doc)
+        let paginationURLs = baseURL.map { nextPageURLs(from: doc, baseURL: $0) } ?? []
         let text = extractText(
             fromHTML: html,
             baseURL: baseURL,
@@ -94,7 +95,8 @@ public nonisolated final class HTMLContentExtractor {
         return ExtractionResult(
             text: text,
             metadata: metadata,
-            paywalled: paywalled
+            paywalled: paywalled,
+            nextPageURLs: paginationURLs
         )
     }
 
