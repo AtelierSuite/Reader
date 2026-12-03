@@ -66,14 +66,24 @@ extension YouTubeWebSession {
                    let renderer = value as? [String: Any],
                    let subscription = Self.subscription(from: renderer) {
                     subscriptions.append(subscription)
-                } else if key == "continuationCommand",
-                          let command = value as? [String: Any],
-                          let token = command["token"] as? String {
-                    continuationToken = token
+                } else if key == "continuationItemRenderer" {
+                    continuationToken = Self.continuationToken(in: value) ?? continuationToken
                 } else {
                     visit(value)
                 }
             }
+        }
+
+        private static func continuationToken(in node: Any) -> String? {
+            if let array = node as? [Any] {
+                return array.lazy.compactMap { continuationToken(in: $0) }.first
+            }
+            guard let dictionary = node as? [String: Any] else { return nil }
+            if let command = dictionary["continuationCommand"] as? [String: Any],
+               let token = command["token"] as? String {
+                return token
+            }
+            return dictionary.values.lazy.compactMap { continuationToken(in: $0) }.first
         }
 
         private static func subscription(from renderer: [String: Any]) -> YouTubeSubscription? {
