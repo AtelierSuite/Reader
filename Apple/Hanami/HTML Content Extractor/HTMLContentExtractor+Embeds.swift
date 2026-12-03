@@ -226,19 +226,20 @@ public nonisolated extension HTMLContentExtractor {
 
     // MARK: - Marker detection
 
+    private static let embedMarkerRegexes: [NSRegularExpression] = [
+        #"^\{\{YOUTUBE\}\}[A-Za-z0-9_\-]+\{\{/YOUTUBE\}\}$"#,
+        #"^\{\{XPOST\}\}https?://[^\s]+\{\{/XPOST\}\}$"#,
+        #"^\{\{EMBED\}\}[a-z]+\|[^\s]+\{\{/EMBED\}\}$"#,
+        #"^\{\{AUDIO\}\}https?://[^\s]+\{\{/AUDIO\}\}$"#
+    ].compactMap { try? NSRegularExpression(pattern: $0) }
+
     /// Returns the marker if `text` is exactly a single embed marker.
     static func embedMarkerParagraph(_ text: String) -> String? {
+        guard text.contains("{{") else { return nil }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return nil }
-        let patterns = [
-            #"^\{\{YOUTUBE\}\}[A-Za-z0-9_\-]+\{\{/YOUTUBE\}\}$"#,
-            #"^\{\{XPOST\}\}https?://[^\s]+\{\{/XPOST\}\}$"#,
-            #"^\{\{EMBED\}\}[a-z]+\|[^\s]+\{\{/EMBED\}\}$"#,
-            #"^\{\{AUDIO\}\}https?://[^\s]+\{\{/AUDIO\}\}$"#
-        ]
-        for pattern in patterns where trimmed.range(
-            of: pattern, options: .regularExpression
-        ) != nil {
+        guard trimmed.hasPrefix("{{"), trimmed.hasSuffix("}}") else { return nil }
+        let range = NSRange(location: 0, length: (trimmed as NSString).length)
+        for regex in embedMarkerRegexes where regex.firstMatch(in: trimmed, range: range) != nil {
             return trimmed
         }
         return nil

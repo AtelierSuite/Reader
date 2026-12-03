@@ -46,11 +46,15 @@ public nonisolated extension HTMLContentExtractor {
         return components.string ?? absoluteString
     }
 
+    private static let markdownLinkResolveRegex = try? NSRegularExpression(
+        pattern: #"\[([^\]]*)\]\(([^)]+)\)"#
+    )
+
     /// Resolves relative URLs inside Markdown links and percent-encodes spaces.
     static func resolveMarkdownLinks(in text: String, baseURL: URL?) -> String {
-        guard let baseURL else { return text }
-        let pattern = #"\[([^\]]*)\]\(([^)]+)\)"#
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
+        guard let baseURL, text.contains("]("), let regex = markdownLinkResolveRegex else {
+            return text
+        }
         var result = text
         let nsText = result as NSString
         let matches = regex.matches(in: result, range: NSRange(location: 0, length: nsText.length))
