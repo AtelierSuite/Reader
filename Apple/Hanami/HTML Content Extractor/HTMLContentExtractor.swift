@@ -135,7 +135,9 @@ public nonisolated final class HTMLContentExtractor {
             } else {
                 doc = try SwiftSoup.parse(html)
             }
-            normalizeAMPElements(in: doc)
+            if html.contains("<amp-") || html.contains("<AMP-") {
+                normalizeAMPElements(in: doc)
+            }
             // Promote social embeds (YouTube, X) into marker paragraphs
             // before noise removal so selectors targeting twitter-tweet
             // blockquotes and iframes don't strip the content entirely.

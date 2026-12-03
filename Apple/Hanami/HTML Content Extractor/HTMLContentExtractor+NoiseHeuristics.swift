@@ -76,90 +76,127 @@ public nonisolated extension HTMLContentExtractor {
         }
     }
 
-    /// Removes containers dominated by icon-only links or buttons (share toolbars, pagination).
-    static func removeIconToolbars(from element: Element) {
-        do {
-            let candidates = try element.select("div, nav, section, ul")
-            for candidate in candidates {
-                let anchorCount = (try? candidate.select("a").size()) ?? 0
-                let buttonCount = (try? candidate.select("button").size()) ?? 0
-                let actionableCount = anchorCount + buttonCount
-                guard actionableCount >= 3 else { continue }
+    private static let mediaTags: Set<String> = [
+        "img", "picture", "video", "audio", "svg", "iframe", "source"
+    ]
 
-                let text = (try? candidate.text()) ?? ""
-                let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                // Icon toolbars score <=4 chars per action; prose scores higher.
-                let avgTextPerAction = trimmed.count / max(actionableCount, 1)
-                guard avgTextPerAction <= 4 else { continue }
+    private static let adBlockTags: Set<String> = ["p", "div", "span"]
+    private static let toolbarTags: Set<String> = ["div", "nav", "section", "ul"]
+    private static let shareClusterTags: Set<String> = ["div", "ul", "nav", "section", "aside"]
+    private static let emptyContainerTags: Set<String> = ["div", "section", "aside", "header", "footer", "span"]
 
-                // Only strip shallow containers to avoid nuking prose alongside a toolbar.
-                let paragraphCount = (try? candidate.select("p").size()) ?? 0
-                guard paragraphCount == 0 else { continue }
+    private static let shareTargetPatterns = [
+        "facebook.com/sharer", "facebook.com/share",
+        "twitter.com/intent", "twitter.com/share",
+        "twitter.com/home?status",
+        "x.com/intent", "x.com/share",
+        "linkedin.com/share", "linkedin.com/sharing",
+        "pinterest.com/pin", "reddit.com/submit",
+        "mailto:?", "sms:?", "whatsapp://send",
+        "t.me/share", "telegram.me/share",
+        "wa.me/?", "api.whatsapp.com/send",
+        "javascript:window.print", "window.print()",
+        "service.weibo.com", "bsky.app/intent/compose"
+    ]
 
-                try candidate.remove()
-            }
-        } catch {
+    private struct SubtreeMetrics {
+        var nonWhitespaceCharacters = 0
+        var totalCharacters = 0
+        var hasMedia = false
+        var anchorCount = 0
+        var buttonCount = 0
+        var paragraphCount = 0
+        var shareAnchorCount = 0
+
+        mutating func add(_ other: SubtreeMetrics) {
+            nonWhitespaceCharacters += other.nonWhitespaceCharacters
+            totalCharacters += other.totalCharacters
+            hasMedia = hasMedia || other.hasMedia
+            anchorCount += other.anchorCount
+            buttonCount += other.buttonCount
+            paragraphCount += other.paragraphCount
+            shareAnchorCount += other.shareAnchorCount
         }
     }
 
-    /// Removes short containers of share links (facebook/sharer, twitter/intent, mailto, etc.).
-    static func removeShareButtonClusters(from element: Element) {
-        let shareTargetPatterns = [
-            "facebook.com/sharer", "facebook.com/share",
-            "twitter.com/intent", "twitter.com/share",
-            "twitter.com/home?status",
-            "x.com/intent", "x.com/share",
-            "linkedin.com/share", "linkedin.com/sharing",
-            "pinterest.com/pin", "reddit.com/submit",
-            "mailto:?", "sms:?", "whatsapp://send",
-            "t.me/share", "telegram.me/share",
-            "wa.me/?", "api.whatsapp.com/send",
-            "javascript:window.print", "window.print()",
-            "service.weibo.com", "bsky.app/intent/compose"
-        ]
-        do {
-            let candidates = try element.select("div, ul, nav, section, aside")
-            for candidate in candidates {
-                guard let anchors = try? candidate.select("a"), anchors.size() >= 2 else {
-                    continue
+    static func removeBottomUpNoise(from root: Element) {
+        for child in root.children().array() {
+            _ = sweepBottomUpNoise(child)
+        }
+    }
+
+    private static func sweepBottomUpNoise(_ element: Element) -> SubtreeMetrics {
+        let tagName = element.tagName().lowercased()
+        var metrics = SubtreeMetrics()
+
+        if mediaTags.contains(tagName) {
+            metrics.hasMedia = true
+        }
+        if tagName == "a" {
+            metrics.anchorCount = 1
+            if let href = try? element.attr("href"), !href.isEmpty {
+                let loweredHref = href.lowercased()
+                if shareTargetPatterns.contains(where: loweredHref.contains) {
+                    metrics.shareAnchorCount = 1
                 }
-                var sharers = 0
-                for anchor in anchors {
-                    let href = ((try? anchor.attr("href")) ?? "").lowercased()
-                    if shareTargetPatterns.contains(where: href.contains) {
-                        sharers += 1
+            }
+        } else if tagName == "button" {
+            metrics.buttonCount = 1
+        } else if tagName == "p" {
+            metrics.paragraphCount = 1
+        }
+
+        for node in element.getChildNodes() {
+            if let textNode = node as? TextNode {
+                let wholeText = textNode.getWholeText()
+                for character in wholeText {
+                    if !character.isWhitespace {
+                        metrics.nonWhitespaceCharacters += 1
                     }
+                    metrics.totalCharacters += 1
                 }
-                let ratio = Double(sharers) / Double(anchors.size())
-                guard sharers >= 2 && ratio >= 0.5 else { continue }
-                // Only drop shallow wrappers so sidebars with a few share
-                // links aren't deleted wholesale.
-                let paragraphCount = (try? candidate.select("p").size()) ?? 0
-                guard paragraphCount <= 1 else { continue }
-                try candidate.remove()
+            } else if let childElement = node as? Element {
+                metrics.add(sweepBottomUpNoise(childElement))
             }
-        } catch {
         }
-    }
 
-    /// Removes wrapper containers with no text or media (leftover placeholder shells).
-    static func removeEmptyContainers(from element: Element) {
-        do {
-            let candidates = try element.select(
-                "div, section, aside, header, footer, span"
-            )
-            // Reverse iteration so parent removal doesn't invalidate positions.
-            for candidate in candidates.array().reversed() {
-                let text = ((try? candidate.text()) ?? "")
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                let hasMedia = ((try? candidate.select(
-                    "img, picture, video, audio, svg, iframe, source"
-                ).size()) ?? 0) > 0
-                if text.isEmpty && !hasMedia {
-                    try? candidate.remove()
-                }
-            }
-        } catch {
+        if emptyContainerTags.contains(tagName),
+           metrics.nonWhitespaceCharacters == 0,
+           !metrics.hasMedia {
+            try? element.remove()
+            return SubtreeMetrics()
         }
+
+        if adBlockTags.contains(tagName),
+           metrics.nonWhitespaceCharacters > 0,
+           metrics.nonWhitespaceCharacters <= 45,
+           !metrics.hasMedia,
+           let text = try? element.text(),
+           isAdvertisementText(text) {
+            try? element.remove()
+            return SubtreeMetrics()
+        }
+
+        let actionableCount = metrics.anchorCount + metrics.buttonCount
+        if toolbarTags.contains(tagName),
+           actionableCount >= 3,
+           metrics.paragraphCount == 0 {
+            let text = ((try? element.text()) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.count / max(actionableCount, 1) <= 4 {
+                try? element.remove()
+                return SubtreeMetrics()
+            }
+        }
+
+        if shareClusterTags.contains(tagName),
+           metrics.anchorCount >= 2,
+           metrics.shareAnchorCount >= 2,
+           metrics.shareAnchorCount * 2 >= metrics.anchorCount,
+           metrics.paragraphCount <= 1 {
+            try? element.remove()
+            return SubtreeMetrics()
+        }
+
+        return metrics
     }
 }

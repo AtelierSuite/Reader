@@ -20,14 +20,11 @@ public nonisolated extension HTMLContentExtractor {
 
         removeStandaloneTimeElements(from: element)
         removeNoiseByClassPatterns(from: element, scope: scope)
-        removeAdvertisementTextBlocks(from: element)
         if scope == .global {
             removeMenuLists(from: element)
             removeSuggestionSections(from: element)
         }
-        removeIconToolbars(from: element)
-        removeShareButtonClusters(from: element)
-        removeEmptyContainers(from: element)
+        removeBottomUpNoise(from: element)
     }
 
     private static let classPatternContainerTags: Set<String> = ["div", "section", "aside", "ul", "ol"]
@@ -94,9 +91,18 @@ public nonisolated extension HTMLContentExtractor {
     }
 
     static func paragraphCharacterCount(in element: Element) -> Int {
-        let paragraphs = (try? element.select("p").array()) ?? []
-        return paragraphs.reduce(0) { total, paragraph in
-            total + ((try? paragraph.text().count) ?? 0)
+        var total = 0
+        accumulateParagraphCharacters(in: element, total: &total)
+        return total
+    }
+
+    private static func accumulateParagraphCharacters(in container: Element, total: inout Int) {
+        for child in container.children().array() {
+            if child.tagName().lowercased() == "p" {
+                total += (try? child.text().count) ?? 0
+            } else {
+                accumulateParagraphCharacters(in: child, total: &total)
+            }
         }
     }
 
@@ -104,22 +110,6 @@ public nonisolated extension HTMLContentExtractor {
     static func isAdvertisementText(_ text: String) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return NoiseData.advertisementTextPatterns.contains(trimmed)
-    }
-
-    private static func removeAdvertisementTextBlocks(from element: Element) {
-        do {
-            let candidates = try element.select("p, div, span")
-            for element in candidates {
-                let text = try element.text()
-                guard isAdvertisementText(text) else { continue }
-                // Keep elements containing media; only strip pure-label blocks.
-                let hasMedia = !(try element.select("img, video, picture, iframe")).isEmpty()
-                if !hasMedia {
-                    try element.remove()
-                }
-            }
-        } catch {
-        }
     }
 
 }
