@@ -3,24 +3,21 @@ import SwiftSoup
 
 public nonisolated extension HTMLContentExtractor {
 
-    /// Promotes Vimeo, TikTok, Instagram, Bluesky, Spotify, SoundCloud,
-    /// CodePen, and GitHub Gist embeds to `{{EMBED}}provider|url{{/EMBED}}`
-    /// marker paragraphs so noise removal doesn't strip them as iframes.
-    static func promoteGenericEmbeds(in doc: Document) {
-        promoteIframeEmbeds(in: doc)
-        promoteTikTokBlockquotes(in: doc)
-        promoteInstagramBlockquotes(in: doc)
-        promoteBlueskyEmbeds(in: doc)
-        promoteGistScripts(in: doc)
-        promoteAnchorEmbeds(in: doc)
+    internal static func promoteGenericEmbeds(from candidates: CollectedEmbedCandidates) {
+        promoteIframeEmbeds(candidates.iframes)
+        promoteTikTokBlockquotes(candidates.tiktokBlockquotes)
+        promoteInstagramBlockquotes(candidates.instagramBlockquotes)
+        promoteBlueskyEmbeds(candidates.blueskyEmbeds)
+        promoteGistScripts(candidates.gistScripts)
+        promoteAnchorEmbeds(candidates.singleChildAnchors)
     }
 
     // MARK: - Iframes
 
-    private static func promoteIframeEmbeds(in doc: Document) {
-        guard let iframes = try? doc.select("iframe[src]") else { return }
-        for iframe in iframes {
+    private static func promoteIframeEmbeds(_ iframes: [Element]) {
+        for iframe in iframes where iframe.parent() != nil {
             guard let src = try? iframe.attr("src"),
+                  !src.isEmpty,
                   let resolved = absoluteEmbedURL(src) else {
                 continue
             }
@@ -65,11 +62,8 @@ public nonisolated extension HTMLContentExtractor {
 
     // MARK: - Blockquote-based
 
-    private static func promoteTikTokBlockquotes(in doc: Document) {
-        guard let blocks = try? doc.select("blockquote.tiktok-embed") else {
-            return
-        }
-        for block in blocks {
+    private static func promoteTikTokBlockquotes(_ blocks: [Element]) {
+        for block in blocks where block.parent() != nil {
             let cite = (try? block.attr("cite")) ?? ""
             let url: String
             if !cite.isEmpty {
@@ -85,11 +79,8 @@ public nonisolated extension HTMLContentExtractor {
         }
     }
 
-    private static func promoteInstagramBlockquotes(in doc: Document) {
-        guard let blocks = try? doc.select("blockquote.instagram-media") else {
-            return
-        }
-        for block in blocks {
+    private static func promoteInstagramBlockquotes(_ blocks: [Element]) {
+        for block in blocks where block.parent() != nil {
             let permalink = (try? block.attr("data-instgrm-permalink")) ?? ""
             if permalink.isEmpty { continue }
             let clean = permalink.components(separatedBy: "?").first ?? permalink
@@ -99,11 +90,8 @@ public nonisolated extension HTMLContentExtractor {
         }
     }
 
-    private static func promoteBlueskyEmbeds(in doc: Document) {
-        guard let blocks = try? doc.select(
-            "blockquote.bluesky-embed, div.bluesky-embed"
-        ) else { return }
-        for block in blocks {
+    private static func promoteBlueskyEmbeds(_ blocks: [Element]) {
+        for block in blocks where block.parent() != nil {
             let permalink = (try? block.attr("data-bluesky-uri")) ?? ""
             let href: String
             if let anchor = try? block.select("a[href]").first(),
@@ -121,9 +109,8 @@ public nonisolated extension HTMLContentExtractor {
         }
     }
 
-    private static func promoteGistScripts(in doc: Document) {
-        guard let scripts = try? doc.select("script[src]") else { return }
-        for script in scripts {
+    private static func promoteGistScripts(_ scripts: [Element]) {
+        for script in scripts where script.parent() != nil {
             guard let src = try? script.attr("src"),
                   src.contains("gist.github.com"),
                   let resolved = absoluteEmbedURL(src),
@@ -149,10 +136,7 @@ public nonisolated extension HTMLContentExtractor {
 
     // MARK: - Anchor-only (bare link in its own paragraph)
 
-    private static func promoteAnchorEmbeds(in doc: Document) {
-        guard let anchors = try? doc.select("p > a[href], figure > a[href]") else {
-            return
-        }
+    private static func promoteAnchorEmbeds(_ anchors: [Element]) {
         for anchor in anchors {
             guard let parent = anchor.parent(),
                   parent.children().size() == 1,

@@ -3,12 +3,8 @@ import SwiftSoup
 
 public nonisolated extension HTMLContentExtractor {
 
-    /// Promotes `<audio>` elements to `{{AUDIO}}url{{/AUDIO}}` marker
-    /// paragraphs so noise removal doesn't strip them and they survive
-    /// HTML-to-text conversion intact.
-    static func promoteAudioEmbeds(in doc: Document, baseURL: URL? = nil) {
-        guard let audios = try? doc.select("audio") else { return }
-        for audio in audios {
+    static func promoteAudioEmbeds(_ audios: [Element], baseURL: URL? = nil) {
+        for audio in audios where audio.parent() != nil {
             guard let resolved = audioSource(from: audio, baseURL: baseURL) else {
                 _ = try? audio.remove()
                 continue

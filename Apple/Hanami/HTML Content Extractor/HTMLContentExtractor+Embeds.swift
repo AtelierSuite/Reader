@@ -3,18 +3,16 @@ import SwiftSoup
 
 public nonisolated extension HTMLContentExtractor {
 
-    /// Converts supported social embeds into marker paragraphs.
-    /// Must run before `removeNoise` so embed elements aren't stripped.
     static func promoteInlineEmbeds(in doc: Document, baseURL: URL? = nil) {
-        promoteLazyIframeSources(in: doc)
-        promoteYouTubeEmbeds(in: doc)
-        promoteXEmbeds(in: doc)
-        promoteGenericEmbeds(in: doc)
-        promoteAudioEmbeds(in: doc, baseURL: baseURL)
+        let candidates = collectEmbedCandidates(in: doc)
+        promoteLazyIframeSources(in: candidates.iframes)
+        promoteYouTubeEmbeds(from: candidates)
+        promoteXEmbeds(from: candidates)
+        promoteGenericEmbeds(from: candidates)
+        promoteAudioEmbeds(candidates.audios, baseURL: baseURL)
     }
 
-    private static func promoteLazyIframeSources(in doc: Document) {
-        guard let iframes = try? doc.select("iframe[data-src], iframe[data-lazy-src]") else { return }
+    private static func promoteLazyIframeSources(in iframes: [Element]) {
         for iframe in iframes {
             let currentSource = (try? iframe.attr("src")) ?? ""
             guard currentSource.isEmpty || currentSource.hasPrefix("about:") else { continue }
@@ -29,17 +27,17 @@ public nonisolated extension HTMLContentExtractor {
 
     // MARK: - YouTube
 
-    private static func promoteYouTubeEmbeds(in element: Element) {
-        promoteYouTubeIframes(in: element)
-        promoteLiteYouTube(in: element)
-        promoteYouTubeShells(in: element)
-        promoteYouTubeAnchors(in: element)
+    private static func promoteYouTubeEmbeds(from candidates: CollectedEmbedCandidates) {
+        promoteYouTubeIframes(candidates.iframes)
+        promoteLiteYouTube(candidates.liteYouTubes)
+        promoteYouTubeShells(candidates.youtubeShells)
+        promoteYouTubeAnchors(candidates.singleChildAnchors)
     }
 
-    private static func promoteYouTubeIframes(in element: Element) {
-        guard let iframes = try? element.select("iframe[src]") else { return }
-        for iframe in iframes {
+    private static func promoteYouTubeIframes(_ iframes: [Element]) {
+        for iframe in iframes where iframe.parent() != nil {
             guard let src = try? iframe.attr("src"),
+                  !src.isEmpty,
                   let videoID = youTubeVideoID(fromEmbedURL: src) else {
                 continue
             }
@@ -48,9 +46,8 @@ public nonisolated extension HTMLContentExtractor {
         }
     }
 
-    private static func promoteLiteYouTube(in element: Element) {
-        guard let liteElements = try? element.select("lite-youtube[videoid]") else { return }
-        for lite in liteElements {
+    private static func promoteLiteYouTube(_ liteElements: [Element]) {
+        for lite in liteElements where lite.parent() != nil {
             guard let videoID = try? lite.attr("videoid"),
                   !videoID.isEmpty else { continue }
             replaceWithMarker(element: lite,
@@ -58,13 +55,8 @@ public nonisolated extension HTMLContentExtractor {
         }
     }
 
-    private static func promoteYouTubeShells(in element: Element) {
-        guard let ytShells = try? element.select(
-            "div[data-youtube-id], div[data-youtube-video-id]"
-        ) else { return }
-        for shell in ytShells {
-            // SwiftSoup's `attr` returns "" for missing attributes, so
-            // nil-coalescing cannot select the first non-empty value.
+    private static func promoteYouTubeShells(_ ytShells: [Element]) {
+        for shell in ytShells where shell.parent() != nil {
             var videoID = (try? shell.attr("data-youtube-id")) ?? ""
             if videoID.isEmpty {
                 videoID = (try? shell.attr("data-youtube-video-id")) ?? ""
@@ -75,8 +67,7 @@ public nonisolated extension HTMLContentExtractor {
         }
     }
 
-    private static func promoteYouTubeAnchors(in element: Element) {
-        guard let anchors = try? element.select("p > a[href], figure > a[href]") else { return }
+    private static func promoteYouTubeAnchors(_ anchors: [Element]) {
         for anchor in anchors {
             guard let parent = anchor.parent(),
                   parent.children().size() == 1,
@@ -84,8 +75,6 @@ public nonisolated extension HTMLContentExtractor {
                   let videoID = youTubeVideoID(fromWatchURL: href) else { continue }
             let trimmed = ((try? anchor.text()) ?? "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            // Only collapse when link text is the URL itself; otherwise
-            // the anchor text is meaningful and should remain.
             guard trimmed == href || trimmed.isEmpty else { continue }
             replaceWithMarker(element: parent,
                               marker: "{{YOUTUBE}}\(videoID){{/YOUTUBE}}")
@@ -128,15 +117,14 @@ public nonisolated extension HTMLContentExtractor {
 
     // MARK: - X / Twitter
 
-    private static func promoteXEmbeds(in element: Element) {
-        promoteXBlockquotes(in: element)
-        promoteXIframes(in: element)
-        promoteXAnchors(in: element)
+    private static func promoteXEmbeds(from candidates: CollectedEmbedCandidates) {
+        promoteXBlockquotes(candidates.twitterBlockquotes)
+        promoteXIframes(candidates.iframes)
+        promoteXAnchors(candidates.singleChildAnchors)
     }
 
-    private static func promoteXBlockquotes(in element: Element) {
-        guard let blockquotes = try? element.select("blockquote.twitter-tweet") else { return }
-        for blockquote in blockquotes {
+    private static func promoteXBlockquotes(_ blockquotes: [Element]) {
+        for blockquote in blockquotes where blockquote.parent() != nil {
             guard let anchor = xStatusAnchor(in: blockquote),
                   let href = try? anchor.attr("href"),
                   let normalized = normalizedXStatusURL(href) else {
@@ -147,10 +135,10 @@ public nonisolated extension HTMLContentExtractor {
         }
     }
 
-    private static func promoteXIframes(in element: Element) {
-        guard let iframes = try? element.select("iframe[src]") else { return }
-        for iframe in iframes {
+    private static func promoteXIframes(_ iframes: [Element]) {
+        for iframe in iframes where iframe.parent() != nil {
             guard let src = try? iframe.attr("src"),
+                  !src.isEmpty,
                   let url = URL(string: absoluteURLString(src)),
                   isXPublishHost(url.host?.lowercased()),
                   let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?
@@ -172,8 +160,7 @@ public nonisolated extension HTMLContentExtractor {
             || host.contains("publish.x.com")
     }
 
-    private static func promoteXAnchors(in element: Element) {
-        guard let anchors = try? element.select("p > a[href], figure > a[href]") else { return }
+    private static func promoteXAnchors(_ anchors: [Element]) {
         for anchor in anchors {
             guard let parent = anchor.parent(),
                   parent.children().size() == 1,
