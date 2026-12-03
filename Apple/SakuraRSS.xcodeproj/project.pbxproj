@@ -316,6 +316,8 @@
 				Settings/Integrations/Substack/SubstackLoginView.swift,
 				Settings/Integrations/X/XLoginView.swift,
 				Settings/Integrations/YouTube/YouTubeLoginView.swift,
+				Settings/Integrations/YouTube/YouTubeSubscriptionRow.swift,
+				Settings/Integrations/YouTube/YouTubeSubscriptionsSheet.swift,
 				Settings/Intelligence/OnDeviceIntelligenceSettingsView.swift,
 				Settings/Refreshing/FetchingSettingsView.swift,
 				Settings/SettingsListStyle.swift,
@@ -367,6 +369,7 @@
 				"YouTube Player/YouTubeWebSession.swift",
 				"YouTube Player/YouTubeWebSession+Account.swift",
 				"YouTube Player/YouTubeWebSession+InnerTube.swift",
+				"YouTube Player/YouTubeWebSession+Subscriptions.swift",
 			);
 			target = 4D41430A000000000000000B /* Sakura for Mac */;
 		};
