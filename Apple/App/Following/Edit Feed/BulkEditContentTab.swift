@@ -125,15 +125,18 @@ struct BulkEditContentTab: View {
     private func applyToAll() {
         for feedID in feedIDs {
             if viewerEnabled {
-                UserDefaults.standard.set(openMode.rawValue, forKey: "openMode-\(feedID)")
-                if articleSource == .automatic {
-                    UserDefaults.standard.removeObject(forKey: "articleSource-\(feedID)")
-                } else {
-                    UserDefaults.standard.set(articleSource.rawValue, forKey: "articleSource-\(feedID)")
-                }
+                feedManager.setFeedSetting(
+                    openMode.rawValue, forKey: FeedSyncedSettings.openModeKey(feedID: feedID), feedID: feedID
+                )
+                feedManager.setFeedSetting(
+                    articleSource == .automatic ? nil : articleSource.rawValue,
+                    forKey: FeedSyncedSettings.articleSourceKey(feedID: feedID), feedID: feedID
+                )
             } else {
-                UserDefaults.standard.removeObject(forKey: "openMode-\(feedID)")
-                UserDefaults.standard.removeObject(forKey: "articleSource-\(feedID)")
+                feedManager.setFeedSetting(nil, forKey: FeedSyncedSettings.openModeKey(feedID: feedID), feedID: feedID)
+                feedManager.setFeedSetting(
+                    nil, forKey: FeedSyncedSettings.articleSourceKey(feedID: feedID), feedID: feedID
+                )
             }
 
             if overridesEnabled {

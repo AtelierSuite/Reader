@@ -15,6 +15,7 @@ final class BrowserDetailViewController: NSViewController {
     private let articleViewController: NSHostingController<ReaderPane>
     private let gridViewController: NSHostingController<ContentGridPage>
     private let topicsViewController: NSHostingController<TopicsPage>
+    private var contentLoad: Task<Void, Never>?
 
     init(
         feedManager: FeedManager,
@@ -57,6 +58,7 @@ final class BrowserDetailViewController: NSViewController {
     /// `context` is the page this one was opened from, whose bookmark folder
     /// settings apply to content opened from Bookmarks.
     func show(_ location: BrowserLocation, context: BrowserLocation? = nil) {
+        contentLoad?.cancel()
         switch location {
         case .startPage:
             display(todayViewController)
@@ -101,7 +103,16 @@ final class BrowserDetailViewController: NSViewController {
     }
 
     private func showContent(at location: BrowserLocation) {
-        let articles = ContentQuery(feedManager: feedManager).articles(for: location)
+        contentLoad?.cancel()
+        contentLoad = Task { [weak self] in
+            guard let self else { return }
+            let articles = await ContentQuery(feedManager: feedManager).loadArticles(for: location)
+            guard !Task.isCancelled else { return }
+            showContent(at: location, articles: articles)
+        }
+    }
+
+    private func showContent(at location: BrowserLocation, articles: [Article]) {
         let style = ContentStyleContext(location: location, articles: articles, feedManager: feedManager)?
             .effectiveStyle ?? .inbox
         if style.isListStyle {

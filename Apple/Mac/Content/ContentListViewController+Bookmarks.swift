@@ -6,12 +6,15 @@ import SwiftUI
 extension ContentListViewController {
 
     /// The page's content, searched and sorted on Bookmarks pages.
-    func queriedArticles(for location: BrowserLocation) -> [Article] {
+    func queriedArticles(for location: BrowserLocation) async -> [Article] {
         let scope = location == .bookmarks ? bookmarkBrowsing.scope : .all
-        let articles = ContentQuery(feedManager: feedManager, bookmarkScope: scope).articles(for: location)
+        let articles = await ContentQuery(feedManager: feedManager, bookmarkScope: scope).loadArticles(for: location)
         guard location.isBookmarksPage else { return articles }
         if !bookmarkBrowsing.query.isEmpty {
-            bookmarkBrowsing.tagNamesByArticleID = (try? feedManager.database.bookmarkTagNamesByArticleID()) ?? [:]
+            let database = feedManager.database
+            bookmarkBrowsing.tagNamesByArticleID = await Task.detached(priority: .userInitiated) {
+                (try? database.bookmarkTagNamesByArticleID()) ?? [:]
+            }.value
         }
         return bookmarkBrowsing.apply(to: articles, feedManager: feedManager)
     }

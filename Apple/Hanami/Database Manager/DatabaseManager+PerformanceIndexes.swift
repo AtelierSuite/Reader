@@ -4,9 +4,23 @@ import Foundation
 nonisolated extension DatabaseManager {
 
     /// Building these reads every row of a large library once, so it is kept off the launch path.
-    func schedulePerformanceIndexCreation() {
+    static let imageCacheMaxBytes = 512 * 1024 * 1024
+
+    func scheduleBackgroundMaintenance() {
         Task.detached(priority: .utility) { [self] in
             createPerformanceIndexes()
+            trimImageCacheToLimit()
+        }
+    }
+
+    public func trimImageCacheToLimit() {
+        do {
+            let removedCount = try trimImageCache(toMaxBytes: Self.imageCacheMaxBytes)
+            if removedCount > 0 {
+                log("SQLite", "trimmed \(removedCount) cached images")
+            }
+        } catch {
+            log("SQLite", "image cache trim failed: \(error)")
         }
     }
 
@@ -23,6 +37,10 @@ nonisolated extension DatabaseManager {
             """
             CREATE INDEX IF NOT EXISTS idx_nlp_entities_type_lower_name
             ON nlp_entities (type, LOWER(name))
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_image_cache_cached_at
+            ON image_cache (cached_at)
             """
         ]
         for statement in statements {

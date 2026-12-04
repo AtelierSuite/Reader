@@ -19,8 +19,43 @@ nonisolated extension CloudSyncEngine {
         record["isMuted"] = feed.isMuted
         record["isTitleCustomized"] = feed.isTitleCustomized
         record["notifiesNewContent"] = feed.notifiesNewContent
+        fill(record, with: FeedSyncedSettings.load(feedID: feed.id, database: database))
         record["userModifiedAt"] = database.feedUserModifiedAt(syncID: syncID)
         return record
+    }
+
+    private func fill(_ record: CKRecord, with settings: FeedSyncedSettings) {
+        for (ruleType, fieldKey) in Self.listRuleFieldKeys {
+            record[fieldKey] = settings.rules[ruleType] ?? []
+        }
+        record["displayStyle"] = settings.displayStyle ?? ""
+        record["openMode"] = settings.openMode ?? ""
+        record["articleSource"] = settings.articleSource ?? ""
+        record["hidesPrereleases"] = settings.hidesPrereleases
+        record["contentOverride"] = settings.encodedContentOverride
+        record["hasFeedSettings"] = true
+    }
+
+    /// Records from versions without feed settings sync carry none, and leave local settings alone.
+    func syncedFeedSettings(from record: CKRecord) -> FeedSyncedSettings? {
+        guard record["hasFeedSettings"] as? Bool == true else { return nil }
+        var rules: [String: [String]] = [:]
+        for (ruleType, fieldKey) in Self.listRuleFieldKeys {
+            rules[ruleType] = record[fieldKey] as? [String] ?? []
+        }
+        return FeedSyncedSettings(
+            rules: rules,
+            displayStyle: Self.nonEmpty(record["displayStyle"] as? String),
+            openMode: Self.nonEmpty(record["openMode"] as? String),
+            articleSource: Self.nonEmpty(record["articleSource"] as? String),
+            hidesPrereleases: record["hidesPrereleases"] as? Bool ?? false,
+            contentOverride: FeedSyncedSettings.decodedContentOverride(record["contentOverride"] as? String)
+        )
+    }
+
+    private static func nonEmpty(_ value: String?) -> String? {
+        guard let value, !value.isEmpty else { return nil }
+        return value
     }
 
     struct PrefetchedItemStatuses: Sendable {
@@ -98,7 +133,8 @@ nonisolated extension CloudSyncEngine {
             isMuted: record["isMuted"] as? Bool ?? false,
             isTitleCustomized: record["isTitleCustomized"] as? Bool ?? false,
             notifiesNewContent: record["notifiesNewContent"] as? Bool ?? false,
-            userModifiedAt: record["userModifiedAt"] as? Date
+            userModifiedAt: record["userModifiedAt"] as? Date,
+            settings: syncedFeedSettings(from: record)
         )
     }
 

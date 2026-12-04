@@ -22,6 +22,7 @@ public extension FeedManager {
             try? database.deleteContentOverride(forFeedID: feedID)
             contentOverrideCache[feedID] = .init(override: nil)
         }
+        captureUserFeedEdit(feedID: feedID)
         bumpDataRevision()
     }
 

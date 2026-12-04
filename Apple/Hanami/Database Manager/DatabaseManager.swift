@@ -23,7 +23,7 @@ public nonisolated final class DatabaseManager: @unchecked Sendable {
             try createTables()
             if !Self.isRunningInAppExtension {
                 runVersionedMigrations()
-                schedulePerformanceIndexCreation()
+                scheduleBackgroundMaintenance()
             }
         } catch {
             fatalError("Database initialization failed: \(error)")

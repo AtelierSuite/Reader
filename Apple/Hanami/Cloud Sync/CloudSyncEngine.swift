@@ -120,6 +120,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
             queueInitialSync(on: newEngine)
         }
         enqueueUnsyncedLists(on: newEngine)
+        uploadCustomizedFeedSettingsIfNeeded(on: newEngine)
         enqueuePagePreferencesNeedingSync()
         catchUpListsIfNeeded(startedFresh: stateSerialization == nil)
         catchUpPagePreferencesIfNeeded(startedFresh: stateSerialization == nil)

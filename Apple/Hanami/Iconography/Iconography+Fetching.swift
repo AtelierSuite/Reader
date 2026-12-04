@@ -1,5 +1,6 @@
 import FaviconFinder
 import Foundation
+import SwiftSoup
 #if canImport(UIKit)
 import UIKit
 #else
@@ -53,7 +54,9 @@ public extension Iconography {
             return nil
         }
 
-        if let image = await fetchAppleTouchIcon(from: url) {
+        let homepage = await fetchHomepage(url)
+
+        if let homepage, let image = await fetchAppleTouchIcon(html: homepage.html, baseURL: homepage.baseURL) {
             log("Icon", "Found HTML apple-touch-icon for \(domain)")
             return cache(image, cacheKey: cacheKey, filePath: filePath)
         }
@@ -65,13 +68,16 @@ public extension Iconography {
             return cache(image, cacheKey: cacheKey, filePath: filePath)
         }
 
-        if let image = await fetchPWAIcon(from: url) {
-            log("Icon", "Found PWA/touch icon for \(domain)")
+        if let homepage, let image = await fetchManifestIcon(html: homepage.html, baseURL: homepage.baseURL) {
+            log("Icon", "Found manifest icon for \(domain)")
             return cache(image, cacheKey: cacheKey, filePath: filePath)
         }
 
         do {
-            let iconURLs = try await FaviconFinder(url: url).fetchFaviconURLs()
+            let configuration = FaviconFinder.Configuration(
+                prefetchedHTML: homepage.flatMap { try? SwiftSoup.parse($0.html, $0.baseURL.absoluteString) }
+            )
+            let iconURLs = try await FaviconFinder(url: url, configuration: configuration).fetchFaviconURLs()
             guard let bestIconURL = iconURLs.first else {
                 log("Icon", "No icon URLs found for \(domain)")
                 recordFailedLookup(cacheKey)

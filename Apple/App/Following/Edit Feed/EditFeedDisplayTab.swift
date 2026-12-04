@@ -7,6 +7,7 @@ struct EditFeedDisplayTab: View {
 
     let feedID: Int64
 
+    @Environment(FeedManager.self) private var feedManager
     @State private var usesCustomStyle: Bool = false
     @State private var selectedStyle: FeedDisplayStyle = .inbox
 
@@ -48,10 +49,6 @@ struct EditFeedDisplayTab: View {
     }
 
     private func persist(isEnabled: Bool, style: FeedDisplayStyle) {
-        if isEnabled {
-            UserDefaults.standard.set(style.rawValue, forKey: storageKey)
-        } else {
-            UserDefaults.standard.removeObject(forKey: storageKey)
-        }
+        feedManager.setDisplayStyle(isEnabled ? style.rawValue : nil, forPageKey: String(feedID))
     }
 }

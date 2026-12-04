@@ -18,18 +18,21 @@ public extension FeedManager {
 
     func saveAllowedKeywords(_ keywords: [String], for feed: Feed) {
         try? database.replaceRules(feedID: feed.id, type: "allowed_keyword", values: keywords)
+        captureUserFeedEdit(feedID: feed.id)
         loadFromDatabase()
         updateBadgeCount()
     }
 
     func saveMutedKeywords(_ keywords: [String], for feed: Feed) {
         try? database.replaceRules(feedID: feed.id, type: "muted_keyword", values: keywords)
+        captureUserFeedEdit(feedID: feed.id)
         loadFromDatabase()
         updateBadgeCount()
     }
 
     func saveMutedAuthors(_ authors: [String], for feed: Feed) {
         try? database.replaceRules(feedID: feed.id, type: "muted_author", values: authors)
+        captureUserFeedEdit(feedID: feed.id)
         loadFromDatabase()
         updateBadgeCount()
     }

@@ -58,8 +58,8 @@ struct ContentStyleContext {
         return true
     }
 
-    func save(_ style: FeedDisplayStyle) {
-        UserDefaults.standard.set(style.rawValue, forKey: "Display.Style.\(key)")
+    func save(_ style: FeedDisplayStyle, in feedManager: FeedManager) {
+        feedManager.setDisplayStyle(style.rawValue, forPageKey: key)
     }
 
     /// The groups iOS's style picker shows, without the styles this page can't use.

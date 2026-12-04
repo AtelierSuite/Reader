@@ -47,7 +47,34 @@ public extension FeedManager {
 
     private static var remoteFeedRefreshConcurrency: Int { 4 }
 
+    /// Writes a per-feed setting kept in UserDefaults and syncs the feed when it changed.
+    func setFeedSetting(_ value: Any?, forKey key: String, feedID: Int64) {
+        let defaults = UserDefaults.standard
+        let storedValue = defaults.object(forKey: key)
+        if let value {
+            guard (storedValue as? NSObject)?.isEqual(value) != true else { return }
+            defaults.set(value, forKey: key)
+        } else {
+            guard storedValue != nil else { return }
+            defaults.removeObject(forKey: key)
+        }
+        captureUserFeedEdit(feedID: feedID)
+    }
+
+    /// Page style keys are a feed ID for feed pages, which sync with the feed.
+    func setDisplayStyle(_ rawValue: String?, forPageKey pageKey: String) {
+        let key = "Display.Style.\(pageKey)"
+        if let feedID = Int64(pageKey) {
+            setFeedSetting(rawValue, forKey: key, feedID: feedID)
+        } else if let rawValue {
+            UserDefaults.standard.set(rawValue, forKey: key)
+        } else {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }
+
     private func handleRemoteSyncChanges(insertedNewFeeds: Bool) async {
+        contentOverrideCache.removeAll()
         await loadFromDatabaseInBackground()
         guard insertedNewFeeds else { return }
         let newFeeds = feeds.filter { $0.lastFetched == nil }

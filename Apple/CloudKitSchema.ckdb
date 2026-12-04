@@ -1,13 +1,22 @@
 DEFINE SCHEMA
 
     RECORD TYPE Feed (
+        allowedKeywords   LIST<STRING>,
+        articleSource     STRING,
         category          STRING QUERYABLE SEARCHABLE SORTABLE,
+        contentOverride   STRING,
+        displayStyle      STRING,
         feedDescription   STRING QUERYABLE SEARCHABLE SORTABLE,
+        hasFeedSettings   INT64,
+        hidesPrereleases  INT64,
         iconURL           STRING QUERYABLE SEARCHABLE SORTABLE,
         isMuted           INT64 QUERYABLE SORTABLE,
         isPodcast         INT64 QUERYABLE SORTABLE,
         isTitleCustomized INT64 QUERYABLE SORTABLE,
+        mutedAuthors      LIST<STRING>,
+        mutedKeywords     LIST<STRING>,
         notifiesNewContent INT64 QUERYABLE SORTABLE,
+        openMode          STRING,
         siteURL           STRING QUERYABLE SEARCHABLE SORTABLE,
         title             STRING QUERYABLE SEARCHABLE SORTABLE,
         url               STRING QUERYABLE SEARCHABLE SORTABLE,

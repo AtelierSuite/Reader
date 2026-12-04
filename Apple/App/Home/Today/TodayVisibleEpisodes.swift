@@ -1,6 +1,6 @@
 import Hanami
 
-struct TodayVisibleEpisodes {
-    let podcasts: [Article]
-    let videos: [Article]
+struct TodayVisibleEpisodes: Equatable {
+    var podcasts: [Article] = []
+    var videos: [Article] = []
 }

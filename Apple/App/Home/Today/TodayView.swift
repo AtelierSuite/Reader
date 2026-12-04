@@ -13,6 +13,7 @@ struct TodayView: View {
     @Environment(TodayManager.self) var todayManager
     @Environment(\.verticalSizeClass) var verticalSizeClass
     @State var isWideWindow: Bool = false
+    @State var visibleEpisodes = TodayVisibleEpisodes()
     @AppStorage("Intelligence.ContentInsights.Enabled") var contentInsightsEnabled: Bool = false
     @AppStorage(TodayWeatherService.enabledKey) var isWeatherEnabled: Bool = true
     @Bindable var weatherService: TodayWeatherService = .shared
@@ -24,6 +25,9 @@ struct TodayView: View {
             } else {
                 portraitLayout
             }
+        }
+        .background {
+            TodayEpisodeReadFilter(visibleEpisodes: $visibleEpisodes)
         }
         .sakuraBackground()
         .onGeometryChange(for: Bool.self) { proxy in

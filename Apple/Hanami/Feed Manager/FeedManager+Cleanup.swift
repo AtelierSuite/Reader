@@ -22,6 +22,7 @@ public extension FeedManager {
                 try? database.deleteAllArticlesOnly(includeBookmarks: includeBookmarks, keeping: keeping)
                 try? database.clearImageCache()
             }
+            database.trimImageCacheToLimit()
             try? database.vacuum()
             PodcastDownloadManager.cleanupOrphanedDownloads()
             return syncIDs

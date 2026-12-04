@@ -28,17 +28,20 @@ struct EditFeedContentTab: View {
         }
         .onAppear { initializeStateIfNeeded() }
         .onChange(of: openMode) { _, newValue in
-            UserDefaults.standard.set(newValue.rawValue, forKey: "openMode-\(feedID)")
+            feedManager.setFeedSetting(
+                newValue.rawValue, forKey: FeedSyncedSettings.openModeKey(feedID: feedID), feedID: feedID
+            )
         }
         .onChange(of: articleSource) { _, newValue in
-            if newValue == .automatic {
-                UserDefaults.standard.removeObject(forKey: "articleSource-\(feedID)")
-            } else {
-                UserDefaults.standard.set(newValue.rawValue, forKey: "articleSource-\(feedID)")
-            }
+            feedManager.setFeedSetting(
+                newValue == .automatic ? nil : newValue.rawValue,
+                forKey: FeedSyncedSettings.articleSourceKey(feedID: feedID), feedID: feedID
+            )
         }
         .onChange(of: hidesPrereleases) { _, newValue in
-            UserDefaults.standard.set(newValue, forKey: GitHubReleases.hidesPrereleasesKey(forFeedID: feedID))
+            feedManager.setFeedSetting(
+                newValue ? true : nil, forKey: GitHubReleases.hidesPrereleasesKey(forFeedID: feedID), feedID: feedID
+            )
         }
         .onChange(of: overridesEnabled) { _, _ in commitOverrideIfNeeded() }
         .onChange(of: titleField) { _, _ in commitOverrideIfNeeded() }

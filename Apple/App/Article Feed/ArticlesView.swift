@@ -191,7 +191,7 @@ struct ArticlesView: View {
             effectiveStyleBinding?.wrappedValue = effectiveStyle
         }
         .onChange(of: displayStyle) { _, newValue in
-            UserDefaults.standard.set(newValue.rawValue, forKey: "Display.Style.\(feedKey)")
+            feedManager.setDisplayStyle(newValue.rawValue, forPageKey: feedKey)
         }
         .onChange(of: feedKey) { _, newFeedKey in
             displayStyle = ArticlesView.storedStyle(feedKey: newFeedKey, traits: traits)

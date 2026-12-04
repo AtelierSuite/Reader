@@ -11,6 +11,22 @@ extension BrowserWindowController {
         return ContentStyleContext(location: location, articles: articles, feedManager: feedManager)
     }
 
+    func refreshDisplayStyleItem() {
+        let location = history.current
+        guard location.styleKey != nil else {
+            toolbarController.updateDisplayStyleItem(context: nil)
+            return
+        }
+        Task { [weak self] in
+            guard let self else { return }
+            let articles = await ContentQuery(feedManager: feedManager).loadArticles(for: location)
+            guard history.current == location else { return }
+            toolbarController.updateDisplayStyleItem(
+                context: ContentStyleContext(location: location, articles: articles, feedManager: feedManager)
+            )
+        }
+    }
+
     func populateDisplayStyleMenu(_ menu: NSMenu) {
         menu.removeAllItems()
         guard let context = displayStyleContext else { return }
@@ -31,9 +47,9 @@ extension BrowserWindowController {
     }
 
     func applyDisplayStyle(_ style: FeedDisplayStyle) {
-        displayStyleContext?.save(style)
+        displayStyleContext?.save(style, in: feedManager)
         splitViewController.detailViewController.reloadStyle(at: history.current)
-        toolbarController.updateDisplayStyleItem(context: displayStyleContext)
+        refreshDisplayStyleItem()
     }
 }
 
