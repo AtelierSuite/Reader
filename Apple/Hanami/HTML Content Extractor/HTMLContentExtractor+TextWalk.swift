@@ -1,0 +1,248 @@
+import Foundation
+import SwiftSoup
+
+nonisolated extension HTMLContentExtractor {
+
+    static func extractTextByWalkingDOM(
+        from element: Element,
+        baseURL: URL?
+    ) -> (text: String, hasPlaceholders: Bool) {
+        var walker = DOMTextWalker(baseURL: baseURL)
+        walker.walkChildren(of: element)
+        return (walker.output, walker.hasPlaceholders)
+    }
+
+    private struct DOMTextWalker {
+        let baseURL: URL?
+        var output = ""
+        var hasPlaceholders = false
+        private var lastWasSpace = true
+        private var consecutiveBreaks = 0
+
+        init(baseURL: URL?) {
+            self.baseURL = baseURL
+        }
+
+        mutating func walkChildren(of element: Element) {
+            for node in element.getChildNodes() {
+                walkNode(node)
+            }
+        }
+
+        private mutating func walkNode(_ node: Node) {
+            if let textNode = node as? TextNode {
+                appendNormalizedText(textNode.getWholeText())
+                return
+            }
+            guard let childElement = node as? Element else { return }
+            let tagName = childElement.tagName().lowercased()
+
+            switch tagName {
+            case "svg":
+                return
+            case "br":
+                consecutiveBreaks += 1
+                if consecutiveBreaks == 1 {
+                    output.append("\n")
+                } else if consecutiveBreaks == 2 {
+                    output.append("\n")
+                }
+                lastWasSpace = false
+            case "img", "amp-img", "picture":
+                consecutiveBreaks = 0
+                appendImage(from: childElement)
+            case "a":
+                consecutiveBreaks = 0
+                appendAnchor(childElement)
+            case "strong", "b":
+                consecutiveBreaks = 0
+                appendWrapped(
+                    childElement,
+                    open: HTMLContentExtractor.boldOpenPlaceholder,
+                    close: HTMLContentExtractor.boldClosePlaceholder
+                )
+            case "em", "i":
+                consecutiveBreaks = 0
+                appendWrapped(
+                    childElement,
+                    open: HTMLContentExtractor.italicOpenPlaceholder,
+                    close: HTMLContentExtractor.italicClosePlaceholder
+                )
+            case "sup":
+                consecutiveBreaks = 0
+                appendWrapped(
+                    childElement,
+                    open: HTMLContentExtractor.supOpenPlaceholder,
+                    close: HTMLContentExtractor.supClosePlaceholder
+                )
+            case "sub":
+                consecutiveBreaks = 0
+                appendWrapped(
+                    childElement,
+                    open: HTMLContentExtractor.subOpenPlaceholder,
+                    close: HTMLContentExtractor.subClosePlaceholder
+                )
+            case "code":
+                consecutiveBreaks = 0
+                appendWrapped(
+                    childElement,
+                    open: HTMLContentExtractor.codeOpenPlaceholder,
+                    close: HTMLContentExtractor.codeClosePlaceholder
+                )
+            case "ruby":
+                consecutiveBreaks = 0
+                appendRuby(childElement)
+            default:
+                walkChildren(of: childElement)
+            }
+        }
+
+        private mutating func appendWrapped(_ element: Element, open: String, close: String) {
+            hasPlaceholders = true
+            output.append(open)
+            walkChildren(of: element)
+            output.append(close)
+        }
+
+        private mutating func appendImage(from element: Element) {
+            guard let rawSource = HTMLContentExtractor.bestImageURL(from: element),
+                  !rawSource.isEmpty,
+                  HTMLContentExtractor.isLikelyContentImage(rawSource),
+                  let resolved = HTMLContentExtractor.resolveURL(rawSource, against: baseURL) else {
+                return
+            }
+            hasPlaceholders = true
+            output.append(HTMLContentExtractor.imgOpenPlaceholder)
+            output.append(resolved)
+            output.append(HTMLContentExtractor.imgClosePlaceholder)
+            lastWasSpace = false
+        }
+
+        private mutating func appendAnchor(_ anchor: Element) {
+            let children = anchor.children()
+            if children.size() == 1, let onlyChild = children.first() {
+                let childTag = onlyChild.tagName().lowercased()
+                if childTag == "img" || childTag == "amp-img" || childTag == "picture" {
+                    guard let rawSource = HTMLContentExtractor.bestImageURL(from: onlyChild),
+                          !rawSource.isEmpty,
+                          HTMLContentExtractor.isLikelyContentImage(rawSource),
+                          let resolvedImage = HTMLContentExtractor.resolveURL(rawSource, against: baseURL) else {
+                        return
+                    }
+                    hasPlaceholders = true
+                    output.append(HTMLContentExtractor.imgOpenPlaceholder)
+                    output.append(resolvedImage)
+                    if let href = try? anchor.attr("href"),
+                       !href.isEmpty,
+                       let resolvedHref = HTMLContentExtractor.resolveURL(href, against: baseURL) {
+                        output.append(HTMLContentExtractor.imgLinkOpenPlaceholder)
+                        output.append(resolvedHref)
+                        output.append(HTMLContentExtractor.imgLinkClosePlaceholder)
+                    }
+                    output.append(HTMLContentExtractor.imgClosePlaceholder)
+                    lastWasSpace = false
+                    return
+                }
+            }
+
+            let href = (try? anchor.attr("href")) ?? ""
+            guard !href.isEmpty else {
+                walkChildren(of: anchor)
+                return
+            }
+
+            var innerWalker = DOMTextWalker(baseURL: baseURL)
+            innerWalker.lastWasSpace = false
+            innerWalker.walkChildren(of: anchor)
+
+            let visibleText = ((try? anchor.text()) ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if visibleText.isEmpty || visibleText == href {
+                return
+            }
+
+            let collapsedInner = innerWalker.output
+                .replacingOccurrences(of: "\n\n", with: " ")
+                .replacingOccurrences(of: "\n", with: " ")
+            let safeHref = href.markdownLinkSafeURL
+
+            hasPlaceholders = true
+            output.append(HTMLContentExtractor.linkOpenPlaceholder)
+            output.append(collapsedInner)
+            output.append(HTMLContentExtractor.linkMidPlaceholder)
+            output.append(safeHref)
+            output.append(HTMLContentExtractor.linkClosePlaceholder)
+            lastWasSpace = false
+        }
+
+        private mutating func appendRuby(_ rubyElement: Element) {
+            var baseBuffer = ""
+            var emitted = false
+
+            for node in rubyElement.getChildNodes() {
+                if let textNode = node as? TextNode {
+                    baseBuffer.append(textNode.getWholeText())
+                    continue
+                }
+                guard let childElement = node as? Element else { continue }
+                let childTag = childElement.tagName().lowercased()
+                if childTag == "rp" {
+                    continue
+                }
+                if childTag == "rt" {
+                    let baseText = baseBuffer.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let readingText = ((try? childElement.text()) ?? "")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    baseBuffer = ""
+                    if !baseText.isEmpty && !readingText.isEmpty {
+                        hasPlaceholders = true
+                        output.append(HTMLContentExtractor.rubyOpenPlaceholder)
+                        output.append(ArticleMarker.escape(baseText))
+                        output.append(HTMLContentExtractor.rubyReadingPlaceholder)
+                        output.append(ArticleMarker.escape(readingText))
+                        output.append(HTMLContentExtractor.rubyClosePlaceholder)
+                        emitted = true
+                        lastWasSpace = false
+                    } else if !baseText.isEmpty {
+                        appendNormalizedText(baseText)
+                        emitted = true
+                    }
+                    continue
+                }
+                if let innerText = try? childElement.text() {
+                    baseBuffer.append(innerText)
+                }
+            }
+
+            let trailing = baseBuffer.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trailing.isEmpty {
+                appendNormalizedText(trailing)
+                emitted = true
+            }
+            if emitted {
+                lastWasSpace = false
+            }
+        }
+
+        private mutating func appendNormalizedText(_ rawText: String) {
+            guard !rawText.isEmpty else { return }
+            let escaped = ArticleMarker.escape(rawText)
+            for character in escaped {
+                if character == "\n" {
+                    consecutiveBreaks = 0
+                    output.append("\n")
+                    lastWasSpace = false
+                } else if character == " " || character == "\t" || character == "\r" {
+                    if !lastWasSpace {
+                        output.append(" ")
+                        lastWasSpace = true
+                    }
+                } else {
+                    consecutiveBreaks = 0
+                    output.append(character)
+                    lastWasSpace = false
+                }
+            }
+        }
+    }
+}

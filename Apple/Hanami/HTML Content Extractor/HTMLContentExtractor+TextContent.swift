@@ -29,47 +29,17 @@ public nonisolated extension HTMLContentExtractor {
 
     /// Extracts text from a block element, preserving `<br>` as newlines and `<a>` as Markdown links.
     static func textContent(of element: Element, baseURL: URL? = nil) throws -> String {
-        promoteLazyImageSources(in: element)
-        replaceImagesInDOM(in: element, baseURL: baseURL)
-        var html = try element.html()
-        // Strip <svg> entirely so icon-only anchors don't leak SVG markup
-        // as "link text" through the link-replacement regex.
-        html = html.replacingOccurrences(
-            of: "<svg\\b[^>]*>[\\s\\S]*?</svg>",
-            with: "",
-            options: [.regularExpression, .caseInsensitive]
-        )
-        html = html.replacingOccurrences(
-            of: "<br\\s*/?>(\\s*<br\\s*/?>)+",
-            with: doubleLFPlaceholder,
-            options: .regularExpression
-        )
-        html = html.replacingOccurrences(
-            of: "<br\\s*/?>",
-            with: singleLFPlaceholder,
-            options: .regularExpression
-        )
-        // Preserve literal newlines before SwiftSoup's .text() strips them.
-        html = html.replacingOccurrences(of: "\n\n", with: doubleLFPlaceholder)
-        html = html.replacingOccurrences(of: "\n", with: singleLFPlaceholder)
-        html = replaceLinkedImgTags(in: html, baseURL: baseURL)
-        html = replaceImgTags(in: html, baseURL: baseURL)
-        html = replaceLinkTags(in: html)
-        html = RubyMarkup.convertRubyTags(
-            in: html,
-            open: rubyOpenPlaceholder,
-            reading: rubyReadingPlaceholder,
-            close: rubyClosePlaceholder
-        )
-        html = replaceFormattingTags(in: html)
-        let fragment = try SwiftSoup.parseBodyFragment(html)
-        var text = try fragment.body()?.text() ?? ""
-        text = text.replacingOccurrences(of: doubleLFPlaceholder, with: "\n\n")
-        text = text.replacingOccurrences(of: singleLFPlaceholder, with: "\n")
-        // Escape literal markers before SAKURA placeholders become real ones.
-        text = ArticleMarker.escape(text)
-        text = convertPlaceholdersToMarkdown(text)
-        text = stripInvalidURLSupSub(text)
+        let (walked, hasPlaceholders) = extractTextByWalkingDOM(from: element, baseURL: baseURL)
+        guard !walked.isEmpty else { return "" }
+        var text: String
+        if hasPlaceholders {
+            text = convertPlaceholdersToMarkdown(walked)
+            if text.contains("{{SUP}}") || text.contains("{{SUB}}") {
+                text = stripInvalidURLSupSub(text)
+            }
+        } else {
+            text = walked.markdownEscaped
+        }
         text = normalizeExtractedText(text)
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }

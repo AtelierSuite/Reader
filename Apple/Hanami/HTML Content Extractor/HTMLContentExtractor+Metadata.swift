@@ -6,6 +6,7 @@ public nonisolated extension HTMLContentExtractor {
     /// Extracts author, publish date, and lead image. Call before `removeNoise`.
     static func extractMetadata(from doc: Document) -> ArticleMetadata {
         var metadata = ArticleMetadata()
+        let metaIndex = MetaTagIndex(document: doc)
 
         if let jsonLD = metadataFromJSONLD(in: doc) {
             metadata.author = metadata.author ?? jsonLD.author
@@ -13,7 +14,8 @@ public nonisolated extension HTMLContentExtractor {
             metadata.leadImageURL = metadata.leadImageURL ?? jsonLD.leadImageURL
         }
 
-        if let openGraph = metadataFromMetaTags(in: doc) {
+        if metadata.author == nil || metadata.publishedDate == nil || metadata.leadImageURL == nil {
+            let openGraph = metadataFromMetaIndex(metaIndex)
             metadata.author = metadata.author ?? openGraph.author
             metadata.publishedDate = metadata.publishedDate ?? openGraph.publishedDate
             metadata.leadImageURL = metadata.leadImageURL ?? openGraph.leadImageURL
@@ -26,7 +28,7 @@ public nonisolated extension HTMLContentExtractor {
             metadata.publishedDate = date
         }
 
-        metadata.pageTitle = pageTitleFromDocument(doc)
+        metadata.pageTitle = pageTitleFromDocument(doc, metaIndex: metaIndex)
 
         return metadata
     }
@@ -34,23 +36,59 @@ public nonisolated extension HTMLContentExtractor {
     /// Pulls a human-readable page title, preferring `og:title` over the raw
     /// `<title>` element so we sidestep "Site Name | Article Title" cruft.
     static func pageTitleFromDocument(_ doc: Document) -> String? {
-        let metaSelectors = [
-            "meta[property=og:title]",
-            "meta[name=twitter:title]",
-            "meta[name=title]"
-        ]
-        for selector in metaSelectors {
-            if let element = try? doc.select(selector).first(),
-               let value = try? element.attr("content") {
-                let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !trimmed.isEmpty { return trimmed }
-            }
+        pageTitleFromDocument(doc, metaIndex: MetaTagIndex(document: doc))
+    }
+
+    private static func pageTitleFromDocument(_ doc: Document, metaIndex: MetaTagIndex) -> String? {
+        if let title = metaIndex.byProperty["og:title"]
+            ?? metaIndex.byName["twitter:title"]
+            ?? metaIndex.byName["title"] {
+            return title
         }
         if let title = try? doc.title() {
             let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty { return trimmed }
         }
         return nil
+    }
+
+    private struct MetaTagIndex {
+        let byProperty: [String: String]
+        let byName: [String: String]
+
+        init(document: Document) {
+            var properties: [String: String] = [:]
+            var names: [String: String] = [:]
+
+            let metaElements: [Element]
+            if let head = document.head() {
+                metaElements = head.children().array().filter { $0.tagName().lowercased() == "meta" }
+            } else {
+                metaElements = (try? document.select("meta").array()) ?? []
+            }
+
+            for element in metaElements {
+                let rawContent = (try? element.attr("content")) ?? ""
+                let trimmed = rawContent.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty else { continue }
+
+                if let property = try? element.attr("property"), !property.isEmpty {
+                    let key = property.lowercased()
+                    if properties[key] == nil {
+                        properties[key] = trimmed
+                    }
+                }
+                if let name = try? element.attr("name"), !name.isEmpty {
+                    let key = name.lowercased()
+                    if names[key] == nil {
+                        names[key] = trimmed
+                    }
+                }
+            }
+
+            self.byProperty = properties
+            self.byName = names
+        }
     }
 
     // MARK: - JSON-LD
@@ -154,60 +192,30 @@ public nonisolated extension HTMLContentExtractor {
 
     // MARK: - Meta tags (OpenGraph / Twitter)
 
-    private static func metadataFromMetaTags(in doc: Document) -> ArticleMetadata? {
+    private static func metadataFromMetaIndex(_ metaIndex: MetaTagIndex) -> ArticleMetadata {
         var result = ArticleMetadata()
 
-        if let author = metaContent(in: doc, property: "article:author")
-            ?? metaContent(in: doc, name: "author") {
+        if let author = metaIndex.byProperty["article:author"]
+            ?? metaIndex.byName["author"] {
             result.author = author
         }
 
-        if let raw = metaContent(in: doc, property: "article:published_time")
-            ?? metaContent(in: doc, property: "og:article:published_time")
-            ?? metaContent(in: doc, name: "pubdate")
-            ?? metaContent(in: doc, name: "publish_date")
-            ?? metaContent(in: doc, name: "date"),
+        if let raw = metaIndex.byProperty["article:published_time"]
+            ?? metaIndex.byProperty["og:article:published_time"]
+            ?? metaIndex.byName["pubdate"]
+            ?? metaIndex.byName["publish_date"]
+            ?? metaIndex.byName["date"],
            let date = parseISODate(raw) {
             result.publishedDate = date
         }
 
-        if let image = metaContent(in: doc, property: "og:image")
-            ?? metaContent(in: doc, name: "twitter:image")
-            ?? metaContent(in: doc, property: "twitter:image") {
+        if let image = metaIndex.byProperty["og:image"]
+            ?? metaIndex.byName["twitter:image"]
+            ?? metaIndex.byProperty["twitter:image"] {
             result.leadImageURL = image
         }
 
         return result
-    }
-
-    private static func metaContent(
-        in doc: Document, property: String
-    ) -> String? {
-        guard let elements = try? doc.select("meta[property=\(property)]") else {
-            return nil
-        }
-        for element in elements {
-            if let content = try? element.attr("content"),
-               !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                return content.trimmingCharacters(in: .whitespacesAndNewlines)
-            }
-        }
-        return nil
-    }
-
-    private static func metaContent(
-        in doc: Document, name: String
-    ) -> String? {
-        guard let elements = try? doc.select("meta[name=\(name)]") else {
-            return nil
-        }
-        for element in elements {
-            if let content = try? element.attr("content"),
-               !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                return content.trimmingCharacters(in: .whitespacesAndNewlines)
-            }
-        }
-        return nil
     }
 
     // MARK: - Semantic fallbacks

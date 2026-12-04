@@ -22,22 +22,49 @@ public nonisolated extension HTMLContentExtractor {
 
     // MARK: - Utility
 
+    private static let supSubRegex = try? NSRegularExpression(
+        pattern: #"\{\{(SUP|SUB)\}\}(.+?)\{\{/(SUP|SUB)\}\}"#
+    )
+
+    private static let markdownLinkPatternRegex = try? NSRegularExpression(
+        pattern: #"\[([^\]]+)\]\(([^)]+)\)"#
+    )
+
+    private static let separatorLineRegex = try? NSRegularExpression(
+        pattern: #"(?m)^[ \t]*(?:-{3,}|={3,}|(?:\\?_){3,}|(?:\\?\*){3,})[ \t]*$"#
+    )
+
+    private static let bulletOnlyLineRegex = try? NSRegularExpression(
+        pattern: #"(?m)^[ \t]*[\|\·•‣▪▫◦▶›»→・、,]+[ \t]*$"#
+    )
+
+    private static let formattingOnlyLineRegex = try? NSRegularExpression(
+        pattern: #"(?m)^[ \t]*(?:\*{1,3}|_{1,3})[ \t]*(?:\*{1,3}|_{1,3})?[ \t]*$"#
+    )
+
+    private static let anchorTagRegex = try? NSRegularExpression(
+        pattern: #"<a\b[^>]*>([\s\S]+?)</a>"#,
+        options: .caseInsensitive
+    )
+
+    private static let singleMarkdownLinkRegex = try? NSRegularExpression(
+        pattern: #"^\[((?:[^\]\\]|\\.)+)\]\([^)\s]+\)$"#
+    )
+
     /// Removes sup/sub markers whose content contains an invalid URL.
     static func stripInvalidURLSupSub(_ text: String) -> String {
-        let pattern = #"\{\{(SUP|SUB)\}\}(.+?)\{\{/(SUP|SUB)\}\}"#
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
+        guard text.contains("{{SUP}}") || text.contains("{{SUB}}"),
+              let regex = supSubRegex else { return text }
         var result = text
         let nsText = result as NSString
         let matches = regex.matches(in: result, range: NSRange(location: 0, length: nsText.length))
         for match in matches.reversed() {
             let content = nsText.substring(with: match.range(at: 2))
-            let linkPattern = #"\[([^\]]+)\]\(([^)]+)\)"#
-            if let linkRegex = try? NSRegularExpression(pattern: linkPattern),
+            if let linkRegex = markdownLinkPatternRegex,
                let linkMatch = linkRegex.firstMatch(
                 in: content, range: NSRange(location: 0, length: (content as NSString).length)
                ) {
                 let urlString = (content as NSString).substring(with: linkMatch.range(at: 2))
-                // Footnote anchors use fragment-only URLs like "#fn1"; keep them.
                 if urlString.hasPrefix("#") { continue }
                 if URL(string: urlString) == nil {
                     result = (result as NSString).replacingCharacters(in: match.range, with: "")
@@ -61,27 +88,28 @@ public nonisolated extension HTMLContentExtractor {
 
     private static func compactWhitespaceOutsideCode(in text: String) -> String {
         var result = text
-        result = result.replacingOccurrences(
-            of: #"(?m)^[ \t]*(?:-{3,}|={3,}|(?:\\?_){3,}|(?:\\?\*){3,})[ \t]*$"#,
-            with: "",
-            options: .regularExpression
-        )
-        result = result.replacingOccurrences(
-            of: #"(?m)^[ \t]*[\|\·•‣▪▫◦▶›»→・、,]+[ \t]*$"#,
-            with: "",
-            options: .regularExpression
-        )
-        result = result.replacingOccurrences(
-            of: #"(?m)^[ \t]*(?:\*{1,3}|_{1,3})[ \t]*(?:\*{1,3}|_{1,3})?[ \t]*$"#,
-            with: "",
-            options: .regularExpression
-        )
-        result = result.replacingOccurrences(
-            of: "\\n{3,}",
-            with: "\n\n",
-            options: .regularExpression
-        )
-        return result
+        if let regex = separatorLineRegex {
+            result = regex.stringByReplacingMatches(
+                in: result,
+                range: NSRange(location: 0, length: (result as NSString).length),
+                withTemplate: ""
+            )
+        }
+        if let regex = bulletOnlyLineRegex {
+            result = regex.stringByReplacingMatches(
+                in: result,
+                range: NSRange(location: 0, length: (result as NSString).length),
+                withTemplate: ""
+            )
+        }
+        if let regex = formattingOnlyLineRegex {
+            result = regex.stringByReplacingMatches(
+                in: result,
+                range: NSRange(location: 0, length: (result as NSString).length),
+                withTemplate: ""
+            )
+        }
+        return collapseExcessNewlines(in: result)
     }
 
     /// Link texts used by partial-feed CTAs at the end of an item
@@ -136,9 +164,7 @@ public nonisolated extension HTMLContentExtractor {
     /// fetch the canonical URL instead.
     static func looksLikePartialFeedSnippet(_ html: String) -> Bool {
         let tail = String(html.suffix(4000))
-        let pattern = #"<a\b[^>]*>([\s\S]+?)</a>"#
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive)
-        else { return false }
+        guard let regex = anchorTagRegex else { return false }
         let nsTail = tail as NSString
         let matches = regex.matches(
             in: tail, range: NSRange(location: 0, length: nsTail.length)
@@ -159,8 +185,7 @@ public nonisolated extension HTMLContentExtractor {
     private static func isFeedCTAParagraph(_ paragraph: String) -> Bool {
         let trimmed = paragraph.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return true }
-        let pattern = #"^\[((?:[^\]\\]|\\.)+)\]\([^)\s]+\)$"#
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return false }
+        guard trimmed.hasPrefix("["), let regex = singleMarkdownLinkRegex else { return false }
         let nsTrimmed = trimmed as NSString
         guard let match = regex.firstMatch(
             in: trimmed,
@@ -201,21 +226,56 @@ public nonisolated extension HTMLContentExtractor {
         return result
     }
 
-    /// Collapses runs of spaces and blank lines in already-decoded text,
-    /// leaving `{{CODE}}` spans untouched.
     static func normalizeExtractedText(_ text: String) -> String {
         mapOutsideCodeSpans(in: text) { segment in
-            var result = segment.replacingOccurrences(
-                of: "[ \\t]+",
-                with: " ",
-                options: .regularExpression
-            )
-            result = result.replacingOccurrences(
-                of: "\\n{3,}",
-                with: "\n\n",
-                options: .regularExpression
-            )
-            return result
+            collapseSpacesAndExcessNewlines(in: segment)
         }.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func collapseSpacesAndExcessNewlines(in text: String) -> String {
+        var result = ""
+        result.reserveCapacity(text.utf8.count)
+        var inHorizontalSpace = false
+        var newlineCount = 0
+
+        for character in text {
+            if character == " " || character == "\t" {
+                newlineCount = 0
+                if !inHorizontalSpace {
+                    result.append(" ")
+                    inHorizontalSpace = true
+                }
+            } else if character == "\n" {
+                inHorizontalSpace = false
+                newlineCount += 1
+                if newlineCount <= 2 {
+                    result.append("\n")
+                }
+            } else {
+                inHorizontalSpace = false
+                newlineCount = 0
+                result.append(character)
+            }
+        }
+        return result
+    }
+
+    private static func collapseExcessNewlines(in text: String) -> String {
+        guard text.contains("\n\n\n") else { return text }
+        var result = ""
+        result.reserveCapacity(text.utf8.count)
+        var newlineCount = 0
+        for character in text {
+            if character == "\n" {
+                newlineCount += 1
+                if newlineCount <= 2 {
+                    result.append("\n")
+                }
+            } else {
+                newlineCount = 0
+                result.append(character)
+            }
+        }
+        return result
     }
 }

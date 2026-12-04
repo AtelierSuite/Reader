@@ -5,16 +5,32 @@ public nonisolated extension HTMLContentExtractor {
 
     // MARK: - Content Discovery
 
+    private static let blockElementSet: Set<String> = Set(blockElements)
+    private static let imageLikeTags: Set<String> = ["img", "amp-img", "picture"]
+    private static let headingTags: Set<String> = ["h1", "h2", "h3", "h4", "h5", "h6"]
+    private static let structuralTags: Set<String> = ["div", "section", "article", "main", "aside"]
+    private static let specialTags: Set<String> = ["table", "pre", "dl"]
+    private static let codeBlockClasses = [
+        "ch-codeblock", "highlight", "code-block",
+        "codeblock", "prism-code", "shiki"
+    ]
+
     /// Scores every selector match by its non-link paragraph text so a teaser
     /// `<article>` card can't beat the real body just by appearing first.
     /// Near-ties go to the more precise (earlier) selector.
     static func findMainContent(from doc: Document) throws -> Element {
         var candidates: [ContentCandidate] = []
+        var seenElements: Set<ObjectIdentifier> = []
         for (selectorRank, selector) in contentSelectors.enumerated() {
             for element in try doc.select(selector).array().prefix(20) {
-                guard try element.text().count > 100 else { continue }
+                let identifier = ObjectIdentifier(element)
+                guard seenElements.insert(identifier).inserted else { continue }
+                let score = proseScore(of: element)
+                if score == 0, (try? element.text().count) ?? 0 <= 100 {
+                    continue
+                }
                 candidates.append(ContentCandidate(
-                    element: element, selectorRank: selectorRank, score: proseScore(of: element)
+                    element: element, selectorRank: selectorRank, score: score
                 ))
             }
         }
@@ -32,11 +48,31 @@ public nonisolated extension HTMLContentExtractor {
     }
 
     private static func proseScore(of element: Element) -> Int {
-        let paragraphs = (try? element.select("p").array()) ?? []
-        return paragraphs.reduce(0) { total, paragraph in
-            let textLength = (try? paragraph.text().count) ?? 0
-            let linkLength = ((try? paragraph.select("a").text()) ?? "").count
-            return total + max(textLength - linkLength, 0)
+        var score = 0
+        accumulateProseScore(in: element, score: &score)
+        return score
+    }
+
+    private static func accumulateProseScore(in container: Element, score: inout Int) {
+        for child in container.children().array() {
+            if child.tagName().lowercased() == "p" {
+                let textLength = (try? child.text().count) ?? 0
+                var linkLength = 0
+                accumulateLinkLength(in: child, linkLength: &linkLength)
+                score += max(textLength - linkLength, 0)
+            } else {
+                accumulateProseScore(in: child, score: &score)
+            }
+        }
+    }
+
+    private static func accumulateLinkLength(in container: Element, linkLength: inout Int) {
+        for child in container.children().array() {
+            if child.tagName().lowercased() == "a" {
+                linkLength += (try? child.text().count) ?? 0
+            } else {
+                accumulateLinkLength(in: child, linkLength: &linkLength)
+            }
         }
     }
 
@@ -78,9 +114,8 @@ public nonisolated extension HTMLContentExtractor {
     static func extractImageSrc(
         from element: Element, tag: String, baseURL: URL?
     ) -> String? {
-        let imageLike: Set<String> = ["img", "amp-img", "picture"]
         let imgElement: Element?
-        if imageLike.contains(tag) {
+        if imageLikeTags.contains(tag) {
             imgElement = element
         } else {
             imgElement = try? element.select("img, amp-img, picture").first()
@@ -155,7 +190,7 @@ public nonisolated extension HTMLContentExtractor {
             try collectCodeBlock(from: child, tag: tag, into: &paragraphs)
             return
         }
-        if blockElements.contains(tag) || isLeafBlock(child) {
+        if blockElementSet.contains(tag) || isLeafBlock(child) {
             try collectTextBlock(
                 from: child, tag: tag, baseURL: baseURL,
                 excludeTitle: excludeTitle, into: &paragraphs
@@ -233,9 +268,8 @@ public nonisolated extension HTMLContentExtractor {
         excludeTitle: String?,
         into paragraphs: inout [String]
     ) throws {
-        // Skip textContent for embed-marker paragraphs so
-        // ArticleMarker.escape doesn't mangle the delimiters.
-        if let rawText = try? child.text(),
+        if tag == "p", child.children().isEmpty(),
+           let rawText = try? child.text(),
            let marker = embedMarkerParagraph(rawText) {
             paragraphs.append(marker)
             return
@@ -245,7 +279,6 @@ public nonisolated extension HTMLContentExtractor {
             log("Block", "<\(tag)> → empty text, skipped")
             return
         }
-        let headingTags = ["h1", "h2", "h3", "h4", "h5", "h6"]
         if headingTags.contains(tag),
            let excludeTitle,
            text.markdownUnescaped.caseInsensitiveCompare(excludeTitle) == .orderedSame {
@@ -259,7 +292,7 @@ public nonisolated extension HTMLContentExtractor {
         case "h4", "h5", "h6": text = "**\(text)**"
         default: break
         }
-        let kind = isLeafBlock(child) && !blockElements.contains(tag) ? "leaf" : tag
+        let kind = isLeafBlock(child) && !blockElementSet.contains(tag) ? "leaf" : tag
         log("Block", "<\(kind)> → text (\(text.count) chars): \(text.prefix(80))")
         paragraphs.append(text)
     }
@@ -276,11 +309,8 @@ public nonisolated extension HTMLContentExtractor {
     /// Detects non-`<pre>` code block containers like `.ch-codeblock` or `.highlight`.
     static func isCodeBlockWrapper(_ element: Element) -> Bool {
         let className = (try? element.className()) ?? ""
-        let codeBlockClasses = [
-            "ch-codeblock", "highlight", "code-block",
-            "codeblock", "prism-code", "shiki"
-        ]
-        for cls in codeBlockClasses where className.contains(cls) {
+        guard !className.isEmpty else { return false }
+        for classNameToken in codeBlockClasses where className.contains(classNameToken) {
             return true
         }
         return false
@@ -290,11 +320,9 @@ public nonisolated extension HTMLContentExtractor {
     /// `<table>` and `<pre>` always trigger non-leaf behavior so they are not flattened
     /// into their wrapper's text content.
     static func isLeafBlock(_ element: Element) -> Bool {
-        let structuralTags: Set<String> = ["div", "section", "article", "main", "aside"]
-        let specialTags: Set<String> = ["table", "pre", "dl"]
         for child in element.children() {
             let tag = child.tagName().lowercased()
-            if blockElements.contains(tag)
+            if blockElementSet.contains(tag)
                 || structuralTags.contains(tag)
                 || specialTags.contains(tag)
                 || isCodeBlockWrapper(child) {

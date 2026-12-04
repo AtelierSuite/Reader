@@ -39,15 +39,37 @@ public nonisolated enum PaywallDetector {
         return textPatterns.contains(where: lowered.contains)
     }
 
+    private static let lowercasedHTMLMarkers: [[UInt8]] = [
+        "meta name=\"articleaccess\" content=\"subscriber",
+        "<meta property=\"article:content_tier\" content=\"locked",
+        "data-testid=\"paywall\"",
+        "id=\"paywall\"",
+        "data-paywall="
+    ].map { Array($0.utf8) }
+
     public static func htmlSuggestsPaywall(_ html: String) -> Bool {
-        let lowered = html.lowercased()
-        let markers = [
-            "meta name=\"articleaccess\" content=\"subscriber",
-            "<meta property=\"article:content_tier\" content=\"locked",
-            "data-testid=\"paywall\"",
-            "id=\"paywall\"",
-            "data-paywall="
-        ]
-        return markers.contains(where: lowered.contains)
+        var htmlCopy = html
+        return htmlCopy.withUTF8 { bytes in
+            guard !bytes.isEmpty else { return false }
+            for startIndex in bytes.indices {
+                let firstByte = asciiLowercased(bytes[startIndex])
+                for marker in lowercasedHTMLMarkers
+                where marker[0] == firstByte && startIndex + marker.count <= bytes.count {
+                    var offset = 1
+                    while offset < marker.count,
+                          asciiLowercased(bytes[startIndex + offset]) == marker[offset] {
+                        offset += 1
+                    }
+                    if offset == marker.count {
+                        return true
+                    }
+                }
+            }
+            return false
+        }
+    }
+
+    private static func asciiLowercased(_ byte: UInt8) -> UInt8 {
+        (byte >= 65 && byte <= 90) ? byte + 32 : byte
     }
 }

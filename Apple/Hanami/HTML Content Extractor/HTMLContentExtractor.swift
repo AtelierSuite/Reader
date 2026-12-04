@@ -85,6 +85,7 @@ public nonisolated final class HTMLContentExtractor {
         }
 
         let metadata = extractMetadata(from: doc)
+        let paginationURLs = baseURL.map { nextPageURLs(from: doc, baseURL: $0) } ?? []
         let text = extractText(
             fromHTML: html,
             baseURL: baseURL,
@@ -94,7 +95,8 @@ public nonisolated final class HTMLContentExtractor {
         return ExtractionResult(
             text: text,
             metadata: metadata,
-            paywalled: paywalled
+            paywalled: paywalled,
+            nextPageURLs: paginationURLs
         )
     }
 
@@ -135,14 +137,15 @@ public nonisolated final class HTMLContentExtractor {
             } else {
                 doc = try SwiftSoup.parse(html)
             }
-            normalizeAMPElements(in: doc)
+            if html.contains("<amp-") || html.contains("<AMP-") {
+                normalizeAMPElements(in: doc)
+            }
             // Promote social embeds (YouTube, X) into marker paragraphs
             // before noise removal so selectors targeting twitter-tweet
             // blockquotes and iframes don't strip the content entirely.
             promoteInlineEmbeds(in: doc, baseURL: baseURL)
             removeNoise(from: doc, scope: .global)
             let element = try findMainContent(from: doc)
-            removeNoise(from: element, scope: .local)
             let rawParagraphs = try extractParagraphs(from: element,
                                                       baseURL: baseURL,
                                                       excludeTitle: excludeTitle)

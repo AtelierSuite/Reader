@@ -45,11 +45,14 @@ public final class WebViewExtractor: NSObject, WKNavigationDelegate {
     ) async -> Extraction {
         switch await loadRenderedHTML(from: url) {
         case .html(let html) where !html.isEmpty:
-            let text = await HTMLContentExtractor.extractText(
+            let extracted = await HTMLContentExtractor.extractArticle(
                 offMainActorFromHTML: html, baseURL: url, excludeTitle: excludeTitle
             )
-            let pageTitle = await HTMLContentExtractor.pageTitle(offMainActorFromHTML: html)
-            return Extraction(text: text, pageTitle: pageTitle, challenged: false)
+            return Extraction(
+                text: extracted.text,
+                pageTitle: extracted.metadata.pageTitle,
+                challenged: false
+            )
         case .challenged:
             return Extraction(text: nil, pageTitle: nil, challenged: true)
         default:
