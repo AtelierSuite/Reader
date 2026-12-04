@@ -73,9 +73,10 @@ struct AddFeedSheet: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if !session.hasSearched {
-            Text(String(localized: "AddFeed.Section.SearchFooter.\(MainMenuBuilder.applicationName)", table: "Feeds"))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            AddFeedStarterPacksList(
+                feedManager: feedManager,
+                subscribedURLs: subscribedURLs
+            )
         } else if session.discoveredFeeds.isEmpty {
             Text(session.errorMessage ?? "")
                 .foregroundStyle(.secondary)

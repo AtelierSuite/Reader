@@ -50,6 +50,14 @@ extension OnboardingView {
                 .background(.regularMaterial, in: .rect(cornerRadius: 20))
 
                 if urlInput.isEmpty {
+                    if !suggestedTopics.isEmpty {
+                        OnboardingStarterPacksSection(
+                            topics: suggestedTopics,
+                            subscribedURLs: subscribedFeedURLs,
+                            addingPackTitles: addingPackTitles,
+                            onAddPack: addStarterPack
+                        )
+                    }
                     RSSDiscoveryInlineSection()
                 }
 
@@ -145,7 +153,36 @@ extension OnboardingView {
             .padding(.bottom, isiPad ? 20 : 8)
         }
         .onAppear {
-            isURLFieldFocused = true
+            if suggestedTopics.isEmpty {
+                suggestedTopics = SuggestedFeedsLoader.topicsForCurrentRegion()
+            }
+        }
+    }
+
+    var subscribedFeedURLs: Set<String> {
+        addedURLs.union(feedManager.feeds.map(\.url))
+    }
+
+    func addStarterPack(_ topic: SuggestedTopic) {
+        guard !addingPackTitles.contains(topic.title) else { return }
+        let sitesToAdd = topic.starterPackSites.filter { !subscribedFeedURLs.contains($0.feedUrl) }
+        guard !sitesToAdd.isEmpty else { return }
+        addingPackTitles.insert(topic.title)
+        Task {
+            defer { addingPackTitles.remove(topic.title) }
+            for site in sitesToAdd {
+                let inferredSiteURL = FeedProviderRegistry.inferredSiteURL(forFeedURL: site.feedUrl) ?? ""
+                do {
+                    _ = try await feedManager.addFeedFetchingMetadata(
+                        url: site.feedUrl,
+                        title: site.title,
+                        siteURL: inferredSiteURL
+                    )
+                    addedURLs.insert(site.feedUrl)
+                } catch {
+                    feedErrorMessage = error.localizedDescription
+                }
+            }
         }
     }
 

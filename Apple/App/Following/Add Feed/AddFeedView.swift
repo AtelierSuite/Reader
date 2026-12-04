@@ -47,6 +47,16 @@ struct AddFeedView: View {
                 )
 
                 if session.urlInput.isEmpty {
+                    if !suggestedTopics.isEmpty {
+                        AddFeedStarterPacksSection(
+                            topics: suggestedTopics,
+                            addedURLs: addedURLs,
+                            addingURLs: addingURLs,
+                            subscribedURLs: subscribedFeedURLs,
+                            onAddPack: addStarterPack
+                        )
+                    }
+
                     AddFeedSuggestedTopicsSection(
                         topics: suggestedTopics,
                         addedURLs: addedURLs,
