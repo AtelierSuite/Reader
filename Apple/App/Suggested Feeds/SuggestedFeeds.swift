@@ -13,11 +13,21 @@ nonisolated struct SuggestedRegion: Codable, Sendable {
 nonisolated struct SuggestedTopic: Codable, Sendable {
     let title: String
     let sites: [SuggestedSite]
+
+    var starterPackSites: [SuggestedSite] {
+        let marked = sites.filter(\.isStarterPack)
+        return marked.isEmpty ? Array(sites.prefix(5)) : marked
+    }
 }
 
 nonisolated struct SuggestedSite: Codable, Sendable {
     let title: String
     let feedUrl: String
+    let starterPack: Bool?
+
+    var isStarterPack: Bool {
+        starterPack ?? false
+    }
 }
 
 enum SuggestedFeedsLoader {
@@ -61,7 +71,14 @@ enum SuggestedFeedsLoader {
 
         return topicOrder.compactMap { title in
             guard let sites = topicMap[title] else { return nil }
-            let sorted = sites.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+            var deduplicated: [SuggestedSite] = []
+            var seenURLs: Set<String> = []
+            for site in sites where seenURLs.insert(site.feedUrl).inserted {
+                deduplicated.append(site)
+            }
+            let sorted = deduplicated.sorted {
+                $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
+            }
             return SuggestedTopic(title: title, sites: sorted)
         }
     }
