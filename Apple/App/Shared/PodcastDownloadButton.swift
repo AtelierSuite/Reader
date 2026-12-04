@@ -8,6 +8,7 @@ struct PodcastDownloadButton: View {
     let lineWidth: CGFloat
 
     private let downloadManager = PodcastDownloadManager.shared
+    private let transcriptionQueue = PodcastTranscriptionQueue.shared
     private let networkMonitor = NetworkMonitor.shared
 
     @State private var showingDeleteAlert = false
@@ -40,11 +41,15 @@ struct PodcastDownloadButton: View {
                 Button {
                     downloadManager.cancelDownload(articleID: article.id)
                 } label: {
-                    if progress.state == .transcribing {
-                        transcribingDonut(progress: progress.progress)
-                    } else {
-                        donutProgress(progress: progress.progress)
-                    }
+                    donutProgress(progress: progress.progress)
+                }
+                .buttonStyle(.plain)
+            } else if isDownloaded, let transcription = transcriptionQueue.statuses[article.id],
+                      transcription.isActive {
+                Button {
+                    transcriptionQueue.cancel(articleID: article.id)
+                } label: {
+                    TranscribingDonut(size: size, lineWidth: lineWidth, progress: transcription.progress)
                 }
                 .buttonStyle(.plain)
             } else if isDownloaded {
@@ -79,10 +84,6 @@ struct PodcastDownloadButton: View {
             }
         }
         .frame(width: size, height: size)
-    }
-
-    private func transcribingDonut(progress: Double) -> some View {
-        TranscribingDonut(size: size, lineWidth: lineWidth, progress: progress)
     }
 
     private func donutProgress(progress: Double) -> some View {

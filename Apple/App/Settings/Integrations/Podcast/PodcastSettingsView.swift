@@ -43,6 +43,14 @@ struct PodcastSettingsView: View {
                 Text(String(localized: "Downloads.Title", table: "Podcast"))
             }
 
+            Section {
+                PodcastAutoDownloadControls {
+                    downloadsSize = PodcastDownloadManager.totalDownloadedSize()
+                }
+            } footer: {
+                Text(String(localized: "Downloads.Auto.Footer", table: "Podcast"))
+            }
+
             #if !os(visionOS)
             PodcastTranscriptionSettingsSection()
             #endif

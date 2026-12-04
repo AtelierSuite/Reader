@@ -26,12 +26,16 @@ struct PodcastIntegrationSettings: View {
                 isConfirmingDeleteDownloads = true
             }
             .disabled(downloadsSize == 0)
+            PodcastAutoDownloadControls {
+                downloadsSize = PodcastDownloadManager.totalDownloadedSize()
+            }
+            SettingsNote(text: String(localized: "Downloads.Auto.Footer", table: "Podcast"))
 
             Text(String(localized: "Transcripts.Title", table: "Podcast"))
                 .font(.headline)
                 .padding(.top, 12)
             Toggle(String(localized: "Transcripts.Engine.OnDevice", table: "Podcast"), isOn: isTranscriptionEnabled)
-                .disabled(setup.isDownloadingModel)
+                .disabled(setup.isDownloadingModel || !setup.isSupportedOnDevice)
             if setup.isDownloadingModel {
                 HStack(spacing: 8) {
                     TranscriptionProgressDonut(progress: setup.downloadProgress)

@@ -6,12 +6,14 @@ extension PodcastEpisodeView {
     /// Overlay button that re-enables transcript auto-scroll and jumps to the active segment.
     @ViewBuilder
     func followAlongOverlay(scrollProxy: ScrollViewProxy) -> some View {
-        if showingTranscript, let transcript, !transcript.isEmpty, !isTranscriptAutoScrolling {
+        if showingTranscript, let transcript, !transcript.isEmpty, !isTranscriptAutoScrolling,
+           !isSearchingTranscript {
             Button {
                 isTranscriptAutoScrolling = true
                 isKeepingScreenAwake = true
                 ScreenWakeCoordinator.shared.hold(.transcriptFollowAlong)
-                if let active = activeTranscriptID(in: transcript) {
+                let currentTime = audioPlayer.currentTime()
+                if let active = transcript.last(where: { $0.start <= currentTime })?.id {
                     withAnimation(.smooth) {
                         scrollProxy.scrollTo(active, anchor: .center)
                     }
@@ -26,24 +28,5 @@ extension PodcastEpisodeView {
             .compatibleGlassButtonStyle()
             .padding(.bottom, 12)
         }
-    }
-
-    /// Returns the id of the segment covering the current playback time.
-    func activeTranscriptID(in segments: [TranscriptSegment]) -> Int? {
-        guard !segments.isEmpty else { return nil }
-        let currentTime = audioPlayer.currentTime()
-        var low = 0
-        var high = segments.count - 1
-        var result: Int?
-        while low <= high {
-            let mid = (low + high) / 2
-            if segments[mid].start <= currentTime {
-                result = segments[mid].id
-                low = mid + 1
-            } else {
-                high = mid - 1
-            }
-        }
-        return result
     }
 }

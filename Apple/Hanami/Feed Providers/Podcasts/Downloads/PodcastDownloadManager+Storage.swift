@@ -32,7 +32,8 @@ public extension PodcastDownloadManager {
         downloadsDirectory?.appendingPathComponent("\(articleID)", isDirectory: true)
     }
 
-    func filename(from audioURL: URL) -> String {
+    nonisolated static func filename(from audioURL: URL?) -> String {
+        guard let audioURL else { return "episode.mp3" }
         let last = audioURL.lastPathComponent
         if last.isEmpty || last == "/" {
             return "episode.mp3"

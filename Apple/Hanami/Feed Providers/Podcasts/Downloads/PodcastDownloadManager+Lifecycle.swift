@@ -6,11 +6,6 @@ public extension PodcastDownloadManager {
         log("PodcastDownload", "Cancelling download for article \(articleID)")
         downloadTasks[articleID]?.cancel()
         downloadTasks[articleID] = nil
-        transcriptionTasks[articleID]?.cancel()
-        transcriptionTasks[articleID] = nil
-        if let continuation = downloadContinuations.removeValue(forKey: articleID) {
-            continuation.resume(throwing: CancellationError())
-        }
         activeDownloads[articleID] = nil
         if let dir = episodeDirectory(for: articleID),
            fileManager.fileExists(atPath: dir.path) {
@@ -25,7 +20,9 @@ public extension PodcastDownloadManager {
            fileManager.fileExists(atPath: dir.path) {
             try fileManager.removeItem(at: dir)
         }
+        PodcastTranscriptionQueue.shared.cancel(articleID: articleID)
         try DatabaseManager.shared.setDownloadPath(nil, for: articleID)
+        try? DatabaseManager.shared.unmarkAutoDownloaded(articleID: articleID)
         try? DatabaseManager.shared.clearCachedTranscript(for: articleID)
         downloadedIDs.remove(articleID)
         activeDownloads[articleID] = nil
@@ -34,6 +31,7 @@ public extension PodcastDownloadManager {
 
     func deleteAllDownloads() throws {
         log("PodcastDownload", "Deleting all downloads")
+        PodcastTranscriptionQueue.shared.cancelAll()
         guard let dir = downloadsDirectory else {
             log("PodcastDownload", "Downloads directory unavailable, skipping deleteAllDownloads")
             return
@@ -48,6 +46,9 @@ public extension PodcastDownloadManager {
             try? DatabaseManager.shared.setDownloadPath(nil, for: identifier)
             try? DatabaseManager.shared.clearCachedTranscript(for: identifier)
         }
+        try? DatabaseManager.shared.unmarkAllAutoDownloads()
+        downloadTasks.values.forEach { $0.cancel() }
+        downloadTasks.removeAll()
         downloadedIDs.removeAll()
         activeDownloads.removeAll()
         log("PodcastDownload", "All downloads deleted")

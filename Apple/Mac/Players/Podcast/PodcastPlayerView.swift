@@ -10,6 +10,7 @@ struct PodcastPlayerView: View {
     let feedManager: FeedManager
     private let player = AudioPlayer.shared
     private let downloadManager = PodcastDownloadManager.shared
+    private let transcriptionQueue = PodcastTranscriptionQueue.shared
     @State private var transcript: [TranscriptSegment]?
     @State private var showingTranscript = false
     @State private var isTranscriptAutoScrolling = true
@@ -26,8 +27,9 @@ struct PodcastPlayerView: View {
                     if showingTranscript, let transcript, !transcript.isEmpty {
                         TranscriptView(
                             segments: transcript,
-                            currentTime: isCurrentEpisode ? player.currentTime() : 0,
+                            playbackTime: { isCurrentEpisode ? player.currentTime() : 0 },
                             isPlaying: isCurrentEpisode && player.isPlaying,
+                            seekRevision: player.seekRevision,
                             onSeek: seek,
                             scrollProxy: scrollProxy,
                             isAutoScrolling: $isTranscriptAutoScrolling
@@ -41,9 +43,14 @@ struct PodcastPlayerView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .task(id: article.id) { loadTranscript() }
+        .task(id: article.id) { await refreshTranscript() }
         .onChange(of: downloadManager.activeDownloads[article.id]?.state) { _, state in
             if state == .completed || state == nil {
+                Task { await refreshTranscript() }
+            }
+        }
+        .onChange(of: transcriptionQueue.statuses[article.id]) { _, status in
+            if status == nil {
                 loadTranscript()
             }
         }
@@ -77,7 +84,11 @@ struct PodcastPlayerView: View {
                 }
                 HStack(spacing: 8) {
                     PodcastDownloadControl(article: article)
-                    transcriptToggle
+                    PodcastTranscriptControl(
+                        article: article,
+                        hasTranscript: !(transcript?.isEmpty ?? true),
+                        showingTranscript: $showingTranscript
+                    )
                 }
                 .buttonStyle(.bordered)
             }
@@ -85,17 +96,22 @@ struct PodcastPlayerView: View {
         }
     }
 
-    private var transcriptToggle: some View {
-        Toggle(isOn: $showingTranscript.animation(.smooth.speed(2.0))) {
-            Label(String(localized: "Transcripts.Title", table: "Podcast"), systemImage: "quote.bubble")
+    /// Shows the stored transcript, fetching the publisher's when the episode has none.
+    private func refreshTranscript() async {
+        let articleID = article.id
+        loadTranscript()
+        guard transcript == nil else { return }
+        if await PublisherTranscriptLoader.shared.loadIfNeeded(articleID: articleID), articleID == article.id {
+            loadTranscript()
         }
-        .toggleStyle(.button)
-        .disabled(transcript?.isEmpty ?? true)
     }
 
     private func loadTranscript() {
         let cached = try? DatabaseManager.shared.cachedTranscript(for: article.id)
         transcript = (cached?.isEmpty ?? true) ? nil : cached
+        if transcript == nil {
+            showingTranscript = false
+        }
     }
 
     /// Starts the episode first when the transcript is read before it plays.

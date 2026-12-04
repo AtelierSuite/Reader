@@ -52,8 +52,15 @@ public extension FeedManager {
             undatedFallbackDate: Date()
         )) ?? []
         log("FeedRefresh.RSS", "inserted id=\(feed.id) new=\(insertedIDs.count)/\(articleTuples.count) metadataImages.from=parsed")
+        let transcriptLinks = parsedFeed.articles.reduce(into: [String: PublisherTranscriptLink]()) { links, article in
+            links[article.url] = article.transcript
+        }
+        try? database.recordPublisherTranscripts(transcriptLinks, forFeedID: feed.id)
 
         let isPodcastFeed = feed.isPodcast || parsedFeed.isPodcast
+        if isPodcastFeed, feed.lastFetched != nil, !insertedIDs.isEmpty {
+            await PodcastDownloadManager.shared.autoDownloadNewEpisodes(articleIDs: insertedIDs)
+        }
         await FeedManager.runPostInsertPipeline(
             insertedIDs: insertedIDs,
             feedTitle: feedTitleForIndex,

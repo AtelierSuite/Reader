@@ -229,10 +229,12 @@ public nonisolated extension DatabaseManager {
     /// Omits the `content` blob; the reader re-fetches the full row by id.
     func searchArticles(query: String, limit: Int = 200) throws -> [Article] {
         let pattern = "%\(query)%"
+        let transcriptMatches = (try? articleIDs(withTranscriptMatching: pattern, limit: limit)) ?? []
         let query = selectingListColumns(articles)
             .filter(articleTitle.like(pattern) ||
                     articleAuthor.like(pattern) ||
-                    articleSummary.like(pattern))
+                    articleSummary.like(pattern) ||
+                    transcriptMatches.contains(articleID))
             .order(articlePublishedDate.desc)
             .limit(limit)
         return try readDatabase.rows(query).map(rowToListArticle)

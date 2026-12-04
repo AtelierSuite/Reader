@@ -12,6 +12,8 @@ nonisolated extension DatabaseManager {
         try migrateListSyncColumns()
         try createTodayQuickAccessTable()
         try createPagePreferencesTable()
+        try createPodcastTranscriptsTable()
+        try createPodcastAutoDownloadsTable()
         migrateNotificationColumns()
     }
 

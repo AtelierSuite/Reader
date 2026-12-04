@@ -13,6 +13,7 @@ public nonisolated final class RSSParser: NSObject, XMLParserDelegate, @unchecke
     var mediaGroupDepth = 0
     var currentAudioURL = ""
     var currentDuration = ""
+    var currentTranscript: PublisherTranscriptLink?
     var currentSourceFields: [String: String] = [:]
     var currentContentIsPlainText = false
 
@@ -162,6 +163,7 @@ public nonisolated final class RSSParser: NSObject, XMLParserDelegate, @unchecke
             publishedDate: parseDate(preferredItemDateString()),
             audioURL: trimmedAudioURL.isEmpty ? nil : trimmedAudioURL,
             duration: parseDuration(currentDuration.trimmingCharacters(in: .whitespacesAndNewlines)),
+            transcript: currentTranscript,
             sourceFields: currentSourceFields.mapValues { $0.trimmingCharacters(in: .whitespacesAndNewlines) },
             descriptionHTML: currentDescription.trimmingCharacters(in: .whitespacesAndNewlines)
         ))

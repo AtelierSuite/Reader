@@ -326,6 +326,266 @@
         }
       }
     },
+    "Downloads.Auto" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Folgen laden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download New Episodes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger les nouveaux épisodes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica nuovi episodi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいエピソードをダウンロード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새로운 에피소드 다운로드"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download nieuwe afleveringen"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tải về tập mới"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载新单集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載新單集"
+          }
+        }
+      }
+    },
+    "Downloads.Auto.Footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Folgen werden über WLAN geladen, wenn deine Podcasts aktualisiert werden. Selbst geladene Folgen bleiben immer erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New episodes download over Wi-Fi when your podcasts refresh. Episodes you download yourself are always kept."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les nouveaux épisodes sont téléchargés en Wi-Fi lors de l’actualisation de vos podcasts. Les épisodes que vous téléchargez vous-même sont toujours conservés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I nuovi episodi vengono scaricati tramite Wi-Fi quando i podcast si aggiornano. Gli episodi scaricati manualmente vengono sempre conservati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいエピソードはポッドキャストの更新時にWi-Fiでダウンロードされます。自分でダウンロードしたエピソードは常に保持されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "팟캐스트를 새로 고칠 때 새로운 에피소드가 Wi-Fi로 다운로드됩니다. 직접 다운로드한 에피소드는 항상 유지됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe afleveringen worden via wifi gedownload wanneer je podcasts worden vernieuwd. Afleveringen die je zelf downloadt, blijven altijd bewaard."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tập mới được tải về qua Wi-Fi khi podcast của bạn làm mới. Các tập bạn tự tải về luôn được giữ lại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播客刷新时会通过无线局域网下载新单集。你自己下载的单集会始终保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podcast 重新整理時會透過 Wi-Fi 下載新單集。你自己下載的單集一律會保留。"
+          }
+        }
+      }
+    },
+    "Downloads.Auto.Keep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folgen behalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Episodes to Keep"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Épisodes à conserver"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Episodi da conservare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持するエピソード数"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유지할 에피소드"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afleveringen bewaren"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Số tập giữ lại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留的单集数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留的單集數"
+          }
+        }
+      }
+    },
+    "Downloads.Auto.Keep.All" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모두"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tất cả"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部"
+          }
+        }
+      }
+    },
     "Downloads.DeleteAll" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1691,6 +1951,266 @@
         }
       }
     },
+    "Transcript.Copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복사"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieer"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sao chép"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝"
+          }
+        }
+      }
+    },
+    "Transcript.CopyAll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkript kopieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Transcript"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier la transcription"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia trascrizione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしをコピー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크립트 복사"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieer transcriptie"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sao chép bản chép lời"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝转录文本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝轉錄文字"
+          }
+        }
+      }
+    },
+    "Transcript.Create" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkript erstellen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Transcript"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer une transcription"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea trascrizione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしを作成"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크립트 생성"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcriptie maken"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạo bản chép lời"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建转录文本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立轉錄文字"
+          }
+        }
+      }
+    },
+    "Transcript.Creating" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkript wird erstellt …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creating Transcript…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Création de la transcription…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creazione della trascrizione…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしを作成中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크립트 생성 중…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcriptie maken…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang tạo bản chép lời…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在创建转录文本…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在建立轉錄文字…"
+          }
+        }
+      }
+    },
     "Transcript.FollowAlong" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1752,6 +2272,71 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自動跟讀"
+          }
+        }
+      }
+    },
+    "Transcript.Search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkript durchsuchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search Transcript"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher dans la transcription"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca nella trascrizione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしを検索"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크립트 검색"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoek in transcriptie"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tìm trong bản chép lời"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索转录文本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋轉錄文字"
           }
         }
       }
@@ -1892,61 +2477,61 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dadurch werden alle zwischengespeicherten Podcast-Transkripte von diesem Gerät entfernt. Sie können sie durch erneutes Herunterladen der Episoden regenerieren."
+            "value" : "Dadurch werden alle Podcast-Transkripte von diesem Gerät entfernt. Sie können sie über jede heruntergeladene Episode erneut erstellen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This will remove all cached podcast transcripts from this device. You can regenerate them by re-downloading episodes."
+            "value" : "This will remove all podcast transcripts from this device. You can create them again from each downloaded episode."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cela supprimera toutes les transcriptions de podcast en cache de cet appareil. Vous pourrez les régénérer en retéléchargeant les épisodes."
+            "value" : "Cela supprimera toutes les transcriptions de podcast de cet appareil. Vous pourrez les recréer depuis chaque épisode téléchargé."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo rimuoverà tutte le trascrizioni podcast memorizzate da questo dispositivo. Puoi rigenerarle riscaricando gli episodi."
+            "value" : "Questo rimuoverà tutte le trascrizioni dei podcast da questo dispositivo. Puoi crearle di nuovo da ogni episodio scaricato."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この操作により、キャッシュされたすべてのポッドキャスト文字起こしがデバイスから削除されます。エピソードを再ダウンロードすることで再生成できます。"
+            "value" : "この操作により、すべてのポッドキャスト文字起こしがデバイスから削除されます。ダウンロード済みのエピソードから再度作成できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 기기에서 캐시된 모든 팟캐스트 스크립트가 삭제됩니다. 에피소드를 다시 다운로드하여 재생성할 수 있습니다."
+            "value" : "이 기기에서 모든 팟캐스트 스크립트가 삭제됩니다. 다운로드한 각 에피소드에서 다시 생성할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiermee worden alle in de cache opgeslagen podcasttranscripties van dit apparaat verwijderd. Je kunt ze opnieuw genereren door afleveringen opnieuw te downloaden."
+            "value" : "Hiermee worden alle podcasttranscripties van dit apparaat verwijderd. Je kunt ze opnieuw maken vanuit elke gedownloade aflevering."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thao tác này sẽ xóa tất cả bản chép lời podcast đã lưu trong bộ nhớ đệm khỏi thiết bị này. Bạn có thể tạo lại bằng cách tải xuống lại các tập."
+            "value" : "Thao tác này sẽ xóa tất cả bản chép lời podcast khỏi thiết bị này. Bạn có thể tạo lại từ từng tập đã tải xuống."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这将从此设备中删除所有缓存的播客转录文本。您可以通过重新下载单集来重新生成。"
+            "value" : "这将从此设备中删除所有播客转录文本。您可以从每个已下载的单集重新创建。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這將從此裝置中移除所有快取的Podcast轉錄文字。您可以透過重新下載單集來重新產生。"
+            "value" : "這將從此裝置中移除所有Podcast轉錄文字。您可以從每個已下載的單集重新建立。"
           }
         }
       }
@@ -2152,61 +2737,61 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On-Device-Transkriptionen werden von NVIDIA Parakeet bereitgestellt."
+            "value" : "Transkripte werden auf Ihrem Gerät erstellt. Jede Sprache wird geladen, sobald sie zum ersten Mal benötigt wird."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On-device transcriptions are powered by NVIDIA Parakeet."
+            "value" : "Transcripts are created on your device. Each language is downloaded when it is first needed."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les transcriptions sur l'appareil sont propulsées par NVIDIA Parakeet."
+            "value" : "Les transcriptions sont créées sur votre appareil. Chaque langue est téléchargée lorsqu’elle est nécessaire pour la première fois."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le trascrizioni sul dispositivo sono basate su NVIDIA Parakeet."
+            "value" : "Le trascrizioni vengono create sul dispositivo. Ogni lingua viene scaricata la prima volta che serve."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オンデバイス文字起こしはNVIDIA Parakeetを使用しています。"
+            "value" : "文字起こしはデバイス上で作成されます。各言語のモデルは、初めて必要になったときにダウンロードされます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "온디바이스 전사는 NVIDIA Parakeet로 구동됩니다."
+            "value" : "스크립트는 기기에서 생성됩니다. 각 언어는 처음 필요할 때 다운로드됩니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Transcripties op het apparaat worden mogelijk gemaakt door NVIDIA Parakeet."
+            "value" : "Transcripties worden op je apparaat gemaakt. Elke taal wordt gedownload wanneer die voor het eerst nodig is."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chuyển lời trên thiết bị được cung cấp bởi NVIDIA Parakeet."
+            "value" : "Bản chép lời được tạo trên thiết bị của bạn. Mỗi ngôn ngữ được tải về khi cần đến lần đầu."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设备端转录由 NVIDIA Parakeet 提供支持。"
+            "value" : "转录文本在设备上生成。每种语言会在首次需要时下载。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "裝置端轉錄由 NVIDIA Parakeet 提供支援。"
+            "value" : "轉錄文字在裝置上產生。每種語言會在首次需要時下載。"
           }
         }
       }

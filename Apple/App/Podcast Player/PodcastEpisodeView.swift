@@ -33,11 +33,13 @@ struct PodcastEpisodeView: View {
     let playbackSpeedPresets: [Double] = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
 
     let downloadManager = PodcastDownloadManager.shared
+    let transcriptionQueue = PodcastTranscriptionQueue.shared
     let networkMonitor = NetworkMonitor.shared
     @State var isDownloaded: Bool = false
     @State var transcript: [TranscriptSegment]?
     @State var showingTranscript: Bool = false
     @State var isTranscriptAutoScrolling: Bool = true
+    @State var isSearchingTranscript: Bool = false
     @State var isKeepingScreenAwake: Bool = false
 
     @State var translatedText: String?
@@ -58,6 +60,8 @@ struct PodcastEpisodeView: View {
     @Namespace var imageViewerNamespace
 
     var body: some View {
+        // Read on every pass: a transcript stored while nothing reads this state is lost.
+        let hasTranscript = !(transcript?.isEmpty ?? true)
         ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(spacing: 24) {
@@ -134,7 +138,7 @@ struct PodcastEpisodeView: View {
 
                             PodcastPlayerControls(
                                 audioPlayer: audioPlayer,
-                                hasTranscript: transcript != nil,
+                                hasTranscript: hasTranscript,
                                 showingTranscript: $showingTranscript,
                                 playbackSpeed: $playbackSpeed,
                                 playbackSpeedPresets: playbackSpeedPresets
@@ -173,17 +177,16 @@ struct PodcastEpisodeView: View {
 
                     Group {
                         if showingTranscript, let transcript, !transcript.isEmpty {
-                            TimelineView(.periodic(by: 1.0, isPaused: !audioPlayer.isPlaying)) { _ in
-                                let _ = audioPlayer.seekRevision
-                                TranscriptView(
-                                    segments: transcript,
-                                    currentTime: audioPlayer.currentTime(),
-                                    isPlaying: audioPlayer.isPlaying,
-                                    onSeek: { audioPlayer.seek(to: $0) },
-                                    scrollProxy: scrollProxy,
-                                    isAutoScrolling: $isTranscriptAutoScrolling
-                                )
-                            }
+                            TranscriptView(
+                                segments: transcript,
+                                playbackTime: { audioPlayer.currentTime() },
+                                isPlaying: audioPlayer.isPlaying,
+                                seekRevision: audioPlayer.seekRevision,
+                                onSeek: { audioPlayer.seek(to: $0) },
+                                scrollProxy: scrollProxy,
+                                isAutoScrolling: $isTranscriptAutoScrolling,
+                                isSearchActive: $isSearchingTranscript
+                            )
                             .transition(.blurReplace)
                         } else {
                             episodeNotes
@@ -243,10 +246,12 @@ struct PodcastEpisodeView: View {
         .onChange(of: downloadProgress?.state) { _, newState in
             if newState == .completed || newState == nil {
                 isDownloaded = downloadManager.isDownloaded(articleID: article.id)
-                if let cached = try? DatabaseManager.shared.cachedTranscript(for: article.id),
-                   !cached.isEmpty {
-                    transcript = cached
-                }
+                Task { await refreshTranscript() }
+            }
+        }
+        .onChange(of: transcriptionStatus) { _, newStatus in
+            if newStatus == nil {
+                loadTranscript()
             }
         }
         .alert(String(localized: "Article.Summarize.Error", table: "Articles"), isPresented: Binding(

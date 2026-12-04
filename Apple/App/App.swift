@@ -64,6 +64,7 @@ struct SakuraRSSApp: App {
                     feedManager.updateBadgeCount()
                     requestReviewIfNeeded()
                     feedManager.reindexSpotlightIfSchemaChanged()
+                    PodcastTranscriptionQueue.shared.resumeQueuedWork()
                     // Off the launch path: the lookups are network round trips,
                     // and only previews that were found are worth a refresh.
                     Task(priority: .utility) { [feedManager] in
@@ -95,6 +96,7 @@ struct SakuraRSSApp: App {
                     NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)
                 ) { _ in
                     AppSuspensionCoordinator.shared.appDidEnterForeground()
+                    PodcastTranscriptionQueue.shared.resumeQueuedWork()
                     feedManager.updateBadgeCount()
                     feedManager.reloadRefreshTimestampsFromDefaults()
                     feedManager.reloadFocusFromDefaults()
@@ -139,6 +141,11 @@ struct SakuraRSSApp: App {
                     }
                 }
         }
+        #if os(iOS)
+        .backgroundTask(.urlSession(PodcastDownloadManager.backgroundSessionIdentifier)) {
+            await Self.finishBackgroundPodcastDownloads()
+        }
+        #endif
         #if os(visionOS)
         // Wide enough for the sidebar split view to stay expanded.
         .defaultSize(width: 1280, height: 820)
@@ -166,6 +173,7 @@ struct SakuraRSSApp: App {
             "Intelligence.ContentInsights.Enabled": true
         ])
         UnreadBadgeMode.migrateRemovedHomeTabModes(defaults: defaults)
+        Self.allowPodcastTranscriptionOnlyWhileOpen()
 
         if defaults.bool(forKey: "App.StartupInProgress") {
             Self.resetSavedNavigationState(defaults: defaults)

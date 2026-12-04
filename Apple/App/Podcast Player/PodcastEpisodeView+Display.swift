@@ -12,6 +12,15 @@ extension PodcastEpisodeView {
         downloadManager.activeDownloads[article.id]
     }
 
+    var transcriptionStatus: PodcastTranscriptionStatus? {
+        transcriptionQueue.statuses[article.id]
+    }
+
+    var canCreateTranscript: Bool {
+        isDownloaded && transcript == nil && PodcastTranscriber.isAvailable
+            && !(transcriptionStatus?.isActive ?? false)
+    }
+
     var canPlay: Bool {
         isDownloaded || !isOffline
     }
@@ -91,9 +100,23 @@ extension PodcastEpisodeView {
             translatedText = text
         }
         isDownloaded = downloadManager.isDownloaded(articleID: article.id)
-        if let cached = try? DatabaseManager.shared.cachedTranscript(for: article.id),
-           !cached.isEmpty {
-            transcript = cached
+        await refreshTranscript()
+    }
+
+    /// Shows the stored transcript, fetching the publisher's when the episode has none.
+    func refreshTranscript() async {
+        loadTranscript()
+        guard transcript == nil else { return }
+        if await PublisherTranscriptLoader.shared.loadIfNeeded(articleID: article.id) {
+            loadTranscript()
+        }
+    }
+
+    func loadTranscript() {
+        let cached = try? DatabaseManager.shared.cachedTranscript(for: article.id)
+        transcript = (cached?.isEmpty ?? true) ? nil : cached
+        if transcript == nil {
+            showingTranscript = false
         }
     }
 }

@@ -9,21 +9,13 @@ public extension PodcastDownloadManager {
         totalBytesWritten: Int64,
         totalBytesExpectedToWrite: Int64
     ) {
-        let taskID = downloadTask.taskIdentifier
+        guard let tag = PodcastDownloadTag(taskDescription: downloadTask.taskDescription) else { return }
+        let fraction = totalBytesExpectedToWrite > 0
+            ? Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
+            : 0
         Task { @MainActor [weak self] in
-            guard let self,
-                  let articleID = taskArticleIDs[taskID] else { return }
-            let fraction: Double
-            if totalBytesExpectedToWrite > 0 {
-                fraction = Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
-            } else {
-                fraction = 0
-            }
-            log("PodcastDownload", "Progress for article \(articleID): \(totalBytesWritten)/\(totalBytesExpectedToWrite) bytes (\(String(format: "%.1f", fraction * 100))%)")
-            activeDownloads[articleID] = DownloadProgress(
-                state: .downloading,
-                progress: fraction
-            )
+            guard let self, activeDownloads[tag.articleID]?.state == .downloading else { return }
+            activeDownloads[tag.articleID] = DownloadProgress(state: .downloading, progress: fraction)
         }
     }
 
@@ -32,21 +24,16 @@ public extension PodcastDownloadManager {
         downloadTask: URLSessionDownloadTask,
         didFinishDownloadingTo location: URL
     ) {
-        // Copy before the system deletes `location`.
-        let tempCopy = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-        try? FileManager.default.moveItem(at: location, to: tempCopy)
-
-        let taskID = downloadTask.taskIdentifier
+        guard let tag = PodcastDownloadTag(taskDescription: downloadTask.taskDescription) else { return }
+        // The system deletes `location` as soon as this returns, so the file is stored here.
+        let stored = Result { try Self.storeDownloadedFile(at: location, for: downloadTask, articleID: tag.articleID) }
         Task { @MainActor [weak self] in
-            guard let self,
-                  let articleID = taskArticleIDs[taskID],
-                  let continuation = downloadContinuations.removeValue(forKey: articleID) else {
-                return
+            switch stored {
+            case .success(let relativePath):
+                self?.finishDownload(tag, relativePath: relativePath)
+            case .failure(let error):
+                self?.markFailed(articleID: tag.articleID, error: error.localizedDescription)
             }
-            log("PodcastDownload", "URLSession finished downloading article \(articleID) to \(tempCopy.path)")
-            taskArticleIDs[taskID] = nil
-            continuation.resume(returning: tempCopy)
         }
     }
 
@@ -55,16 +42,43 @@ public extension PodcastDownloadManager {
         task: URLSessionTask,
         didCompleteWithError error: (any Error)?
     ) {
-        guard let error else { return }
-        let taskID = task.taskIdentifier
+        guard let error, let tag = PodcastDownloadTag(taskDescription: task.taskDescription) else { return }
+        if (error as? URLError)?.code == .cancelled { return }
         Task { @MainActor [weak self] in
-            guard let self,
-                  let articleID = taskArticleIDs.removeValue(forKey: taskID),
-                  let continuation = downloadContinuations.removeValue(forKey: articleID) else {
-                return
-            }
-            log("PodcastDownload", "URLSession task completed with error for article \(articleID): \(error)")
-            continuation.resume(throwing: error)
+            self?.markFailed(articleID: tag.articleID, error: error.localizedDescription)
         }
+    }
+
+    nonisolated func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let waiters = backgroundEventWaiters
+            backgroundEventWaiters = []
+            waiters.forEach { $0.resume() }
+        }
+    }
+
+    private nonisolated static func storeDownloadedFile(
+        at location: URL,
+        for downloadTask: URLSessionDownloadTask,
+        articleID: Int64
+    ) throws -> String {
+        if let response = downloadTask.response as? HTTPURLResponse,
+           !(200..<300).contains(response.statusCode) {
+            throw PodcastDownloadError.badResponse(statusCode: response.statusCode)
+        }
+        guard let downloadsDirectory = sharedDownloadsDirectory else {
+            throw PodcastDownloadError.storageUnavailable
+        }
+        let fileManager = FileManager.default
+        let name = filename(from: downloadTask.originalRequest?.url)
+        let episodeDirectory = downloadsDirectory.appendingPathComponent("\(articleID)", isDirectory: true)
+        let destination = episodeDirectory.appendingPathComponent(name)
+        try fileManager.createDirectory(at: episodeDirectory, withIntermediateDirectories: true)
+        if fileManager.fileExists(atPath: destination.path) {
+            try fileManager.removeItem(at: destination)
+        }
+        try fileManager.moveItem(at: location, to: destination)
+        return "\(articleID)/\(name)"
     }
 }

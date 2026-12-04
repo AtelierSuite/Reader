@@ -2,95 +2,64 @@ import Foundation
 
 public extension PodcastDownloadManager {
 
-    func downloadEpisode(article: Article) {
-        guard activeDownloads[article.id] == nil else {
-            log("PodcastDownload", "Skipping download for article \(article.id): already in progress")
+    /// Automatic downloads wait for an unmetered connection and are not transcribed on device.
+    func downloadEpisode(article: Article, isAutomatic: Bool = false) {
+        guard activeDownloads[article.id]?.state != .downloading, !isDownloaded(articleID: article.id) else {
+            log("PodcastDownload", "Skipping download for article \(article.id): already downloading or downloaded")
             return
         }
         guard let audioURLString = article.audioURL,
               let audioURL = URL(string: audioURLString) else {
             log("PodcastDownload", "Download failed for article \(article.id): missing or invalid audio URL")
-            activeDownloads[article.id] = DownloadProgress(
-                state: .failed,
-                progress: 0,
-                error: "Missing audio URL"
-            )
+            if !isAutomatic {
+                markFailed(articleID: article.id, error: "Missing audio URL")
+            }
             return
         }
 
-        log("PodcastDownload", "Starting download for article \(article.id) from \(audioURL)")
-        activeDownloads[article.id] = DownloadProgress(state: .downloading, progress: 0)
-
-        let task = Task { @MainActor [weak self] in
-            do {
-                try await self?.performDownload(article: article, audioURL: audioURL)
-            } catch is CancellationError {
-                log("PodcastDownload", "Download cancelled for article \(article.id)")
-            } catch let urlError as URLError where urlError.code == .cancelled {
-                log("PodcastDownload", "Download URL task cancelled for article \(article.id)")
-            } catch {
-                log("PodcastDownload", "Download failed for article \(article.id): \(error)")
-                self?.markFailed(articleID: article.id, error: error.localizedDescription)
-            }
+        log("PodcastDownload", "Starting download for article \(article.id) from \(audioURL) automatic=\(isAutomatic)")
+        var request = URLRequest(url: audioURL)
+        if isAutomatic {
+            request.allowsExpensiveNetworkAccess = false
+            request.allowsConstrainedNetworkAccess = false
         }
-        transcriptionTasks[article.id] = task
+        let sessionTask = urlSession.downloadTask(with: request)
+        sessionTask.taskDescription = PodcastDownloadTag(
+            articleID: article.id,
+            isAutomatic: isAutomatic
+        ).taskDescription
+        downloadTasks[article.id] = sessionTask
+        activeDownloads[article.id] = DownloadProgress(state: .downloading, progress: 0)
+        sessionTask.resume()
     }
 
-    func performDownload(article: Article, audioURL: URL) async throws {
-        guard let episodeDir = episodeDirectory(for: article.id) else {
-            log("PodcastDownload", "Storage unavailable for article \(article.id)")
-            throw PodcastDownloadError.storageUnavailable
+    internal func finishDownload(_ tag: PodcastDownloadTag, relativePath: String) {
+        let articleID = tag.articleID
+        do {
+            log("PodcastDownload", "Storing download path '\(relativePath)' for article \(articleID)")
+            try DatabaseManager.shared.setDownloadPath(relativePath, for: articleID)
+        } catch {
+            markFailed(articleID: articleID, error: error.localizedDescription)
+            return
         }
-        let name = filename(from: audioURL)
-        let destination = episodeDir.appendingPathComponent(name)
-        let articleID = article.id
-
-        log("PodcastDownload", "Preparing episode directory at \(episodeDir.path)")
-        let dir = episodeDir
-        let dest = destination
-        try await Task.detached(priority: .utility) {
-            let fileManager = FileManager.default
-            if !fileManager.fileExists(atPath: dir.path) {
-                try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
-            }
-            if fileManager.fileExists(atPath: dest.path) {
-                try? fileManager.removeItem(at: dest)
-            }
-        }.value
-
-        let transcriptionAvailable = await PodcastTranscriber.isAvailable
-
-        log("PodcastDownload", "Starting URLSession download task for article \(articleID)")
-        let tempURL: URL = try await withCheckedThrowingContinuation { continuation in
-            let sessionTask = urlSession.downloadTask(with: audioURL)
-            downloadTasks[articleID] = sessionTask
-            taskArticleIDs[sessionTask.taskIdentifier] = articleID
-            downloadContinuations[articleID] = continuation
-            sessionTask.resume()
-        }
-
-        downloadTasks[articleID] = nil
-        log("PodcastDownload", "Download finished for article \(articleID), moving file to \(dest.path)")
-
-        try await Task.detached(priority: .utility) {
-            try FileManager.default.moveItem(at: tempURL, to: dest)
-        }.value
-
-        let relativePath = "\(articleID)/\(name)"
-        log("PodcastDownload", "Storing download path '\(relativePath)' for article \(articleID)")
-        try DatabaseManager.shared.setDownloadPath(relativePath, for: articleID)
         downloadedIDs.insert(articleID)
-
-        // Transcription failure is non-fatal; we still markCompleted below.
-        if transcriptionAvailable {
-            log("PodcastDownload", "Transcription available, queuing transcription for article \(articleID)")
-            activeDownloads[articleID] = DownloadProgress(state: .transcribing, progress: 0.0)
-            let title = article.title
-            await attemptTranscription(articleID: articleID, fileURL: destination, title: title)
-        } else {
-            log("PodcastDownload", "Transcription unavailable, skipping for article \(articleID)")
-        }
-
         markCompleted(articleID: articleID)
+        if tag.isAutomatic {
+            try? DatabaseManager.shared.markAutoDownloaded(articleID: articleID)
+            removeSurplusAutoDownloads()
+        }
+        Task {
+            let hasPublisherTranscript = await PublisherTranscriptLoader.shared.loadIfNeeded(articleID: articleID)
+            if !hasPublisherTranscript, !tag.isAutomatic {
+                PodcastTranscriptionQueue.shared.enqueue(articleID: articleID)
+            }
+        }
+    }
+
+    /// Resolves once the system has delivered every event it held for the background session.
+    func backgroundEventsDelivered() async {
+        await withCheckedContinuation { continuation in
+            backgroundEventWaiters.append(continuation)
+        }
     }
 }

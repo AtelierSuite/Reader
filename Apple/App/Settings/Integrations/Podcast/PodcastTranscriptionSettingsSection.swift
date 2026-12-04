@@ -17,7 +17,7 @@ struct PodcastTranscriptionSettingsSection: View {
             Toggle(isOn: isEnabled) {
                 Text(String(localized: "Transcripts.Engine.OnDevice", table: "Podcast"))
             }
-            .disabled(setup.isDownloadingModel)
+            .disabled(setup.isDownloadingModel || !setup.isSupportedOnDevice)
 
             if setup.isDownloadingModel {
                 HStack {

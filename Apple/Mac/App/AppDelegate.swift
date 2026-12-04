@@ -36,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, RefreshActions {
         }
         connectServices()
         registry.feedManager.reindexSpotlightIfSchemaChanged()
+        PodcastTranscriptionQueue.shared.resumeQueuedWork()
         refreshCoordinator.refreshOnLaunchIfEnabled()
         refreshCoordinator.schedulePeriodicRefresh()
         refreshCoordinator.scheduleNotificationChecks()
