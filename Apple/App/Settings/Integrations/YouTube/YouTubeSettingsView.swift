@@ -10,6 +10,7 @@ struct YouTubeSettingsView: View {
     @State private var signedInAccount: String?
     @State private var showYouTubeLogin = false
     @State private var isCheckingSession = true
+    @State private var showSubscriptionsSheet = false
 
     var body: some View {
         List {
@@ -35,6 +36,16 @@ struct YouTubeSettingsView: View {
                 }
             } footer: {
                 Text(String(localized: "YouTubePlayer.Footer", table: "Integrations"))
+            }
+
+            if isYouTubeSignedIn {
+                Section {
+                    Button(String(localized: "YouTube.ImportSubscriptions", table: "Integrations")) {
+                        showSubscriptionsSheet = true
+                    }
+                } footer: {
+                    Text(String(localized: "YouTube.ImportSubscriptions.Footer", table: "Integrations"))
+                }
             }
 
             Section {
@@ -78,6 +89,7 @@ struct YouTubeSettingsView: View {
             }
         }
         .animation(.smooth.speed(2.0), value: sponsorBlockEnabled)
+        .animation(.smooth.speed(2.0), value: isYouTubeSignedIn)
         .navigationTitle(String(localized: "YouTube", table: "Integrations"))
         .toolbarTitleDisplayMode(.inline)
         .sheet(isPresented: $showYouTubeLogin) {
@@ -86,6 +98,9 @@ struct YouTubeSettingsView: View {
             }
         } content: {
             YouTubeLoginView()
+        }
+        .sheet(isPresented: $showSubscriptionsSheet) {
+            YouTubeSubscriptionsSheet()
         }
         .task {
             await YouTubePlayerView.warmUpWebView()

@@ -28,7 +28,7 @@ public extension FeedManager {
         try importPortableFeeds(GoogleTakeoutCSVParser.parseSubscriptions(data: data), overwrite: overwrite)
     }
 
-    private func importPortableFeeds(_ candidateFeeds: [OPMLFeed], overwrite: Bool) throws -> Int {
+    internal func importPortableFeeds(_ candidateFeeds: [OPMLFeed], overwrite: Bool) throws -> Int {
         let opmlFeeds = candidateFeeds
             .filter { Feed.isOPMLPortableURL($0.xmlURL) }
         guard !opmlFeeds.isEmpty else { return 0 }
