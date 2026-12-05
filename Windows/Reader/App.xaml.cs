@@ -9,13 +9,22 @@ public partial class App : Application
     public App()
     {
 #if DEBUG
-        var log = Path.Combine(Path.GetTempPath(), "Reader-crash.txt");
-        File.Delete(log);
-        AppDomain.CurrentDomain.FirstChanceException += (_, e) => File.AppendAllText(log, $"{e.Exception}\n\n");
-        UnhandledException += (_, e) => File.AppendAllText(log, $"Unhandled: {e.Message}\n{e.Exception}\n\n");
+        File.Delete(CrashLog);
+        UnhandledException += (_, e) => Log($"Unhandled: {e.Message}\n{e.Exception}\n\n");
 #endif
         InitializeComponent();
     }
+
+#if DEBUG
+    static readonly string CrashLog = Path.Combine(Path.GetTempPath(), "Reader-crash.txt");
+
+    // No FirstChanceException hook: on win-arm64, work done in one crashed the runtime (0x80131506) mid-dispatch.
+    static void Log(string text)
+    {
+        try { File.AppendAllText(CrashLog, text); }
+        catch { }
+    }
+#endif
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
