@@ -19,6 +19,7 @@ public sealed class Feed
     public string Section = "feeds";
     public bool Muted;
     public int Unread;
+    public string? OpenMode;
 
     public static Feed Parse(JsonElement e) => new()
     {
@@ -31,6 +32,7 @@ public sealed class Feed
         Section = e.GetProperty("section").GetString() ?? "feeds",
         Muted = e.GetProperty("muted").GetBoolean(),
         Unread = e.GetProperty("unread").GetInt32(),
+        OpenMode = Json.String(e, "openMode"),
     };
 }
 
@@ -68,6 +70,9 @@ public sealed class SidebarItem : INotifyPropertyChanged
     public ObservableCollection<SidebarItem> Children { get; } = new();
     public bool IsExpanded { get; set; } = true;
     public Feed? Feed;
+    public long? ListId;
+    public string ListIcon = "";
+    public long[] ListFeedIds = [];
     int unread;
 
     public int Unread
@@ -102,7 +107,27 @@ public sealed class ContentItem : INotifyPropertyChanged
     public string FeedTitle { get; init; } = "";
     public ImageSource? FeedIcon { get; init; }
     public ImageSource? Thumbnail => FeedIcons.Image(ImageUrl, 128);
+    public ImageSource? LargeImage => FeedIcons.Image(ImageUrl, 640);
     public string DateText => Published is { } date ? Dates.Short(date) : "";
+    public string TimeText => Published is { } date ? date.ToLocalTime().ToString("t") : "";
+    public string PostAuthor => string.IsNullOrEmpty(Author) ? FeedTitle : Author;
+    public string PostText
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(Summary)) return Title;
+            var lead = Title.TrimEnd('…', '.', ' ');
+            return lead.Length > 0 && Summary.StartsWith(lead) ? Summary : $"{Title}\n{Summary}";
+        }
+    }
+
+    double tileImageHeight = 140;
+    public double TileImageHeight
+    {
+        get => tileImageHeight;
+        set { tileImageHeight = value; Notify(); }
+    }
+    public Visibility TileTextVisibility { get; set; } = Visibility.Visible;
 
     public bool Read
     {
@@ -112,11 +137,15 @@ public sealed class ContentItem : INotifyPropertyChanged
             read = value;
             Notify(nameof(UnreadVisibility));
             Notify(nameof(TitleOpacity));
+            Notify(nameof(TitleWeight));
+            Notify(nameof(DotBrush));
         }
     }
 
     public Visibility UnreadVisibility => read ? Visibility.Collapsed : Visibility.Visible;
     public double TitleOpacity => read ? 0.62 : 1;
+    public Windows.UI.Text.FontWeight TitleWeight => read ? Microsoft.UI.Text.FontWeights.Normal : Microsoft.UI.Text.FontWeights.SemiBold;
+    public Brush DotBrush => (Brush)Application.Current.Resources[read ? "ControlStrongFillColorDisabledBrush" : "AccentFillColorDefaultBrush"];
     public Visibility SummaryVisibility => string.IsNullOrEmpty(Summary) ? Visibility.Collapsed : Visibility.Visible;
     public Visibility ThumbnailVisibility => string.IsNullOrEmpty(ImageUrl) ? Visibility.Collapsed : Visibility.Visible;
 

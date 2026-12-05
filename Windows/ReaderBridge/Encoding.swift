@@ -49,6 +49,7 @@ enum Encoding {
             "section": feed.feedSection.rawValue,
             "muted": feed.isMuted,
             "podcast": feed.isPodcast,
+            "openMode": UserDefaults.standard.string(forKey: FeedSyncedSettings.openModeKey(feedID: feed.id)) ?? NSNull(),
             "unread": manager.effectiveUnreadCount(forFeedID: feed.id),
         ]
     }

@@ -41,6 +41,9 @@ final class Bridge {
                 ])
             }
         }
+        #if !canImport(Darwin)
+        if feedManager != nil { PortableDefaults.saveIfChanged() }
+        #endif
         let drained = events
         events.removeAll()
         return Self.encode(drained)
@@ -60,6 +63,7 @@ final class Bridge {
             if let strings = json["strings"] as? [String: String] {
                 PortableLocalization.strings = strings
             }
+            if feedManager == nil { PortableDefaults.load() }
             #endif
             if feedManager == nil { feedManager = FeedManager() }
             return (["storage": AppGroup.storageURL.path], nil)
@@ -70,9 +74,26 @@ final class Bridge {
             let unreadOnly = json["unreadOnly"] as? Bool ?? false
             return (job { [manager = try self.manager] in
                 var articles = await location.articles(in: manager)
+                let options = PageOptions(
+                    location: location, manager: manager,
+                    hasImages: articles.contains { $0.imageURL != nil },
+                    hasAudio: articles.contains { $0.audioURL != nil }
+                )
                 if unreadOnly { articles = articles.filter { !manager.isRead($0) } }
-                return articles.map { Encoding.article($0, in: manager) }
+                return [
+                    "articles": articles.map { Encoding.article($0, in: manager) },
+                    "page": options.json,
+                ]
             }, nil)
+        case "setHidesRead":
+            let manager = try manager
+            guard let pageKey = try Location(json["location"]).pageKey(in: manager) else { return (nil, nil) }
+            manager.setHidesReadContent(json["value"] as? Bool ?? false, onPage: pageKey)
+            return (nil, nil)
+        case "setStyle":
+            let key = try Location(json["location"]).styleKey
+            try manager.setDisplayStyle(json["style"] as? String, forPageKey: key)
+            return (nil, nil)
         case "content":
             let article = try article(json)
             let feed = try manager.feed(forArticle: article)
@@ -119,6 +140,59 @@ final class Bridge {
             }
             try manager.deleteFeed(feed)
             return (nil, nil)
+        case "feedDetails":
+            let manager = try manager
+            return (Editing.feedDetails(try feed(json), in: manager), nil)
+        case "updateFeed":
+            let manager = try manager
+            Editing.updateFeed(try feed(json), with: json, in: manager)
+            return (nil, nil)
+        case "setListMembership":
+            let manager = try manager
+            guard let listID = Self.int64(json["listID"]), let list = manager.lists.first(where: { $0.id == listID }) else {
+                throw BridgeError.missing("listID")
+            }
+            Editing.setMembership(feed: try feed(json), list: list, isMember: json["member"] as? Bool ?? true, in: manager)
+            return (nil, nil)
+        case "listDetails":
+            let manager = try manager
+            guard let id = Self.int64(json["id"]), let list = manager.lists.first(where: { $0.id == id }) else {
+                throw BridgeError.missing("id")
+            }
+            return (Editing.listDetails(list, in: manager), nil)
+        case "saveList":
+            return (try Editing.saveList(json, in: manager), nil)
+        case "deleteList":
+            let manager = try manager
+            guard let id = Self.int64(json["id"]), let list = manager.lists.first(where: { $0.id == id }) else {
+                throw BridgeError.missing("id")
+            }
+            manager.deleteList(list)
+            return (nil, nil)
+        case "defaults":
+            let keys = json["keys"] as? [String] ?? []
+            var values: [String: Any] = [:]
+            for key in keys {
+                values[key] = UserDefaults.standard.object(forKey: key) ?? NSNull()
+            }
+            return (values, nil)
+        case "setDefault":
+            guard let key = json["key"] as? String else { throw BridgeError.missing("key") }
+            if let value = json["value"], !(value is NSNull) {
+                UserDefaults.standard.set(value, forKey: key)
+            } else {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
+            return (nil, nil)
+        case "cleanup":
+            let manager = try manager
+            guard let cutoff = (json["cutoff"] as? String).flatMap(CleanupCutoff.init(rawValue:)),
+                  let date = cutoff.cutoffDate() else { throw BridgeError.missing("cutoff") }
+            let includeBookmarks = json["includeBookmarks"] as? Bool ?? false
+            return (job {
+                await manager.deleteArticlesAndVacuum(olderThan: date, includeBookmarks: includeBookmarks)
+                return nil
+            }, nil)
         case "importOPML":
             guard let payload else { throw BridgeError.missing("payload") }
             return (try manager.importOPML(data: payload, overwrite: false), nil)
@@ -142,6 +216,13 @@ final class Bridge {
             }
         }
         return id
+    }
+
+    private func feed(_ json: [String: Any]) throws -> Feed {
+        guard let id = Self.int64(json["id"] ?? json["feedID"]), let feed = try manager.feedsByID[id] else {
+            throw BridgeError.missing("id")
+        }
+        return feed
     }
 
     private func article(_ json: [String: Any]) throws -> Article {

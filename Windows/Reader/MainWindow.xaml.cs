@@ -19,11 +19,19 @@ public sealed partial class MainWindow : Window
     readonly ObservableCollection<SidebarItem> sidebarItems = new();
     readonly ObservableCollection<ContentItem> contentItems = new();
     Dictionary<long, Feed> feeds = new();
+    JsonElement lists;
     string location = "allContent";
     string pageTitle = "";
     ContentItem? openItem;
     bool unreadOnly;
+    bool? pageHidesRead;
+    HashSet<long>? shownIds;
+    string style = "inbox";
+    JsonElement? styleSections;
     bool reloadPending;
+    bool refreshing;
+    JsonElement settings;
+    Microsoft.UI.Dispatching.DispatcherQueueTimer? refreshTimer;
     int listGeneration;
     int readerGeneration;
 
@@ -57,6 +65,16 @@ public sealed partial class MainWindow : Window
             if (ContentList.SelectedItem is ContentItem item) _ = Open(item);
         };
         ContentList.ContextRequested += OnContentContextRequested;
+        ContentGrid.ItemsSource = contentItems;
+        ContentGrid.SelectionChanged += (_, _) =>
+        {
+            if (ContentGrid.SelectedItem is ContentItem item) OpenFromGrid(item);
+        };
+        ContentGrid.ContextRequested += OnContentContextRequested;
+        ContentGrid.SizeChanged += (_, _) => LayOutTiles();
+        ContentGrid.Loaded += (_, _) => LayOutTiles();
+        SearchBox.PlaceholderText = Loc.T("Search", "Tab.Search");
+        SearchBox.QuerySubmitted += (_, e) => Search(e.QueryText);
         Sidebar.ContextRequested += OnSidebarContextRequested;
 
         TitleBarArea.SizeChanged += (_, _) => PlaceTitle();
@@ -79,7 +97,57 @@ public sealed partial class MainWindow : Window
         await LoadSidebar();
         SelectLocation("allContent");
         await LoadContent();
+        await LoadSettings();
         if (openPath != null && File.Exists(openPath)) await ImportOPML(openPath);
+        else if (Setting("App.FetchOnStartup", true)) await Refresh("allContent");
+        if (Setting("Cleanup.Automatic.Enabled", false))
+        {
+            var cutoff = settings.TryGetProperty("Cleanup.Automatic.Cutoff", out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : "last30Days";
+            await engine.Job("cleanup", new JsonObject { ["cutoff"] = cutoff, ["includeBookmarks"] = Setting("Cleanup.Automatic.IncludeBookmarks", false) });
+            await LoadSidebar();
+            await LoadContent(keepSelection: true);
+        }
+    }
+
+    // MARK: - Settings
+
+    async Task LoadSettings()
+    {
+        var result = await engine.Call("defaults", new JsonObject { ["keys"] = new JsonArray(SettingsDialog.Keys.Select(k => (JsonNode)k!).ToArray()) });
+        if (result.Ok) settings = result.Result.Clone();
+        refreshTimer ??= DispatcherQueue.CreateTimer();
+        refreshTimer.Stop();
+        if (!Setting("BackgroundRefresh.Enabled", true)) return;
+        var minutes = settings.TryGetProperty("BackgroundRefresh.Interval", out var interval) && interval.ValueKind == JsonValueKind.Number ? interval.GetInt32() : 240;
+        refreshTimer.Interval = TimeSpan.FromMinutes(Math.Max(15, minutes));
+        refreshTimer.Tick -= OnRefreshTimer;
+        refreshTimer.Tick += OnRefreshTimer;
+        refreshTimer.Start();
+    }
+
+    async void OnRefreshTimer(Microsoft.UI.Dispatching.DispatcherQueueTimer sender, object args) => await Refresh("allContent");
+
+    bool Setting(string key, bool fallback)
+    {
+        if (settings.ValueKind != JsonValueKind.Object || !settings.TryGetProperty(key, out var value)) return fallback;
+        return value.ValueKind switch { JsonValueKind.True => true, JsonValueKind.False => false, JsonValueKind.Number => value.GetInt32() != 0, _ => fallback };
+    }
+
+    bool OpensInBrowser(Feed? feed) =>
+        (feed?.OpenMode ?? (settings.ValueKind == JsonValueKind.Object && settings.TryGetProperty("Reading.LinkOpenMode", out var mode) && mode.ValueKind == JsonValueKind.String ? mode.GetString() : null)) == "browser";
+
+    async Task OpenSettings()
+    {
+        var dialog = new SettingsDialog(engine, PickOPML, ExportOPML)
+        {
+            XamlRoot = Root.XamlRoot,
+            RequestedTheme = Root.ActualTheme,
+        };
+        await Present(dialog);
+        if (!dialog.Changed) return;
+        await LoadSettings();
+        await LoadSidebar();
+        await LoadContent(keepSelection: true);
     }
 
     // MARK: - Sidebar
@@ -98,18 +166,22 @@ public sealed partial class MainWindow : Window
             new() { Location = "allContent", Title = Loc.T("Browser", "Location.AllContent"), Glyph = "", Unread = root.GetProperty("unread").GetInt32() },
             new() { Location = "bookmarks", Title = Loc.T("Browser", "Location.Bookmarks"), Glyph = "" },
         };
-        var lists = root.GetProperty("lists").EnumerateArray().ToList();
-        if (lists.Count > 0)
+        lists = root.GetProperty("lists").Clone();
+        if (lists.GetArrayLength() > 0)
         {
             var group = new SidebarItem { Location = "group:lists", Title = Loc.T("Tabs.Lists"), IsGroup = true };
-            foreach (var list in lists)
+            foreach (var list in lists.EnumerateArray())
             {
-                var feedIds = list.GetProperty("feedIDs").EnumerateArray().Select(id => id.GetInt64());
+                var feedIds = list.GetProperty("feedIDs").EnumerateArray().Select(id => id.GetInt64()).ToArray();
+                var icon = list.GetProperty("icon").GetString() ?? "";
                 group.Children.Add(new SidebarItem
                 {
                     Location = $"list:{list.GetProperty("id").GetInt64()}",
                     Title = list.GetProperty("name").GetString() ?? "",
-                    Glyph = "",
+                    ListId = list.GetProperty("id").GetInt64(),
+                    ListIcon = icon,
+                    ListFeedIds = feedIds,
+                    Glyph = Icons.ListGlyph(icon),
                     Unread = feedIds.Sum(id => feeds.TryGetValue(id, out var feed) && !feed.Muted ? feed.Unread : 0),
                 });
             }
@@ -231,18 +303,41 @@ public sealed partial class MainWindow : Window
         _ = LoadContent();
     }
 
+    void Search(string query)
+    {
+        query = query.Trim();
+        if (query.Length == 0) return;
+        location = $"search:{query}";
+        pageTitle = query;
+        PageTitle.Text = query;
+        Sidebar.SelectedItem = null;
+        _ = LoadContent();
+    }
+
     // MARK: - Content list
 
     async Task LoadContent(bool keepSelection = false)
     {
         var generation = ++listGeneration;
         LoadingBar.Visibility = keepSelection ? Visibility.Collapsed : Visibility.Visible;
-        var result = await engine.Job("articles", new JsonObject { ["location"] = location, ["unreadOnly"] = unreadOnly });
+        var result = await engine.Job("articles", new JsonObject { ["location"] = location });
         if (generation != listGeneration) return;
         LoadingBar.Visibility = Visibility.Collapsed;
         if (!result.Ok) return;
         var selectedId = keepSelection ? openItem?.Id : null;
-        var items = result.Result.EnumerateArray().Select(e => ContentItem.Parse(e, feeds)).ToList();
+        var page = result.Result.GetProperty("page");
+        var loaded = result.Result.GetProperty("articles").EnumerateArray().Select(e => ContentItem.Parse(e, feeds)).ToList();
+        var stored = page.GetProperty("hidesRead");
+        pageHidesRead = stored.ValueKind == JsonValueKind.Null ? null : stored.GetBoolean();
+        var hides = pageHidesRead ?? unreadOnly;
+        UnreadButton.IsChecked = hides;
+        // As on the Mac, hiding read content keeps what was unread when the page opened.
+        if (!hides) shownIds = null;
+        else if (!keepSelection || shownIds == null) shownIds = loaded.Where(item => !item.Read).Select(item => item.Id).ToHashSet();
+        else shownIds.UnionWith(loaded.Where(item => !item.Read).Select(item => item.Id));
+        var items = shownIds == null ? loaded : loaded.Where(item => shownIds.Contains(item.Id)).ToList();
+        styleSections = page.GetProperty("styles").Clone();
+        ApplyStyle(page.GetProperty("style").GetString() ?? "inbox", items);
         if (keepSelection && items.Select(item => item.Id).SequenceEqual(contentItems.Select(item => item.Id)))
         {
             foreach (var (current, fresh) in contentItems.Zip(items)) current.Read = fresh.Read;
@@ -277,6 +372,16 @@ public sealed partial class MainWindow : Window
 
     async Task Open(ContentItem item)
     {
+        if (OpensInBrowser(feeds.GetValueOrDefault(item.FeedId)))
+        {
+            OpenLink(item.Url);
+            if (!item.Read)
+            {
+                item.Read = true;
+                _ = engine.Call("markRead", new JsonObject { ["id"] = item.Id, ["read"] = true });
+            }
+            return;
+        }
         var generation = ++readerGeneration;
         openItem = item;
         ReaderEmpty.Visibility = Visibility.Collapsed;
@@ -348,11 +453,139 @@ public sealed partial class MainWindow : Window
         ShowSidebarButton.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    void OnToggleUnread(object sender, RoutedEventArgs e)
+    void OnToggleUnread(object sender, RoutedEventArgs e) => _ = SetHidesRead(UnreadButton.IsChecked == true);
+
+    async Task SetHidesRead(bool hides)
     {
-        unreadOnly = UnreadButton.IsChecked == true;
-        _ = LoadContent();
+        if (pageHidesRead != null) await engine.Call("setHidesRead", new JsonObject { ["location"] = location, ["value"] = hides });
+        else unreadOnly = hides;
+        shownIds = null;
+        await LoadContent();
     }
+
+    // MARK: - Display styles
+
+    static readonly HashSet<string> listStyles = ["inbox", "compact", "timeline", "feed", "feedSingle", "feedGrid", "feedCompact"];
+
+    bool IsGridStyle => !listStyles.Contains(style);
+
+    void ApplyStyle(string newStyle, List<ContentItem> items)
+    {
+        var showsText = newStyle != "photos";
+        foreach (var item in items) item.TileTextVisibility = showsText ? Visibility.Visible : Visibility.Collapsed;
+        if (newStyle != style) contentItems.Clear();
+        style = newStyle;
+        ContentList.ItemTemplate = (DataTemplate)Root.Resources[style switch
+        {
+            "compact" => "CompactTemplate",
+            "timeline" => "TimelineTemplate",
+            "feed" or "feedSingle" or "feedGrid" or "feedCompact" => "PostTemplate",
+            _ => "InboxTemplate",
+        }];
+        ContentList.Visibility = IsGridStyle ? Visibility.Collapsed : Visibility.Visible;
+        ContentGrid.Visibility = IsGridStyle ? Visibility.Visible : Visibility.Collapsed;
+        Grid.SetColumnSpan(ListPane, IsGridStyle ? 2 : 1);
+        if (IsGridStyle)
+        {
+            if (ReaderBackButton.Visibility != Visibility.Visible) CloseGridReader();
+        }
+        else
+        {
+            ReaderBackButton.Visibility = Visibility.Collapsed;
+            Grid.SetColumn(ReaderPane, 2);
+            Grid.SetColumnSpan(ReaderPane, 1);
+            ReaderPane.Background = (Brush)Application.Current.Resources["LayerFillColorDefaultBrush"];
+            ReaderPane.Visibility = Visibility.Visible;
+        }
+        RebuildStyleMenus();
+        LayOutTiles(items);
+    }
+
+    /// Tiles share the page's width evenly, at a size and shape that depends on the style.
+    void LayOutTiles(IEnumerable<ContentItem>? items = null)
+    {
+        if (!IsGridStyle || ContentGrid.ItemsPanelRoot is not ItemsWrapGrid panel) return;
+        var (minimum, ratio) = style switch
+        {
+            "grid" => (170.0, 0.75),
+            "photos" => (190.0, 1.0),
+            "video" => (280.0, 0.5625),
+            "cards" => (340.0, 0.75),
+            "scroll" => (560.0, 0.75),
+            "masonry" => (220.0, 1.0),
+            _ => (280.0, 0.6),
+        };
+        var available = ContentGrid.ActualWidth - ContentGrid.Padding.Left - ContentGrid.Padding.Right - 4;
+        if (available <= 0) return;
+        var columns = Math.Max(1, (int)(available / minimum));
+        var width = Math.Floor(available / columns);
+        panel.ItemWidth = width;
+        var imageHeight = Math.Round((width - 12) * ratio);
+        foreach (var item in items ?? contentItems) item.TileImageHeight = imageHeight;
+    }
+
+    IEnumerable<MenuFlyoutItemBase> StyleMenuItems(string group)
+    {
+        if (styleSections is not { } sections) yield break;
+        var first = true;
+        foreach (var section in sections.EnumerateArray())
+        {
+            if (!first) yield return new MenuFlyoutSeparator();
+            first = false;
+            yield return new MenuFlyoutItem { Text = section.GetProperty("title").GetString(), IsEnabled = false };
+            foreach (var entry in section.GetProperty("styles").EnumerateArray())
+            {
+                var id = entry.GetProperty("id").GetString()!;
+                var item = new RadioMenuFlyoutItem { Text = entry.GetProperty("name").GetString(), GroupName = group, IsChecked = id == style };
+                item.Click += async (_, _) =>
+                {
+                    await engine.Call("setStyle", new JsonObject { ["location"] = location, ["style"] = id });
+                    await LoadContent();
+                };
+                yield return item;
+            }
+        }
+    }
+
+    MenuFlyoutSubItem? styleSubmenu;
+    ToggleMenuFlyoutItem? hideReadMenuItem;
+
+    void RebuildStyleMenus()
+    {
+        var flyout = new MenuFlyout();
+        foreach (var item in StyleMenuItems("ToolbarStyle")) flyout.Items.Add(item);
+        StyleButton.Flyout = flyout;
+        if (styleSubmenu != null)
+        {
+            styleSubmenu.Items.Clear();
+            foreach (var item in StyleMenuItems("MenuStyle")) styleSubmenu.Items.Add(item);
+        }
+        if (hideReadMenuItem != null) hideReadMenuItem.IsChecked = UnreadButton.IsChecked == true;
+    }
+
+    void OpenFromGrid(ContentItem item)
+    {
+        Grid.SetColumn(ReaderPane, 1);
+        Grid.SetColumnSpan(ReaderPane, 2);
+        Canvas.SetZIndex(ReaderPane, 1);
+        ReaderPane.Background = (Brush)Application.Current.Resources["SolidBackgroundFillColorBaseBrush"];
+        ReaderPane.Visibility = Visibility.Visible;
+        ReaderBackButton.Visibility = Visibility.Visible;
+        _ = Open(item);
+    }
+
+    void OnCloseGridReader(object sender, RoutedEventArgs e)
+    {
+        CloseGridReader();
+        ContentGrid.SelectedItem = null;
+    }
+
+    void CloseGridReader()
+    {
+        ReaderPane.Visibility = Visibility.Collapsed;
+        ReaderBackButton.Visibility = Visibility.Collapsed;
+    }
+
 
     async void OnMarkAllRead(object sender, RoutedEventArgs e)
     {
@@ -360,14 +593,19 @@ public sealed partial class MainWindow : Window
         foreach (var item in contentItems) item.Read = true;
     }
 
-    async void OnRefresh(object sender, RoutedEventArgs e)
+    async void OnRefresh(object sender, RoutedEventArgs e) => await Refresh(LocationForCommands);
+
+    async Task Refresh(string target)
     {
+        if (refreshing) return;
+        refreshing = true;
         RefreshButton.IsEnabled = false;
         RefreshIcon.Visibility = Visibility.Collapsed;
         RefreshRing.Visibility = Visibility.Visible;
         RefreshRing.IsActive = true;
         RefreshRing.IsIndeterminate = true;
-        await engine.Job("refresh", new JsonObject { ["location"] = LocationForCommands });
+        await engine.Job("refresh", new JsonObject { ["location"] = target });
+        refreshing = false;
         RefreshRing.IsActive = false;
         RefreshRing.Visibility = Visibility.Collapsed;
         RefreshIcon.Visibility = Visibility.Visible;
@@ -418,7 +656,7 @@ public sealed partial class MainWindow : Window
     async void OnAddFeed(object sender, RoutedEventArgs e)
     {
         var dialog = new AddFeedDialog(engine) { XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme };
-        await dialog.ShowAsync();
+        await Present(dialog);
         if (dialog.Added) await LoadSidebar();
     }
 
@@ -460,6 +698,68 @@ public sealed partial class MainWindow : Window
         await LoadContent();
     }
 
+    async Task EditFeed(Feed feed, EditFeedDialog.Tab tab)
+    {
+        var dialog = new EditFeedDialog(engine, feed.Id, lists, tab) { XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme };
+        await Present(dialog);
+        if (!dialog.Changed) return;
+        await LoadSidebar();
+        await LoadContent(keepSelection: true);
+    }
+
+    async Task SetMuted(Feed feed, bool muted)
+    {
+        await engine.Call("updateFeed", new JsonObject { ["id"] = feed.Id, ["muted"] = muted });
+        await LoadSidebar();
+    }
+
+    async Task ConfirmUnfollow(Feed feed)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = Root.XamlRoot,
+            RequestedTheme = Root.ActualTheme,
+            Title = Loc.T("Feeds", "FeedMenu.Unfollow.Title"),
+            Content = Loc.T("Feeds", "FeedMenu.Unfollow.Message.%@", feed.Title),
+            PrimaryButtonText = Loc.T("Feeds", "FeedMenu.Unfollow.Confirm"),
+            CloseButtonText = Loc.T("Shared.Cancel"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        if (await Present(dialog) == ContentDialogResult.Primary) await Unfollow(feed);
+    }
+
+    async Task EditList(SidebarItem? item)
+    {
+        var dialog = new ListEditDialog(engine, feeds.Values, item?.ListId, item?.Title ?? "", item?.ListIcon, item?.ListFeedIds)
+        {
+            XamlRoot = Root.XamlRoot,
+            RequestedTheme = Root.ActualTheme,
+        };
+        await Present(dialog);
+        if (!dialog.Saved) return;
+        await LoadSidebar();
+        if (item != null && location == item.Location) await LoadContent(keepSelection: true);
+    }
+
+    async Task DeleteList(SidebarItem item)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = Root.XamlRoot,
+            RequestedTheme = Root.ActualTheme,
+            Title = Loc.T("Lists", "ListMenu.Delete.Title"),
+            Content = Loc.T("Lists", "ListMenu.Delete.Message.%@", item.Title),
+            PrimaryButtonText = Loc.T("Lists", "ListMenu.Delete.Confirm"),
+            CloseButtonText = Loc.T("Shared.Cancel"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        if (await Present(dialog) != ContentDialogResult.Primary) return;
+        await engine.Call("deleteList", new JsonObject { ["id"] = item.ListId });
+        if (location == item.Location) location = "allContent";
+        await LoadSidebar();
+        await LoadContent();
+    }
+
     // MARK: - Menus
 
     static MenuFlyoutItem Item(string label, Action action, string? glyph = null, VirtualKey? key = null, VirtualKeyModifiers modifiers = VirtualKeyModifiers.Control)
@@ -475,13 +775,24 @@ public sealed partial class MainWindow : Window
     {
         var file = new MenuBarItem { Title = Loc.T("Mac", "Menu.File") };
         file.Items.Add(Item(Loc.T("Feeds", "AddFeed.Title"), () => OnAddFeed(this, new RoutedEventArgs()), "", VirtualKey.N));
+        file.Items.Add(Item(Loc.T("Feeds", "Sidebar.CreateList"), () => _ = EditList(null), "\uE8F4"));
         file.Items.Add(new MenuFlyoutSeparator());
         file.Items.Add(Item(Loc.T("DataManagement", "ImportOPML") + "…", () => _ = PickOPML(), ""));
         file.Items.Add(Item(Loc.T("DataManagement", "ExportOPML") + "…", () => _ = ExportOPML(), ""));
         file.Items.Add(new MenuFlyoutSeparator());
+        var settingsItem = Item(Loc.T("Tabs.Settings") + "…", () => _ = OpenSettings(), "\uE713", null);
+        settingsItem.KeyboardAcceleratorTextOverride = "Ctrl+,";
+        file.Items.Add(settingsItem);
+        var settingsKey = new KeyboardAccelerator { Key = (VirtualKey)188, Modifiers = VirtualKeyModifiers.Control };
+        settingsKey.Invoked += (sender, e) => { e.Handled = true; _ = OpenSettings(); };
+        Root.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
+        Root.KeyboardAccelerators.Add(settingsKey);
+        file.Items.Add(new MenuFlyoutSeparator());
         file.Items.Add(Item(Loc.T("Mac", "Menu.Close"), Close, null, VirtualKey.W));
 
         var edit = new MenuBarItem { Title = Loc.T("Mac", "Menu.Edit") };
+        edit.Items.Add(Item(Loc.T("Search", "Tab.Search"), () => SearchBox.Focus(FocusState.Keyboard), "\uE721", VirtualKey.F));
+        edit.Items.Add(new MenuFlyoutSeparator());
         edit.Items.Add(Item(Loc.T("Articles", "Article.CopyLink"), () => OnCopyLink(this, new RoutedEventArgs()), ""));
 
         var view = new MenuBarItem { Title = Loc.T("Mac", "Menu.View") };
@@ -489,12 +800,11 @@ public sealed partial class MainWindow : Window
         view.Items.Add(new MenuFlyoutSeparator());
         view.Items.Add(Item(Loc.T("Articles", "Scroll.Refresh"), () => OnRefresh(this, new RoutedEventArgs()), "", VirtualKey.R));
         view.Items.Add(Item(Loc.T("Articles", "MarkAllRead"), () => OnMarkAllRead(this, new RoutedEventArgs()), "", VirtualKey.K, VirtualKeyModifiers.Control | VirtualKeyModifiers.Shift));
-        var appearance = new MenuFlyoutSubItem { Text = Loc.T("Settings", "Section.Appearance") };
-        foreach (var (label, theme) in new[] { ("System", ElementTheme.Default), ("Light", ElementTheme.Light), ("Dark", ElementTheme.Dark) })
-        {
-            appearance.Items.Add(Item(label, () => Root.RequestedTheme = theme));
-        }
-        view.Items.Add(appearance);
+        hideReadMenuItem = new ToggleMenuFlyoutItem { Text = Loc.T("Articles", "HideReadContent") };
+        hideReadMenuItem.Click += (_, _) => _ = SetHidesRead(hideReadMenuItem.IsChecked);
+        view.Items.Add(hideReadMenuItem);
+        styleSubmenu = new MenuFlyoutSubItem { Text = Loc.T("Articles", "DisplayStyle") };
+        view.Items.Add(styleSubmenu);
 
         var go = new MenuBarItem { Title = Loc.T("Mac", "Menu.Go") };
         go.Items.Add(Item(Loc.T("Browser", "Location.AllContent"), () => SelectAndNavigate("allContent"), "", VirtualKey.Number1));
@@ -544,18 +854,28 @@ public sealed partial class MainWindow : Window
         var menu = new MenuFlyout();
         menu.Items.Add(Item(Loc.T("Articles", "MarkAllRead"), () => _ = engine.Call("markAllRead", new JsonObject { ["location"] = item.Location }), ""));
         menu.Items.Add(Item(Loc.T("Articles", "Scroll.Refresh"), () => _ = engine.Job("refresh", new JsonObject { ["location"] = item.Location }), ""));
+        if (item.ListId != null)
+        {
+            menu.Items.Add(new MenuFlyoutSeparator());
+            menu.Items.Add(Item(Loc.T("Lists", "ListMenu.Edit"), () => _ = EditList(item), "\uE70F"));
+            menu.Items.Add(Item(Loc.T("Lists", "ListMenu.Delete"), () => _ = DeleteList(item), "\uE74D"));
+        }
         if (item.Feed is { } feed)
         {
             menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(Item(Loc.T("Articles", "Article.OpenInBrowser"), () => OpenLink(feed.SiteUrl), ""));
+            menu.Items.Add(Item(Loc.T("Feeds", "FeedMenu.Edit"), () => _ = EditFeed(feed, EditFeedDialog.Tab.About), "\uE70F"));
+            menu.Items.Add(Item(Loc.T("Feeds", "FeedMenu.Rules"), () => _ = EditFeed(feed, EditFeedDialog.Tab.Rules), "\uE71C"));
+            menu.Items.Add(Item(Loc.T("Feeds", "FeedMenu.AddToList"), () => _ = EditFeed(feed, EditFeedDialog.Tab.Lists), "\uE8F4"));
+            menu.Items.Add(Item(Loc.T("Feeds", feed.Muted ? "FeedMenu.Unmute" : "FeedMenu.Mute"), () => _ = SetMuted(feed, !feed.Muted), feed.Muted ? "\uE767" : "\uE74F"));
+            menu.Items.Add(Item(Loc.T("Articles", "Article.OpenInBrowser"), () => OpenLink(feed.SiteUrl), "\uE774"));
             menu.Items.Add(Item(Loc.T("Articles", "Article.CopyLink"), () =>
             {
                 var package = new DataPackage();
                 package.SetText(feed.Url);
                 Clipboard.SetContent(package);
-            }, ""));
+            }, "\uE71B"));
             menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(Item(Loc.T("Feeds", "FeedMenu.Unfollow"), () => _ = Unfollow(feed), ""));
+            menu.Items.Add(Item(Loc.T("Feeds", "FeedMenu.Unfollow"), () => _ = ConfirmUnfollow(feed), "\uE738"));
         }
         ShowContextMenu(menu, sender, e);
     }
@@ -574,7 +894,8 @@ public sealed partial class MainWindow : Window
         Label(SidebarButton, Loc.T("Mac", "Menu.ShowSidebar"));
         Label(ShowSidebarButton, Loc.T("Mac", "Menu.ShowSidebar"));
         Label(AddFeedButton, Loc.T("Feeds", "AddFeed.Title"));
-        Label(UnreadButton, Loc.T("Articles", "Bookmarks.Group.Unread"));
+        Label(UnreadButton, Loc.T("Articles", "HideReadContent"));
+        Label(StyleButton, Loc.T("Articles", "DisplayStyle"));
         Label(MarkAllReadButton, Loc.T("Articles", "MarkAllRead"));
         Label(RefreshButton, Loc.T("Articles", "Scroll.Refresh"));
         Label(CopyLinkButton, Loc.T("Articles", "Article.CopyLink"));
@@ -596,9 +917,21 @@ public sealed partial class MainWindow : Window
         Grid.SetColumnSpan(TitleStack, fits ? 4 : 1);
     }
 
+    bool presenting;
+
+    async Task<ContentDialogResult?> Present(ContentDialog dialog)
+    {
+        if (presenting) return null;
+        presenting = true;
+        dialog.XamlRoot = Root.XamlRoot;
+        dialog.RequestedTheme = Root.ActualTheme;
+        try { return await dialog.ShowAsync(); }
+        finally { presenting = false; }
+    }
+
     async Task ShowMessage(string message)
     {
         var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = "Reader", Content = message, CloseButtonText = "OK" };
-        await dialog.ShowAsync();
+        await Present(dialog);
     }
 }
