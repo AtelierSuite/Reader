@@ -106,11 +106,17 @@
                         },
                         {
                             "title": "Marques Brownlee (YouTube)",
-                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCBJycsmduvYEL83R_U4JriQ"
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCBJycsmduvYEL83R_U4JriQ",
+                            "starterPack": true
                         },
                         {
                             "title": "MIT Technology Review",
                             "feedUrl": "https://www.technologyreview.com/feed/"
+                        },
+                        {
+                            "title": "Mrwhosetheboss (YouTube)",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCMiJRAwDNSNzuYeN2uWa0pA",
+                            "starterPack": true
                         },
                         {
                             "title": "Six Colors",
@@ -219,6 +225,16 @@
                         {
                             "title": "Stack Overflow Blog",
                             "feedUrl": "https://stackoverflow.blog/feed/"
+                        },
+                        {
+                            "title": "The PrimeTime (YouTube)",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCUyeluBRhGPCW4rPe_UvBZQ",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Theo - t3.gg (YouTube)",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCbRP3c757lWg9M-U7TyEkXA",
+                            "starterPack": true
                         }
                     ]
                 },
