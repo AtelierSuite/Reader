@@ -49,8 +49,10 @@ private struct AddFeedStarterPackRow: View {
         topic.starterPackSites
     }
 
-    private var previewNames: String {
-        packSites.prefix(3).map(\.title).joined(separator: ", ")
+    private var subtitleText: String {
+        let countText = String(localized: "SuggestedFeeds.StarterPacks.FeedCount.\(packSites.count)", table: "Feeds")
+        let previewNames = packSites.prefix(3).map(\.title).joined(separator: ", ")
+        return "\(countText) · \(previewNames)"
     }
 
     var body: some View {
@@ -60,20 +62,15 @@ private struct AddFeedStarterPackRow: View {
                 .frame(width: 24)
 
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(topic.localizedTitle)
-                        .lineLimit(1)
-                    Text(String(localized: "SuggestedFeeds.StarterPacks.FeedCount.\(packSites.count)", table: "Feeds"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Text(previewNames)
+                Text(topic.localizedTitle)
+                    .lineLimit(1)
+                Text(subtitleText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
 
-            Spacer()
+            Spacer(minLength: 8)
 
             if isAdded {
                 Image(systemName: "checkmark.circle.fill")
@@ -89,6 +86,7 @@ private struct AddFeedStarterPackRow: View {
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
                 .controlSize(.small)
+                .fixedSize()
             }
         }
     }
