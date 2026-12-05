@@ -1,0 +1,200 @@
+<Window
+    x:Class="Reader.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Reader">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+    <Grid x:Name="Root">
+        <Grid.Resources>
+            <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Width" Value="36" />
+                <Setter Property="Height" Value="32" />
+                <Setter Property="Padding" Value="0" />
+            </Style>
+            <Style x:Key="ToolToggle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Width" Value="36" />
+                <Setter Property="Height" Value="32" />
+                <Setter Property="Padding" Value="0" />
+            </Style>
+            <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="SubtleFillColorTransparentBrush" />
+            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+
+            <DataTemplate x:Key="SidebarItemTemplate" x:DataType="local:SidebarItem">
+                <TreeViewItem ItemsSource="{x:Bind Children}" IsExpanded="{x:Bind IsExpanded, Mode=TwoWay}"
+                              AutomationProperties.Name="{x:Bind Title}">
+                    <Grid ColumnSpacing="10" Height="28">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid Width="18" Height="18" VerticalAlignment="Center">
+                            <FontIcon Glyph="{x:Bind Glyph}" FontSize="15" Visibility="{x:Bind GlyphVisibility}"
+                                      Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                            <Border CornerRadius="4" Visibility="{x:Bind ImageVisibility}">
+                                <Image Source="{x:Bind Icon, Mode=OneWay}" Width="18" Height="18" Stretch="UniformToFill" />
+                            </Border>
+                        </Grid>
+                        <TextBlock Grid.Column="1" Text="{x:Bind Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                   FontWeight="{x:Bind TitleWeight}" Foreground="{x:Bind TitleBrush}" />
+                        <TextBlock Grid.Column="2" Text="{x:Bind UnreadText, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,4,0"
+                                   Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </Grid>
+                </TreeViewItem>
+            </DataTemplate>
+        </Grid.Resources>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid x:Name="TitleBarArea" Height="48">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="140" />
+            </Grid.ColumnDefinitions>
+            <Image Source="Assets/Reader.png" Width="18" Height="18" Margin="14,0,6,0" VerticalAlignment="Center" />
+            <MenuBar x:Name="Menu" Grid.Column="1" VerticalAlignment="Center" />
+            <Grid x:Name="DragRegion" Grid.Column="2" Grid.ColumnSpan="2" Background="Transparent" />
+            <StackPanel x:Name="TitleStack" Grid.ColumnSpan="4" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsHitTestVisible="False" Spacing="6" Margin="12,0,12,0">
+                <TextBlock x:Name="TitleText" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="SubtitleText" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="SidebarColumn" Width="264" />
+                <ColumnDefinition Width="360" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Grid x:Name="SidebarPane" Padding="4,0,4,8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal" Spacing="2" Padding="4,0,4,6">
+                    <Button x:Name="SidebarButton" Style="{StaticResource ToolButton}" Click="OnToggleSidebar"><FontIcon Glyph="&#xE700;" FontSize="16" /></Button>
+                    <Button x:Name="AddFeedButton" Style="{StaticResource ToolButton}" Click="OnAddFeed"><FontIcon Glyph="&#xE710;" FontSize="16" /></Button>
+                </StackPanel>
+                <TreeView x:Name="Sidebar" Grid.Row="1" SelectionMode="Single" CanDragItems="False" AllowDrop="False"
+                          ItemTemplate="{StaticResource SidebarItemTemplate}" />
+            </Grid>
+
+            <Grid x:Name="ListPane" Grid.Column="1" Background="{ThemeResource LayerFillColorDefaultBrush}"
+                  BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,1,1,0" CornerRadius="8,0,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid Padding="14,8,8,6" ColumnSpacing="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="ShowSidebarButton" Style="{StaticResource ToolButton}" Click="OnToggleSidebar" Visibility="Collapsed" Margin="-6,0,4,0"><FontIcon Glyph="&#xE700;" FontSize="16" /></Button>
+                    <TextBlock x:Name="PageTitle" Grid.Column="1" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <ToggleButton x:Name="UnreadButton" Grid.Column="2" Style="{StaticResource ToolToggle}" Click="OnToggleUnread"><FontIcon Glyph="&#xE71C;" FontSize="16" /></ToggleButton>
+                    <Button x:Name="MarkAllReadButton" Grid.Column="3" Style="{StaticResource ToolButton}" Click="OnMarkAllRead"><FontIcon Glyph="&#xE8FB;" FontSize="16" /></Button>
+                    <Button x:Name="RefreshButton" Grid.Column="4" Style="{StaticResource ToolButton}" Click="OnRefresh">
+                        <Grid>
+                            <FontIcon x:Name="RefreshIcon" Glyph="&#xE72C;" FontSize="16" />
+                            <ProgressRing x:Name="RefreshRing" Width="18" Height="18" IsActive="False" IsIndeterminate="False" Visibility="Collapsed" />
+                        </Grid>
+                    </Button>
+                </Grid>
+                <ProgressBar x:Name="LoadingBar" Grid.Row="1" IsIndeterminate="True" Visibility="Collapsed" Margin="0,0,0,2" />
+                <ListView x:Name="ContentList" Grid.Row="2" SelectionMode="Single" Padding="0,0,0,8" ItemContainerTransitions="{x:Null}">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                            <Setter Property="Padding" Value="12,0,12,0" />
+                            <Setter Property="Margin" Value="4,1,4,1" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="local:ContentItem">
+                            <Grid Padding="0,10,0,10" ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="3">
+                                    <Grid ColumnSpacing="6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="14" Height="14" CornerRadius="3" VerticalAlignment="Center">
+                                            <Image Source="{x:Bind FeedIcon}" Stretch="UniformToFill" />
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Text="{x:Bind FeedTitle}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind DateText}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </Grid>
+                                    <Grid ColumnSpacing="6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Ellipse Width="7" Height="7" Fill="{ThemeResource AccentFillColorDefaultBrush}" VerticalAlignment="Top" Margin="0,7,0,0"
+                                                 Visibility="{x:Bind UnreadVisibility, Mode=OneWay}" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind Title}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                                                   FontWeight="SemiBold" Opacity="{x:Bind TitleOpacity, Mode=OneWay}" />
+                                    </Grid>
+                                    <TextBlock Text="{x:Bind Summary}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind SummaryVisibility}" />
+                                </StackPanel>
+                                <Border Grid.Column="1" Width="64" Height="64" CornerRadius="6" VerticalAlignment="Top" Margin="0,2,0,0"
+                                        Visibility="{x:Bind ThumbnailVisibility}" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                    <Image Source="{x:Bind Thumbnail}" Stretch="UniformToFill" />
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <StackPanel x:Name="EmptyState" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" Visibility="Collapsed">
+                    <FontIcon Glyph="&#xE8A1;" FontSize="32" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                    <TextBlock x:Name="EmptyText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+
+            <Grid x:Name="ReaderPane" Grid.Column="2" Background="{ThemeResource LayerFillColorDefaultBrush}"
+                  BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel x:Name="ReaderToolbar" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="2" Padding="8,8,12,6" Visibility="Collapsed">
+                    <Button x:Name="ReadButton" Style="{StaticResource ToolButton}" Click="OnToggleRead"><FontIcon x:Name="ReadIcon" Glyph="&#xE8C3;" FontSize="16" /></Button>
+                    <Button x:Name="BookmarkButton" Style="{StaticResource ToolButton}" Click="OnToggleBookmark"><FontIcon x:Name="BookmarkIcon" Glyph="&#xE8A4;" FontSize="16" /></Button>
+                    <Button x:Name="CopyLinkButton" Style="{StaticResource ToolButton}" Click="OnCopyLink"><FontIcon Glyph="&#xE71B;" FontSize="16" /></Button>
+                    <Button x:Name="BrowserButton" Style="{StaticResource ToolButton}" Click="OnOpenInBrowser"><FontIcon Glyph="&#xE774;" FontSize="16" /></Button>
+                </StackPanel>
+                <ScrollViewer x:Name="ReaderScroll" Grid.Row="1" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="ReaderContent" MaxWidth="720" Padding="40,8,40,64" Spacing="14" HorizontalAlignment="Stretch" />
+                </ScrollViewer>
+                <StackPanel x:Name="ReaderEmpty" Grid.RowSpan="2" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+                    <Image Source="Assets/Reader.png" Width="56" Height="56" Opacity="0.35" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
