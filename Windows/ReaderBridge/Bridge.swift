@@ -103,8 +103,8 @@ final class Bridge {
                 return Encoding.content(text: text, result: result, article: article)
             }, nil)
         case "resolveIcon":
-            guard let domain = json["domain"] as? String, !domain.isEmpty else { throw BridgeError.missing("domain") }
-            return (job { await IconLookup.resolve(domain: domain) ?? NSNull() }, nil)
+            let feed = try self.feed(json)
+            return (job { await IconLookup.resolve(feed: feed) ?? NSNull() }, nil)
         case "today":
             let manager = try manager
             let podcastIDs = manager.feeds.filter(\.isPodcast).map(\.id)

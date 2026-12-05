@@ -12,7 +12,7 @@ namespace Reader;
 /// Today, as the Mac lays it out: greeting, Quick Access and recent content beside rows of cards.
 public sealed class TodayView : Grid
 {
-    public sealed record QuickAccess(string Location, string Title, string Glyph, ImageSource? Icon);
+    public sealed record QuickAccess(string Location, string Title, string Glyph, ImageSource? Icon, string? Section = null);
 
     public event Action<ContentItem>? OpenArticle;
     public event Action<string>? OpenLocation;
@@ -106,13 +106,14 @@ public sealed class TodayView : Grid
                 Width = 56,
                 Height = 56,
                 CornerRadius = new CornerRadius(14),
-                Background = Resource("CardBackgroundFillColorDefaultBrush"),
+                Background = (item.Section != null ? ProviderSymbols.TileBackground(item.Section) : null) ?? Resource("CardBackgroundFillColorDefaultBrush"),
                 BorderBrush = Resource("CardStrokeColorDefaultBrush"),
                 BorderThickness = new Thickness(1),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Child = item.Icon != null
                     ? new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(6), Child = new Image { Source = item.Icon, Stretch = Stretch.UniformToFill } }
-                    : new FontIcon { Glyph = item.Glyph, FontSize = 22, Foreground = Resource("AccentTextFillColorPrimaryBrush") },
+                    : (item.Section != null ? ProviderSymbols.Icon(item.Section, 28) : null)
+                        ?? new FontIcon { Glyph = item.Glyph, FontSize = 22, Foreground = Resource("AccentTextFillColorPrimaryBrush") },
             };
             tile.Children.Add(square);
             tile.Children.Add(new TextBlock

@@ -4,25 +4,92 @@ import FoundationNetworking
 #endif
 import Hanami
 
-/// Finds a site's icon the way Iconography does on Apple platforms (apple-touch-icon, then the web
-/// app manifest, then the page's own icon links), and remembers the answer per domain.
+/// Finds a feed's icon the way Iconography does on Apple platforms: a profile photo for profile feeds,
+/// otherwise the site's apple-touch-icon, web app manifest or icon links. Answers are kept per key.
 enum IconLookup {
 
     private static let storeKey = "Windows.IconURLs"
 
-    static func cached(domain: String) -> String?? {
-        guard let stored = (UserDefaults.standard.dictionary(forKey: storeKey) as? [String: String])?[domain] else { return .none }
+    /// The Mastodon home timeline always shows the Fediverse logo, as on Apple platforms.
+    static func usesServiceIcon(_ feed: Feed) -> Bool {
+        MastodonProvider.isFeedURL(feed.url)
+    }
+
+    static func usesFediverseFallback(_ feed: Feed) -> Bool {
+        feed.isFediverseFeed || usesServiceIcon(feed)
+    }
+
+    static func isProfileBased(_ feed: Feed) -> Bool {
+        if feed.isFediverseFeed { return true }
+        let host = feed.domain.lowercased()
+        let profileHosts = ["youtube.com", "youtu.be", "bsky.app", "instagram.com", "x.com", "twitter.com", "reddit.com", "note.com"]
+        if profileHosts.contains(where: { host == $0 || host.hasSuffix(".\($0)") }) { return true }
+        if host == "netflix.com" || host == "www.netflix.com" || host == "podcasts.apple.com" { return true }
+        if SubstackProvider.isSubstackPublicationHost(host) || PixelfedProvider.isPixelfedHost(host) { return true }
+        if DisplayStyleSetDomains.style(for: host) == .feed { return true }
+        guard let url = URL(string: feed.siteURL) else { return false }
+        return url.path.hasPrefix("/@") || PodcastLinkResolver.showReference(for: url) != nil
+    }
+
+    /// Profile feeds are looked up by their page, everything else by domain.
+    static func key(for feed: Feed) -> String {
+        guard isProfileBased(feed), let url = URL(string: feed.siteURL), let host = url.host else { return feed.domain }
+        if let reference = PodcastLinkResolver.showReference(for: url) {
+            return "podcasts.apple.com/podcast/id\(reference.showID)"
+        }
+        return url.path.isEmpty ? host : host + url.path
+    }
+
+    static func cached(feed: Feed) -> String?? {
+        guard let stored = (UserDefaults.standard.dictionary(forKey: storeKey) as? [String: String])?[key(for: feed)] else { return .none }
         return .some(stored.isEmpty ? nil : stored)
     }
 
-    static func resolve(domain: String) async -> String? {
-        let iconDomain = FeedIconAlternateDomains.iconDomain(for: domain)
-        let found = await find(iconDomain: iconDomain)
+    static func resolve(feed: Feed) async -> String? {
+        let key = key(for: feed)
+        var found: URL?
+        if isProfileBased(feed) {
+            found = await profileAvatar(siteURL: feed.siteURL)
+        }
+        if found == nil, !usesFediverseFallback(feed) {
+            found = await find(iconDomain: FeedIconAlternateDomains.iconDomain(for: feed.domain))
+        }
         var stored = UserDefaults.standard.dictionary(forKey: storeKey) as? [String: String] ?? [:]
-        stored[domain] = found?.absoluteString ?? ""
+        stored[key] = found?.absoluteString ?? ""
         UserDefaults.standard.set(stored, forKey: storeKey)
-        log("Icon", "\(domain): \(found?.absoluteString ?? "no icon")")
+        log("Icon", "\(key): \(found?.absoluteString ?? "no icon")")
         return found?.absoluteString
+    }
+
+    private static func profileAvatar(siteURL: String) async -> URL? {
+        guard let url = URL(string: siteURL) else { return nil }
+        if let artwork = await PodcastLinkResolver.artworkURL(for: url), await isImage(artwork) {
+            return artwork
+        }
+        if let provider = FeedProviderRegistry.metadataFetcher(forSiteURL: url) {
+            if let icon = await provider.fetchMetadata(for: url)?.iconURL, await isImage(icon) {
+                return icon
+            }
+            if let fallback = provider.fallbackIconURL, await isImage(fallback) {
+                return fallback
+            }
+        }
+        guard let (data, base) = await fetch(url), let html = String(data: data, encoding: .utf8),
+              let image = meta(in: html, property: "og:image").flatMap({ URL(string: $0, relativeTo: base)?.absoluteURL }),
+              await isImage(image) else { return nil }
+        return image
+    }
+
+    private static func meta(in html: String, property: String) -> String? {
+        for pattern in ["<meta[^>]+property=\"\(property)\"[^>]+content=\"([^\"]+)\"",
+                        "<meta[^>]+content=\"([^\"]+)\"[^>]+property=\"\(property)\""] {
+            if let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
+               let match = regex.firstMatch(in: html, range: NSRange(html.startIndex..., in: html)),
+               let range = Range(match.range(at: 1), in: html) {
+                return String(html[range]).replacingOccurrences(of: "&amp;", with: "&")
+            }
+        }
+        return nil
     }
 
     private static func find(iconDomain: String) async -> URL? {

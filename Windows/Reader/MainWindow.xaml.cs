@@ -116,10 +116,15 @@ public sealed partial class MainWindow : Window
 
     async Task LookUpIcons()
     {
-        var domains = feeds.Values.Where(feed => feed.NeedsIconLookup && feed.Domain.Length > 0 && iconLookups.Add(feed.Domain))
-            .Select(feed => feed.Domain).Distinct().ToList();
-        if (domains.Count == 0) return;
-        var results = await Task.WhenAll(domains.Select(domain => engine.Job("resolveIcon", new JsonObject { ["domain"] = domain })));
+        var pending = feeds.Values.Where(feed => feed.NeedsIconLookup && feed.IconKey.Length > 0 && iconLookups.Add(feed.IconKey)).ToList();
+        if (pending.Count == 0) return;
+        using var slots = new SemaphoreSlim(6);
+        var results = await Task.WhenAll(pending.Select(async feed =>
+        {
+            await slots.WaitAsync();
+            try { return await engine.Job("resolveIcon", new JsonObject { ["id"] = feed.Id }); }
+            finally { slots.Release(); }
+        }));
         if (results.Any(result => result.Ok && result.Result.ValueKind == JsonValueKind.String)) await LoadSidebar();
     }
 
@@ -216,6 +221,7 @@ public sealed partial class MainWindow : Window
                     Location = $"section:{section}",
                     Title = SectionTitle(section),
                     Glyph = SectionGlyph(section),
+                    Section = section,
                     Unread = sectionFeeds.Where(feed => !feed.Muted).Sum(feed => feed.Unread),
                     IsExpanded = !expanded.Contains($"section:{section}") && sectionFeeds.Count <= 30,
                 };
@@ -654,7 +660,7 @@ public sealed partial class MainWindow : Window
         if (generation != listGeneration || !result.Ok) return;
         var quickAccess = sidebarItems.SelectMany(item => item.IsGroup ? item.Children.AsEnumerable() : [item])
             .Where(item => item.Location != "today" && !item.Location.StartsWith("group:"))
-            .Select(item => new TodayView.QuickAccess(item.Location, item.Title, item.Glyph, item.Icon));
+            .Select(item => new TodayView.QuickAccess(item.Location, item.Title, item.Glyph, item.Icon, item.Section));
         TodayPane.Show(result.Result, feeds, quickAccess);
         ListPane.Visibility = Visibility.Collapsed;
         TodayPane.Visibility = Visibility.Visible;

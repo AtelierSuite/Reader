@@ -15,6 +15,7 @@ on:
       - "Apple/Shared/Strings/**"
       - "Apple/Mac/Strings/**"
       - "Apple/App/Suggested Feeds/Feeds.json"
+      - "Apple/Shared/Assets.xcassets/provider.*/**"
       - "Package.swift"
       - ".github/workflows/windows.yml"
   pull_request:
@@ -24,6 +25,7 @@ on:
       - "Apple/Shared/Strings/**"
       - "Apple/Mac/Strings/**"
       - "Apple/App/Suggested Feeds/Feeds.json"
+      - "Apple/Shared/Assets.xcassets/provider.*/**"
       - "Package.swift"
       - ".github/workflows/windows.yml"
   workflow_dispatch:

@@ -45,14 +45,28 @@ enum Encoding {
             "url": feed.url,
             "siteURL": feed.siteURL,
             "domain": feed.domain,
-            "iconURL": feed.customIconURL ?? feed.iconURL ?? IconLookup.cached(domain: feed.domain).flatMap { $0 } ?? NSNull(),
-            "needsIconLookup": feed.customIconURL == nil && feed.iconURL == nil && IconLookup.cached(domain: feed.domain) == nil,
+            "iconURL": iconURL(for: feed) ?? NSNull(),
+            "needsIconLookup": needsIconLookup(feed),
+            "iconKey": IconLookup.key(for: feed),
+            "fediverseIcon": IconLookup.usesFediverseFallback(feed),
             "section": feed.feedSection.rawValue,
             "muted": feed.isMuted,
             "podcast": feed.isPodcast,
             "openMode": UserDefaults.standard.string(forKey: FeedSyncedSettings.openModeKey(feedID: feed.id)) ?? NSNull(),
             "unread": manager.effectiveUnreadCount(forFeedID: feed.id),
         ]
+    }
+
+    private static func iconURL(for feed: Feed) -> String? {
+        if let custom = feed.customIconURL { return custom }
+        if IconLookup.usesServiceIcon(feed) { return nil }
+        let looked = IconLookup.cached(feed: feed).flatMap { $0 }
+        return IconLookup.isProfileBased(feed) ? looked ?? feed.iconURL : feed.iconURL ?? looked
+    }
+
+    private static func needsIconLookup(_ feed: Feed) -> Bool {
+        guard feed.customIconURL == nil, !IconLookup.usesServiceIcon(feed), IconLookup.cached(feed: feed) == nil else { return false }
+        return IconLookup.isProfileBased(feed) || feed.iconURL == nil
     }
 
     static func article(_ article: Article, in manager: FeedManager) -> [String: Any] {

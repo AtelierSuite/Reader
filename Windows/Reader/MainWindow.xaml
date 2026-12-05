@@ -38,6 +38,7 @@
                         <Grid Width="18" Height="18" VerticalAlignment="Center">
                             <FontIcon Glyph="{x:Bind Glyph}" FontSize="15" Visibility="{x:Bind GlyphVisibility}"
                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                            <ContentControl Content="{x:Bind Symbol}" IsTabStop="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             <Border CornerRadius="4" Visibility="{x:Bind ImageVisibility}">
                                 <Image Source="{x:Bind Icon, Mode=OneWay}" Width="18" Height="18" Stretch="UniformToFill" />
                             </Border>

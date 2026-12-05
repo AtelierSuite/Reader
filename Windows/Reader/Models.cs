@@ -21,6 +21,8 @@ public sealed class Feed
     public int Unread;
     public string? OpenMode;
     public bool NeedsIconLookup;
+    public string IconKey = "";
+    public bool FediverseIcon;
 
     public static Feed Parse(JsonElement e) => new()
     {
@@ -35,6 +37,8 @@ public sealed class Feed
         Unread = e.GetProperty("unread").GetInt32(),
         OpenMode = Json.String(e, "openMode"),
         NeedsIconLookup = e.TryGetProperty("needsIconLookup", out var lookup) && lookup.ValueKind == JsonValueKind.True,
+        IconKey = Json.String(e, "iconKey") ?? "",
+        FediverseIcon = e.TryGetProperty("fediverseIcon", out var fediverse) && fediverse.ValueKind == JsonValueKind.True,
     };
 }
 
@@ -47,8 +51,19 @@ public static class FeedIcons
     {
         if (feed == null) return null;
         var address = feed.IconUrl;
+        if (string.IsNullOrEmpty(address) && feed.FediverseIcon) return Fediverse();
         if (string.IsNullOrEmpty(address) && !string.IsNullOrEmpty(feed.Domain)) address = $"https://{feed.Domain}/favicon.ico";
         return Icon(address);
+    }
+
+    static SvgImageSource? fediverse;
+
+    static ImageSource Fediverse()
+    {
+        if (fediverse != null) return fediverse;
+        fediverse = new SvgImageSource { RasterizePixelWidth = 64, RasterizePixelHeight = 64 };
+        _ = ProviderSymbols.LoadSvg(fediverse, Path.Combine(AppContext.BaseDirectory, "Assets", "Fediverse.svg"));
+        return fediverse;
     }
 
     static readonly HttpClient http = new();
@@ -103,6 +118,7 @@ public sealed class SidebarItem : INotifyPropertyChanged
     public string Title { get; init; } = "";
     public string Glyph { get; init; } = "";
     public ImageSource? Icon { get; init; }
+    public string? Section { get; init; }
     public bool IsGroup { get; init; }
     public ObservableCollection<SidebarItem> Children { get; } = new();
     public bool IsExpanded { get; set; } = true;
@@ -119,7 +135,10 @@ public sealed class SidebarItem : INotifyPropertyChanged
     }
 
     public string UnreadText => unread > 0 ? unread.ToString("N0") : "";
-    public Visibility GlyphVisibility => Icon == null && !IsGroup ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility GlyphVisibility => Icon == null && !IsGroup && !HasSymbol ? Visibility.Visible : Visibility.Collapsed;
+    bool HasSymbol => Section != null && ProviderSymbols.Has(Section);
+    // A fresh element per binding, since recycled TreeView containers can't share one.
+    public UIElement? Symbol => HasSymbol ? ProviderSymbols.Icon(Section!, 16) : null;
     public Visibility ImageVisibility => Icon != null ? Visibility.Visible : Visibility.Collapsed;
     public Windows.UI.Text.FontWeight TitleWeight => IsGroup ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
     public Brush TitleBrush => (Brush)Application.Current.Resources[IsGroup ? "TextFillColorSecondaryBrush" : "TextFillColorPrimaryBrush"];
