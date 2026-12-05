@@ -9,11 +9,13 @@
                     "sites": [
                         {
                             "title": "Al Jazeera",
-                            "feedUrl": "https://www.aljazeera.com/xml/rss/all.xml"
+                            "feedUrl": "https://www.aljazeera.com/xml/rss/all.xml",
+                            "starterPack": true
                         },
                         {
                             "title": "BBC News - Top Stories",
-                            "feedUrl": "https://feeds.bbci.co.uk/news/rss.xml"
+                            "feedUrl": "https://feeds.bbci.co.uk/news/rss.xml",
+                            "starterPack": true
                         },
                         {
                             "title": "BBC News - World",
@@ -21,25 +23,48 @@
                         },
                         {
                             "title": "Deutsche Welle",
-                            "feedUrl": "https://rss.dw.com/rdf/rss-en-all"
+                            "feedUrl": "https://rss.dw.com/rdf/rss-en-all",
+                            "starterPack": true
                         },
                         {
                             "title": "France 24",
                             "feedUrl": "https://www.france24.com/en/rss"
                         },
                         {
+                            "title": "Global Voices",
+                            "feedUrl": "https://globalvoices.org/feed/"
+                        },
+                        {
+                            "title": "NPR - World",
+                            "feedUrl": "https://feeds.npr.org/1004/rss.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Rest of World",
+                            "feedUrl": "https://restofworld.org/feed/latest/"
+                        },
+                        {
                             "title": "Sky News - World",
                             "feedUrl": "https://feeds.skynews.com/feeds/rss/world.xml"
                         },
                         {
+                            "title": "The Conversation - Global",
+                            "feedUrl": "https://theconversation.com/global/articles.atom"
+                        },
+                        {
                             "title": "The Guardian - World",
-                            "feedUrl": "https://www.theguardian.com/world/rss"
+                            "feedUrl": "https://www.theguardian.com/world/rss",
+                            "starterPack": true
                         }
                     ]
                 },
                 {
                     "title": "Technology",
                     "sites": [
+                        {
+                            "title": "404 Media",
+                            "feedUrl": "https://www.404media.co/rss/"
+                        },
                         {
                             "title": "9to5Google",
                             "feedUrl": "https://9to5google.com/feed/"
@@ -49,8 +74,18 @@
                             "feedUrl": "https://9to5mac.com/feed/"
                         },
                         {
+                            "title": "Apple Newsroom",
+                            "feedUrl": "https://www.apple.com/newsroom/rss-feed.rss"
+                        },
+                        {
                             "title": "Ars Technica",
-                            "feedUrl": "https://feeds.arstechnica.com/arstechnica/index"
+                            "feedUrl": "https://feeds.arstechnica.com/arstechnica/index",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Daring Fireball",
+                            "feedUrl": "https://daringfireball.net/feeds/json",
+                            "starterPack": true
                         },
                         {
                             "title": "Engadget",
@@ -58,11 +93,34 @@
                         },
                         {
                             "title": "Hacker News",
-                            "feedUrl": "https://news.ycombinator.com/rss"
+                            "feedUrl": "https://news.ycombinator.com/rss",
+                            "starterPack": true
                         },
                         {
                             "title": "MacRumors",
                             "feedUrl": "https://feeds.macrumors.com/MacRumors-All"
+                        },
+                        {
+                            "title": "MacStories",
+                            "feedUrl": "https://www.macstories.net/feed/"
+                        },
+                        {
+                            "title": "Marques Brownlee (YouTube)",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCBJycsmduvYEL83R_U4JriQ",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "MIT Technology Review",
+                            "feedUrl": "https://www.technologyreview.com/feed/"
+                        },
+                        {
+                            "title": "Mrwhosetheboss (YouTube)",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCMiJRAwDNSNzuYeN2uWa0pA",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Six Colors",
+                            "feedUrl": "https://sixcolors.com/feed/"
                         },
                         {
                             "title": "Slashdot",
@@ -77,8 +135,18 @@
                             "feedUrl": "https://www.techradar.com/feeds.xml"
                         },
                         {
+                            "title": "The Register",
+                            "feedUrl": "https://www.theregister.com/headlines.atom"
+                        },
+                        {
                             "title": "The Verge",
-                            "feedUrl": "https://www.theverge.com/rss/index.xml"
+                            "feedUrl": "https://www.theverge.com/rss/index.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Tom's Hardware",
+                            "feedUrl": "https://www.tomshardware.com/feeds/all",
+                            "starterPack": true
                         },
                         {
                             "title": "VentureBeat",
@@ -95,15 +163,118 @@
                     ]
                 },
                 {
+                    "title": "Developer",
+                    "sites": [
+                        {
+                            "title": "Cloudflare Blog",
+                            "feedUrl": "https://blog.cloudflare.com/rss/",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "CSS-Tricks",
+                            "feedUrl": "https://css-tricks.com/feed/"
+                        },
+                        {
+                            "title": "Fireship (YouTube)",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCsBjURrPoezykLs9EqgamOA",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "GitHub Blog",
+                            "feedUrl": "https://github.blog/feed/",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Go Blog",
+                            "feedUrl": "https://go.dev/blog/feed.atom"
+                        },
+                        {
+                            "title": "Julia Evans",
+                            "feedUrl": "https://jvns.ca/atom.xml"
+                        },
+                        {
+                            "title": "Lobsters",
+                            "feedUrl": "https://lobste.rs/rss",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "LWN.net",
+                            "feedUrl": "https://lwn.net/headlines/rss"
+                        },
+                        {
+                            "title": "Martin Fowler",
+                            "feedUrl": "https://martinfowler.com/feed.atom"
+                        },
+                        {
+                            "title": "Programming (Lemmy)",
+                            "feedUrl": "https://programming.dev/feeds/c/programming.xml"
+                        },
+                        {
+                            "title": "Rust Blog",
+                            "feedUrl": "https://blog.rust-lang.org/feed.xml"
+                        },
+                        {
+                            "title": "Simon Willison's Weblog",
+                            "feedUrl": "https://simonwillison.net/atom/everything/",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Smashing Magazine",
+                            "feedUrl": "https://www.smashingmagazine.com/feed/"
+                        },
+                        {
+                            "title": "Stack Overflow Blog",
+                            "feedUrl": "https://stackoverflow.blog/feed/"
+                        },
+                        {
+                            "title": "The PrimeTime (YouTube)",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCUyeluBRhGPCW4rPe_UvBZQ",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Theo - t3.gg (YouTube)",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCbRP3c757lWg9M-U7TyEkXA",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
                     "title": "Science",
                     "sites": [
+                        {
+                            "title": "Ars Technica - Science",
+                            "feedUrl": "https://feeds.arstechnica.com/arstechnica/science",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "arXiv - Astrophysics",
+                            "feedUrl": "https://rss.arxiv.org/rss/astro-ph"
+                        },
+                        {
+                            "title": "arXiv - Computer Science (AI)",
+                            "feedUrl": "https://rss.arxiv.org/rss/cs.AI"
+                        },
+                        {
+                            "title": "arXiv - Physics",
+                            "feedUrl": "https://rss.arxiv.org/rss/physics"
+                        },
+                        {
+                            "title": "Kurzgesagt – In a Nutshell (YouTube)",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCsXVk37bltHxD1rDPwtNM8Q"
+                        },
                         {
                             "title": "Live Science",
                             "feedUrl": "https://www.livescience.com/feeds.xml"
                         },
                         {
+                            "title": "MIT News",
+                            "feedUrl": "https://news.mit.edu/rss/feed",
+                            "starterPack": true
+                        },
+                        {
                             "title": "NASA Breaking News",
-                            "feedUrl": "https://www.nasa.gov/feed/"
+                            "feedUrl": "https://www.nasa.gov/feed/",
+                            "starterPack": true
                         },
                         {
                             "title": "Nature",
@@ -118,12 +289,18 @@
                             "feedUrl": "https://phys.org/rss-feed/"
                         },
                         {
+                            "title": "Quanta Magazine",
+                            "feedUrl": "https://api.quantamagazine.org/feed/",
+                            "starterPack": true
+                        },
+                        {
                             "title": "Science (AAAS) - Latest News",
                             "feedUrl": "https://www.science.org/rss/news_current.xml"
                         },
                         {
                             "title": "Science News",
-                            "feedUrl": "https://www.sciencenews.org/feed"
+                            "feedUrl": "https://www.sciencenews.org/feed",
+                            "starterPack": true
                         },
                         {
                             "title": "ScienceDaily",
@@ -132,6 +309,144 @@
                         {
                             "title": "Space.com",
                             "feedUrl": "https://www.space.com/feeds.xml"
+                        },
+                        {
+                            "title": "The Conversation - Science",
+                            "feedUrl": "https://theconversation.com/global/topics/science-11/articles.atom"
+                        }
+                    ]
+                },
+                {
+                    "title": "Security",
+                    "sites": [
+                        {
+                            "title": "BleepingComputer",
+                            "feedUrl": "https://www.bleepingcomputer.com/feed/",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "CISA Advisories",
+                            "feedUrl": "https://www.cisa.gov/cybersecurity-advisories/all.xml"
+                        },
+                        {
+                            "title": "Google Project Zero",
+                            "feedUrl": "https://googleprojectzero.blogspot.com/feeds/posts/default"
+                        },
+                        {
+                            "title": "Infosec Exchange (Mastodon)",
+                            "feedUrl": "mastodon-timeline://infosec.exchange/local",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Krebs on Security",
+                            "feedUrl": "https://krebsonsecurity.com/feed/",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Schneier on Security",
+                            "feedUrl": "https://www.schneier.com/feed/atom/",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "The Hacker News",
+                            "feedUrl": "https://feeds.feedburner.com/TheHackersNews"
+                        },
+                        {
+                            "title": "Troy Hunt",
+                            "feedUrl": "https://www.troyhunt.com/rss/",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Gaming",
+                    "sites": [
+                        {
+                            "title": "Digital Foundry (YouTube)",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UC9PBzalIcEQCsiIkq36PyUA",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Eurogamer",
+                            "feedUrl": "https://www.eurogamer.net/feed",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "GameDev Place (Mastodon)",
+                            "feedUrl": "mastodon-timeline://mastodon.gamedev.place/local",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Gematsu",
+                            "feedUrl": "https://www.gematsu.com/feed"
+                        },
+                        {
+                            "title": "IGN",
+                            "feedUrl": "https://feeds.feedburner.com/ign/all"
+                        },
+                        {
+                            "title": "Nintendo Life",
+                            "feedUrl": "https://www.nintendolife.com/feeds/latest"
+                        },
+                        {
+                            "title": "PC Gamer",
+                            "feedUrl": "https://www.pcgamer.com/feeds.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Push Square",
+                            "feedUrl": "https://www.pushsquare.com/feeds/latest"
+                        },
+                        {
+                            "title": "Rock Paper Shotgun",
+                            "feedUrl": "https://www.rockpapershotgun.com/feed",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Culture",
+                    "sites": [
+                        {
+                            "title": "Aeon",
+                            "feedUrl": "https://aeon.co/feed.rss",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Colossal",
+                            "feedUrl": "https://www.thisiscolossal.com/feed/",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Designboom",
+                            "feedUrl": "https://www.designboom.com/feed/"
+                        },
+                        {
+                            "title": "Kottke.org",
+                            "feedUrl": "https://feeds.kottke.org/main",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Open Culture",
+                            "feedUrl": "https://www.openculture.com/feed"
+                        },
+                        {
+                            "title": "PetaPixel",
+                            "feedUrl": "https://petapixel.com/feed/"
+                        },
+                        {
+                            "title": "The Guardian - Culture",
+                            "feedUrl": "https://www.theguardian.com/uk/culture/rss",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "The Marginalian",
+                            "feedUrl": "https://www.themarginalian.org/feed/"
+                        },
+                        {
+                            "title": "The Public Domain Review",
+                            "feedUrl": "https://publicdomainreview.org/rss.xml",
+                            "starterPack": true
                         }
                     ]
                 },
@@ -139,12 +454,32 @@
                     "title": "Economics",
                     "sites": [
                         {
+                            "title": "BBC News - Business",
+                            "feedUrl": "https://feeds.bbci.co.uk/news/business/rss.xml",
+                            "starterPack": true
+                        },
+                        {
                             "title": "Financial Times",
                             "feedUrl": "https://www.ft.com/rss/home"
                         },
                         {
+                            "title": "Marginal Revolution",
+                            "feedUrl": "https://marginalrevolution.com/feed",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Noahpinion",
+                            "feedUrl": "https://www.noahpinion.blog/feed",
+                            "starterPack": true
+                        },
+                        {
                             "title": "The Economist",
                             "feedUrl": "https://www.economist.com/finance-and-economics/rss.xml"
+                        },
+                        {
+                            "title": "The Guardian - Economics",
+                            "feedUrl": "https://www.theguardian.com/business/economics/rss",
+                            "starterPack": true
                         }
                     ]
                 },
@@ -152,8 +487,33 @@
                     "title": "Business",
                     "sites": [
                         {
+                            "title": "Fast Company",
+                            "feedUrl": "https://www.fastcompany.com/latest/rss",
+                            "starterPack": true
+                        },
+                        {
                             "title": "Forbes",
                             "feedUrl": "https://www.forbes.com/innovation/feed2"
+                        },
+                        {
+                            "title": "MIT Sloan Management Review",
+                            "feedUrl": "https://sloanreview.mit.edu/feed/",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "NPR - Business",
+                            "feedUrl": "https://feeds.npr.org/1006/rss.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Stratechery",
+                            "feedUrl": "https://stratechery.com/feed/",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "The Guardian - Business",
+                            "feedUrl": "https://www.theguardian.com/uk/business/rss",
+                            "starterPack": true
                         }
                     ]
                 },
@@ -162,11 +522,31 @@
                     "sites": [
                         {
                             "title": "BBC Sport",
-                            "feedUrl": "https://feeds.bbci.co.uk/sport/rss.xml"
+                            "feedUrl": "https://feeds.bbci.co.uk/sport/rss.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "BBC Sport - Football",
+                            "feedUrl": "https://feeds.bbci.co.uk/sport/football/rss.xml"
+                        },
+                        {
+                            "title": "ESPN - Top Headlines",
+                            "feedUrl": "https://www.espn.com/espn/rss/news",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Formula 1 - News",
+                            "feedUrl": "https://www.formula1.com/en/latest/all.xml",
+                            "starterPack": true
                         },
                         {
                             "title": "Sky Sports",
                             "feedUrl": "https://www.skysports.com/rss/12040"
+                        },
+                        {
+                            "title": "The Guardian - Sport",
+                            "feedUrl": "https://www.theguardian.com/uk/sport/rss",
+                            "starterPack": true
                         }
                     ]
                 },
@@ -174,8 +554,13 @@
                     "title": "System Status",
                     "sites": [
                         {
+                            "title": "Akamai Status",
+                            "feedUrl": "https://www.akamaistatus.com/history.rss"
+                        },
+                        {
                             "title": "Apple Developer - Releases",
-                            "feedUrl": "https://developer.apple.com/news/releases/rss/releases.rss"
+                            "feedUrl": "https://developer.apple.com/news/releases/rss/releases.rss",
+                            "starterPack": true
                         },
                         {
                             "title": "Atlassian Status",
@@ -183,7 +568,8 @@
                         },
                         {
                             "title": "AWS Health Dashboard",
-                            "feedUrl": "https://status.aws.amazon.com/rss/all.rss"
+                            "feedUrl": "https://status.aws.amazon.com/rss/all.rss",
+                            "starterPack": true
                         },
                         {
                             "title": "Bluesky Status",
@@ -191,11 +577,13 @@
                         },
                         {
                             "title": "Claude Status",
-                            "feedUrl": "https://status.claude.com/history.rss"
+                            "feedUrl": "https://status.claude.com/history.rss",
+                            "starterPack": true
                         },
                         {
                             "title": "Cloudflare Status",
-                            "feedUrl": "https://www.cloudflarestatus.com/history.atom"
+                            "feedUrl": "https://www.cloudflarestatus.com/history.atom",
+                            "starterPack": true
                         },
                         {
                             "title": "DigitalOcean Status",
@@ -218,8 +606,13 @@
                             "feedUrl": "https://status.figma.com/history.rss"
                         },
                         {
+                            "title": "Firebase Status",
+                            "feedUrl": "https://status.firebase.google.com/en/feed.atom"
+                        },
+                        {
                             "title": "GitHub Status",
-                            "feedUrl": "https://www.githubstatus.com/history.rss"
+                            "feedUrl": "https://www.githubstatus.com/history.rss",
+                            "starterPack": true
                         },
                         {
                             "title": "GitLab Status",
@@ -236,6 +629,10 @@
                         {
                             "title": "Heroku Status",
                             "feedUrl": "https://status.heroku.com/feed"
+                        },
+                        {
+                            "title": "Linear Status",
+                            "feedUrl": "https://linearstatus.com/history.rss"
                         },
                         {
                             "title": "Netlify Status",
@@ -256,6 +653,10 @@
                         {
                             "title": "Slack Status",
                             "feedUrl": "https://slack-status.com/feed/rss"
+                        },
+                        {
+                            "title": "Stripe Status",
+                            "feedUrl": "https://www.stripestatus.com/history.rss"
                         },
                         {
                             "title": "Supabase Status",
@@ -284,7 +685,8 @@
                     "sites": [
                         {
                             "title": "3Blue1Brown",
-                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCYO_jab_esuFRV4b17AJtAw"
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCYO_jab_esuFRV4b17AJtAw",
+                            "starterPack": true
                         },
                         {
                             "title": "Al Jazeera English",
@@ -303,12 +705,25 @@
                             "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UC16niRr50-MSBwiO3YDb3RA"
                         },
                         {
+                            "title": "CGP Grey",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2C_jShtL725hvbm1arSV9w"
+                        },
+                        {
+                            "title": "Computerphile",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UC9-y-6csu5WGm29I7JiwpnA"
+                        },
+                        {
+                            "title": "CrashCourse",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCX6b17PVsYBQ0ip5gyeme-Q"
+                        },
+                        {
                             "title": "DW News",
                             "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCknLrEdhRCp1aegoMqRaCZg"
                         },
                         {
                             "title": "Fireship",
-                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCsBjURrPoezykLs9EqgamOA"
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCsBjURrPoezykLs9EqgamOA",
+                            "starterPack": true
                         },
                         {
                             "title": "Google for Developers",
@@ -316,7 +731,8 @@
                         },
                         {
                             "title": "Kurzgesagt – In a Nutshell",
-                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCsXVk37bltHxD1rDPwtNM8Q"
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCsXVk37bltHxD1rDPwtNM8Q",
+                            "starterPack": true
                         },
                         {
                             "title": "Linus Tech Tips",
@@ -324,7 +740,8 @@
                         },
                         {
                             "title": "Marques Brownlee",
-                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCBJycsmduvYEL83R_U4JriQ"
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCBJycsmduvYEL83R_U4JriQ",
+                            "starterPack": true
                         },
                         {
                             "title": "Mrwhosetheboss",
@@ -333,6 +750,14 @@
                         {
                             "title": "NASA",
                             "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCLA_DiR1FfKNvjuUpBHmylQ"
+                        },
+                        {
+                            "title": "Numberphile",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCoxcjq-8xIDTYp3uz647V5A"
+                        },
+                        {
+                            "title": "Practical Engineering",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCMOqf8ab-42UUQIdVoKwjlQ"
                         },
                         {
                             "title": "Reuters",
@@ -347,12 +772,21 @@
                             "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UC6107grRI4m0o2-emgoDnAA"
                         },
                         {
+                            "title": "Technology Connections",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCy0tKL1T7wFoYcxCe0xjN6Q"
+                        },
+                        {
                             "title": "The Verge",
                             "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCddiUEpeqJcYeBxX1IVBKvQ"
                         },
                         {
                             "title": "Veritasium",
-                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCHnyfMqiRRG1u-2MsSQLbXA"
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCHnyfMqiRRG1u-2MsSQLbXA",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Wendover Productions",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UC9RM-iSvTu1uPJb8X5yp3EQ"
                         }
                     ]
                 },
@@ -361,35 +795,130 @@
                     "sites": [
                         {
                             "title": "99% Invisible",
-                            "feedUrl": "https://feeds.99percentinvisible.org/99percentinvisible"
+                            "feedUrl": "https://feeds.simplecast.com/BqbsxVfO",
+                            "starterPack": true
                         },
                         {
                             "title": "Accidental Tech Podcast",
-                            "feedUrl": "https://atp.fm/rss"
+                            "feedUrl": "https://atp.fm/rss",
+                            "starterPack": true
                         },
                         {
                             "title": "BBC Global News Podcast",
-                            "feedUrl": "https://podcasts.files.bbci.co.uk/p02nq0gn.rss"
+                            "feedUrl": "https://podcasts.files.bbci.co.uk/p02nq0gn.rss",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Connected (Relay)",
+                            "feedUrl": "https://www.relay.fm/connected/feed"
+                        },
+                        {
+                            "title": "Cortex (Relay)",
+                            "feedUrl": "https://www.relay.fm/cortex/feed"
                         },
                         {
                             "title": "Darknet Diaries",
-                            "feedUrl": "https://feeds.megaphone.fm/darknetdiaries"
+                            "feedUrl": "https://feeds.megaphone.fm/darknetdiaries",
+                            "starterPack": true
                         },
                         {
                             "title": "Houston We Have a Podcast",
                             "feedUrl": "https://www.nasa.gov/feeds/podcasts/houston-we-have-a-podcast"
                         },
                         {
+                            "title": "Lex Fridman Podcast",
+                            "feedUrl": "https://lexfridman.com/feed/podcast/"
+                        },
+                        {
+                            "title": "Science Vs",
+                            "feedUrl": "https://feeds.megaphone.fm/sciencevs"
+                        },
+                        {
+                            "title": "Syntax",
+                            "feedUrl": "https://feed.syntax.fm/"
+                        },
+                        {
+                            "title": "The Talk Show with John Gruber",
+                            "feedUrl": "https://daringfireball.net/thetalkshow/rss"
+                        },
+                        {
                             "title": "The Vergecast",
-                            "feedUrl": "https://feeds.megaphone.fm/vergecast"
+                            "feedUrl": "https://feeds.megaphone.fm/vergecast",
+                            "starterPack": true
                         },
                         {
                             "title": "This Week in Tech",
                             "feedUrl": "https://feeds.twit.tv/twit.xml"
                         },
                         {
+                            "title": "Upgrade (Relay)",
+                            "feedUrl": "https://www.relay.fm/upgrade/feed"
+                        },
+                        {
                             "title": "Waveform: The MKBHD Podcast",
                             "feedUrl": "https://feeds.megaphone.fm/STU4418364045"
+                        }
+                    ]
+                },
+                {
+                    "title": "Fediverse",
+                    "sites": [
+                        {
+                            "title": "EFF (@eff)",
+                            "feedUrl": "https://mastodon.social/@eff.rss",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Fosstodon (Local Timeline)",
+                            "feedUrl": "mastodon-timeline://fosstodon.org/local",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Hachyderm (Local Timeline)",
+                            "feedUrl": "mastodon-timeline://hachyderm.io/local",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Internet Archive (@internetarchive)",
+                            "feedUrl": "https://mastodon.archive.org/@internetarchive.rss"
+                        },
+                        {
+                            "title": "Lemmy - Linux",
+                            "feedUrl": "https://lemmy.ml/feeds/c/linux.xml"
+                        },
+                        {
+                            "title": "Lemmy - Science",
+                            "feedUrl": "https://lemmy.world/feeds/c/science.xml"
+                        },
+                        {
+                            "title": "Lemmy - Technology",
+                            "feedUrl": "https://lemmy.world/feeds/c/technology.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Lemmy - World News",
+                            "feedUrl": "https://lemmy.world/feeds/c/world.xml"
+                        },
+                        {
+                            "title": "Mastodon Blog",
+                            "feedUrl": "https://blog.joinmastodon.org/index.xml"
+                        },
+                        {
+                            "title": "Mastodon Official (@Mastodon)",
+                            "feedUrl": "https://mastodon.social/@Mastodon.rss",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "TechHub (Local Timeline)",
+                            "feedUrl": "mastodon-timeline://techhub.social/local"
+                        },
+                        {
+                            "title": "W3C (@w3c)",
+                            "feedUrl": "https://w3c.social/@w3c.rss"
+                        },
+                        {
+                            "title": "Wikimedia (@wikipedia)",
+                            "feedUrl": "https://wikis.world/@wikipedia.rss"
                         }
                     ]
                 }
@@ -416,19 +945,17 @@
                         },
                         {
                             "title": "NPR News",
-                            "feedUrl": "https://feeds.npr.org/1001/rss.xml"
+                            "feedUrl": "https://feeds.npr.org/1001/rss.xml",
+                            "starterPack": true
                         },
                         {
                             "title": "PBS NewsHour",
-                            "feedUrl": "https://www.pbs.org/newshour/feeds/rss/headlines"
+                            "feedUrl": "https://www.pbs.org/newshour/feeds/rss/headlines",
+                            "starterPack": true
                         },
                         {
                             "title": "The New York Times - Homepage",
                             "feedUrl": "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"
-                        },
-                        {
-                            "title": "The Washington Post - World",
-                            "feedUrl": "https://feeds.washingtonpost.com/rss/world"
                         }
                     ]
                 },
@@ -437,11 +964,13 @@
                     "sites": [
                         {
                             "title": "NPR - Politics",
-                            "feedUrl": "https://feeds.npr.org/1014/rss.xml"
+                            "feedUrl": "https://feeds.npr.org/1014/rss.xml",
+                            "starterPack": true
                         },
                         {
                             "title": "Politico",
-                            "feedUrl": "https://rss.politico.com/politics-news.xml"
+                            "feedUrl": "https://rss.politico.com/politics-news.xml",
+                            "starterPack": true
                         },
                         {
                             "title": "The Hill",
@@ -449,19 +978,17 @@
                         },
                         {
                             "title": "The Intercept",
-                            "feedUrl": "https://theintercept.com/feed/?lang=en"
+                            "feedUrl": "https://theintercept.com/feed/?lang=en",
+                            "starterPack": true
                         },
                         {
                             "title": "The New York Times - Politics",
                             "feedUrl": "https://rss.nytimes.com/services/xml/rss/nyt/Politics.xml"
                         },
                         {
-                            "title": "The Washington Post - Politics",
-                            "feedUrl": "https://feeds.washingtonpost.com/rss/politics"
-                        },
-                        {
                             "title": "Vox - World Politics",
-                            "feedUrl": "https://www.vox.com/rss/world-politics/index.xml"
+                            "feedUrl": "https://www.vox.com/rss/world-politics/index.xml",
+                            "starterPack": true
                         }
                     ]
                 },
@@ -470,7 +997,8 @@
                     "sites": [
                         {
                             "title": "CNBC - Economy",
-                            "feedUrl": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258"
+                            "feedUrl": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
+                            "starterPack": true
                         },
                         {
                             "title": "Naked Capitalism",
@@ -478,7 +1006,8 @@
                         },
                         {
                             "title": "NPR - Economy",
-                            "feedUrl": "https://feeds.npr.org/1017/rss.xml"
+                            "feedUrl": "https://feeds.npr.org/1017/rss.xml",
+                            "starterPack": true
                         },
                         {
                             "title": "Seeking Alpha",
@@ -487,10 +1016,6 @@
                         {
                             "title": "Wall Street Journal - Economy",
                             "feedUrl": "https://feeds.a.dj.com/rss/RSSWorldNews.xml"
-                        },
-                        {
-                            "title": "Yahoo Finance",
-                            "feedUrl": "https://finance.yahoo.com/news/rssindex"
                         }
                     ]
                 },
@@ -503,7 +1028,8 @@
                         },
                         {
                             "title": "CNBC - Business",
-                            "feedUrl": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10001147"
+                            "feedUrl": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10001147",
+                            "starterPack": true
                         },
                         {
                             "title": "Fortune",
@@ -520,7 +1046,8 @@
                     "sites": [
                         {
                             "title": "NOAA Storm Prediction Center",
-                            "feedUrl": "https://www.spc.noaa.gov/products/spcrss.xml"
+                            "feedUrl": "https://www.spc.noaa.gov/products/spcrss.xml",
+                            "starterPack": true
                         }
                     ]
                 },
@@ -529,11 +1056,8 @@
                     "sites": [
                         {
                             "title": "CBS Sports - Headlines",
-                            "feedUrl": "https://www.cbssports.com/rss/headlines"
-                        },
-                        {
-                            "title": "ESPN - Top Headlines",
-                            "feedUrl": "https://www.espn.com/espn/rss/news"
+                            "feedUrl": "https://www.cbssports.com/rss/headlines",
+                            "starterPack": true
                         },
                         {
                             "title": "SB Nation",
@@ -554,7 +1078,8 @@
                     "sites": [
                         {
                             "title": "PBS NewsHour",
-                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UC6ZFN9Tx6xh-skXCuRHCDpQ"
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UC6ZFN9Tx6xh-skXCuRHCDpQ",
+                            "starterPack": true
                         }
                     ]
                 },
@@ -563,7 +1088,8 @@
                     "sites": [
                         {
                             "title": "Hard Fork",
-                            "feedUrl": "https://feeds.simplecast.com/l2i9YnTd"
+                            "feedUrl": "https://feeds.simplecast.com/l2i9YnTd",
+                            "starterPack": true
                         },
                         {
                             "title": "Marketplace",
@@ -575,7 +1101,8 @@
                         },
                         {
                             "title": "Planet Money",
-                            "feedUrl": "https://feeds.npr.org/510289/podcast.xml"
+                            "feedUrl": "https://feeds.npr.org/510289/podcast.xml",
+                            "starterPack": true
                         },
                         {
                             "title": "Short Wave",
@@ -601,12 +1128,22 @@
                     "title": "Headlines",
                     "sites": [
                         {
-                            "title": "Japan Today",
-                            "feedUrl": "https://japantoday.com/feed/atom"
+                            "title": "NHKニュース - 主要",
+                            "feedUrl": "https://www.nhk.or.jp/rss/news/cat0.xml",
+                            "starterPack": true
                         },
                         {
-                            "title": "News On Japan",
-                            "feedUrl": "https://newsonjapan.com/rss/top.xml"
+                            "title": "The Japan Times",
+                            "feedUrl": "https://www.japantimes.co.jp/feed/"
+                        },
+                        {
+                            "title": "Yahoo!ニュース - 主要",
+                            "feedUrl": "https://news.yahoo.co.jp/rss/topics/top-picks.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "はてなブックマーク - 人気エントリー",
+                            "feedUrl": "https://b.hatena.ne.jp/hotentry.rss"
                         },
                         {
                             "title": "朝日新聞",
@@ -619,14 +1156,6 @@
                         {
                             "title": "読売新聞（The Japan News）",
                             "feedUrl": "https://japannews.yomiuri.co.jp/feed/"
-                        },
-                        {
-                            "title": "The Japan Times",
-                            "feedUrl": "https://www.japantimes.co.jp/feed/"
-                        },
-                        {
-                            "title": "Yahoo!ニュース - 主要",
-                            "feedUrl": "https://news.yahoo.co.jp/rss/topics/top-picks.xml"
                         }
                     ]
                 },
@@ -635,31 +1164,84 @@
                     "sites": [
                         {
                             "title": "GIGAZINE",
-                            "feedUrl": "https://gigazine.net/news/rss_2.0/"
+                            "feedUrl": "https://gigazine.net/news/rss_2.0/",
+                            "starterPack": true
                         },
                         {
                             "title": "GIZMODO JAPAN",
-                            "feedUrl": "https://www.gizmodo.jp/index.xml"
+                            "feedUrl": "https://www.gizmodo.jp/feed/index.xml"
+                        },
+                        {
+                            "title": "INTERNET Watch",
+                            "feedUrl": "https://internet.watch.impress.co.jp/data/rss/1.0/iw/feed.rdf"
                         },
                         {
                             "title": "ITmedia NEWS",
-                            "feedUrl": "https://rss.itmedia.co.jp/rss/2.0/news_bursts.xml"
+                            "feedUrl": "https://rss.itmedia.co.jp/rss/2.0/news_bursts.xml",
+                            "starterPack": true
                         },
                         {
-                            "title": "Japan Industry News",
-                            "feedUrl": "https://www.japanindustrynews.com/feed/"
-                        },
-                        {
-                            "title": "日経アジア - テクノロジー",
-                            "feedUrl": "https://asia.nikkei.com/rss/feed/nar"
-                        },
-                        {
-                            "title": "The Bridge（東京スタートアップ）",
-                            "feedUrl": "https://thebridge.jp/en/feed"
+                            "title": "PC Watch",
+                            "feedUrl": "https://pc.watch.impress.co.jp/data/rss/1.0/pcw/feed.rdf"
                         },
                         {
                             "title": "Yahoo!ニュース - IT",
                             "feedUrl": "https://news.yahoo.co.jp/rss/topics/it.xml"
+                        },
+                        {
+                            "title": "ケータイ Watch",
+                            "feedUrl": "https://k-tai.watch.impress.co.jp/data/rss/1.0/ktw/feed.rdf"
+                        },
+                        {
+                            "title": "はてなブックマーク - テクノロジー",
+                            "feedUrl": "https://b.hatena.ne.jp/hotentry/it.rss"
+                        }
+                    ]
+                },
+                {
+                    "title": "Developer",
+                    "sites": [
+                        {
+                            "title": "DevelopersIO",
+                            "feedUrl": "https://dev.classmethod.jp/feed/"
+                        },
+                        {
+                            "title": "gihyo.jp",
+                            "feedUrl": "https://gihyo.jp/feed/rss2"
+                        },
+                        {
+                            "title": "Publickey",
+                            "feedUrl": "https://www.publickey1.jp/atom.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Qiita - 人気記事",
+                            "feedUrl": "https://qiita.com/popular-items/feed",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Zenn - トレンド",
+                            "feedUrl": "https://zenn.dev/feed",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Gaming",
+                    "sites": [
+                        {
+                            "title": "4Gamer.net",
+                            "feedUrl": "https://www.4gamer.net/rss/index.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "AUTOMATON",
+                            "feedUrl": "https://automaton-media.com/feed/",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "GAME Watch",
+                            "feedUrl": "https://game.watch.impress.co.jp/data/rss/1.0/gmw/feed.rdf"
                         }
                     ]
                 },
@@ -667,8 +1249,18 @@
                     "title": "Science",
                     "sites": [
                         {
+                            "title": "NHKニュース - 科学・文化",
+                            "feedUrl": "https://www.nhk.or.jp/rss/news/cat3.xml",
+                            "starterPack": true
+                        },
+                        {
                             "title": "Yahoo!ニュース - 科学",
                             "feedUrl": "https://news.yahoo.co.jp/rss/topics/science.xml"
+                        },
+                        {
+                            "title": "ナゾロジー",
+                            "feedUrl": "https://nazology.kusuguru.co.jp/feed",
+                            "starterPack": true
                         }
                     ]
                 },
@@ -676,12 +1268,14 @@
                     "title": "Politics",
                     "sites": [
                         {
-                            "title": "日経アジア - 政治",
-                            "feedUrl": "https://asia.nikkei.com/rss/feed/nar"
+                            "title": "NHKニュース - 政治",
+                            "feedUrl": "https://www.nhk.or.jp/rss/news/cat4.xml",
+                            "starterPack": true
                         },
                         {
                             "title": "Yahoo!ニュース - 国内",
-                            "feedUrl": "https://news.yahoo.co.jp/rss/topics/domestic.xml"
+                            "feedUrl": "https://news.yahoo.co.jp/rss/topics/domestic.xml",
+                            "starterPack": true
                         }
                     ]
                 },
@@ -689,8 +1283,9 @@
                     "title": "Economics",
                     "sites": [
                         {
-                            "title": "日経アジア",
-                            "feedUrl": "https://asia.nikkei.com/rss/feed/nar"
+                            "title": "NHKニュース - 経済",
+                            "feedUrl": "https://www.nhk.or.jp/rss/news/cat5.xml",
+                            "starterPack": true
                         },
                         {
                             "title": "The Japan Times - ビジネス",
@@ -698,7 +1293,8 @@
                         },
                         {
                             "title": "Yahoo!ニュース - 経済",
-                            "feedUrl": "https://news.yahoo.co.jp/rss/topics/business.xml"
+                            "feedUrl": "https://news.yahoo.co.jp/rss/topics/business.xml",
+                            "starterPack": true
                         }
                     ]
                 },
@@ -707,28 +1303,12 @@
                     "sites": [
                         {
                             "title": "Japan Industry News",
-                            "feedUrl": "https://www.japanindustrynews.com/feed/"
+                            "feedUrl": "https://www.japanindustrynews.com/feed/",
+                            "starterPack": true
                         },
                         {
-                            "title": "日経アジア - ビジネス",
+                            "title": "日経アジア",
                             "feedUrl": "https://asia.nikkei.com/rss/feed/nar"
-                        },
-                        {
-                            "title": "The Bridge（東京スタートアップ）",
-                            "feedUrl": "https://thebridge.jp/en/feed"
-                        },
-                        {
-                            "title": "Yahoo!ニュース - 経済",
-                            "feedUrl": "https://news.yahoo.co.jp/rss/topics/business.xml"
-                        }
-                    ]
-                },
-                {
-                    "title": "Weather",
-                    "sites": [
-                        {
-                            "title": "Yahoo!ニュース - 国内",
-                            "feedUrl": "https://news.yahoo.co.jp/rss/topics/domestic.xml"
                         }
                     ]
                 },
@@ -740,8 +1320,9 @@
                             "feedUrl": "https://japanrunningnews.blogspot.com/feeds/posts/default?alt=rss"
                         },
                         {
-                            "title": "読売新聞 - スポーツ",
-                            "feedUrl": "https://japannews.yomiuri.co.jp/feed/"
+                            "title": "NHKニュース - スポーツ",
+                            "feedUrl": "https://www.nhk.or.jp/rss/news/cat7.xml",
+                            "starterPack": true
                         },
                         {
                             "title": "The Japan Times - スポーツ",
@@ -749,7 +1330,8 @@
                         },
                         {
                             "title": "Yahoo!ニュース - スポーツ",
-                            "feedUrl": "https://news.yahoo.co.jp/rss/topics/sports.xml"
+                            "feedUrl": "https://news.yahoo.co.jp/rss/topics/sports.xml",
+                            "starterPack": true
                         }
                     ]
                 },
@@ -767,7 +1349,8 @@
                     "sites": [
                         {
                             "title": "ANNnewsCH",
-                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCGCZAYq5Xxojl_tSXcVJhiQ"
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCGCZAYq5Xxojl_tSXcVJhiQ",
+                            "starterPack": true
                         },
                         {
                             "title": "FNNプライムオンライン",
@@ -779,7 +1362,8 @@
                         },
                         {
                             "title": "TBS NEWS DIG",
-                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UC6AG81pAkf6Lbi_1VC5NmPA"
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UC6AG81pAkf6Lbi_1VC5NmPA",
+                            "starterPack": true
                         },
                         {
                             "title": "日テレNEWS",
@@ -792,15 +1376,27 @@
                     "sites": [
                         {
                             "title": "COTEN RADIO",
-                            "feedUrl": "https://anchor.fm/s/8c2088c/podcast/rss"
+                            "feedUrl": "https://anchor.fm/s/8c2088c/podcast/rss",
+                            "starterPack": true
                         },
                         {
                             "title": "Rebuild",
-                            "feedUrl": "https://feeds.rebuild.fm/rebuildfm"
+                            "feedUrl": "https://feeds.rebuild.fm/rebuildfm",
+                            "starterPack": true
                         },
                         {
                             "title": "The Japan Times Podcast",
                             "feedUrl": "https://www.japantimes.co.jp/podcast/feed/"
+                        }
+                    ]
+                },
+                {
+                    "title": "Fediverse",
+                    "sites": [
+                        {
+                            "title": "mstdn.jp（ローカルタイムライン）",
+                            "feedUrl": "mastodon-timeline://mstdn.jp/local",
+                            "starterPack": true
                         }
                     ]
                 }
@@ -815,7 +1411,8 @@
                     "sites": [
                         {
                             "title": "CNA (Channel NewsAsia) - Latest",
-                            "feedUrl": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml"
+                            "feedUrl": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml",
+                            "starterPack": true
                         },
                         {
                             "title": "CNA - Latest News",
@@ -823,11 +1420,8 @@
                         },
                         {
                             "title": "CNA - Singapore",
-                            "feedUrl": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10416"
-                        },
-                        {
-                            "title": "Mothership",
-                            "feedUrl": "https://mothership.sg/feed/"
+                            "feedUrl": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10416",
+                            "starterPack": true
                         },
                         {
                             "title": "The Straits Times - Asia",
@@ -848,41 +1442,13 @@
                     "sites": [
                         {
                             "title": "HardwareZone Singapore",
-                            "feedUrl": "https://feeds.feedburner.com/hardwarezone/all"
-                        },
-                        {
-                            "title": "The Straits Times - Tech",
-                            "feedUrl": "https://www.straitstimes.com/tags/technology/rss.xml"
+                            "feedUrl": "https://feeds.feedburner.com/hardwarezone/all",
+                            "starterPack": true
                         },
                         {
                             "title": "Vulcan Post",
-                            "feedUrl": "https://vulcanpost.com/feed/"
-                        }
-                    ]
-                },
-                {
-                    "title": "Science",
-                    "sites": [
-                        {
-                            "title": "CNA - Sustainability",
-                            "feedUrl": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6936"
-                        },
-                        {
-                            "title": "The Straits Times - World",
-                            "feedUrl": "https://www.straitstimes.com/news/world/rss.xml"
-                        }
-                    ]
-                },
-                {
-                    "title": "Politics",
-                    "sites": [
-                        {
-                            "title": "CNA - Singapore Politics",
-                            "feedUrl": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10416"
-                        },
-                        {
-                            "title": "The Straits Times - Singapore",
-                            "feedUrl": "https://www.straitstimes.com/news/singapore/rss.xml"
+                            "feedUrl": "https://vulcanpost.com/feed/",
+                            "starterPack": true
                         }
                     ]
                 },
@@ -891,15 +1457,12 @@
                     "sites": [
                         {
                             "title": "CNA - Business",
-                            "feedUrl": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6936"
+                            "feedUrl": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6936",
+                            "starterPack": true
                         },
                         {
                             "title": "IBT Singapore",
                             "feedUrl": "https://www.ibtimes.sg/rss/feed_20"
-                        },
-                        {
-                            "title": "The Straits Times - Business",
-                            "feedUrl": "https://www.straitstimes.com/news/business/rss.xml"
                         }
                     ]
                 },
@@ -907,16 +1470,13 @@
                     "title": "Business",
                     "sites": [
                         {
-                            "title": "CNA - Business",
-                            "feedUrl": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6936"
-                        },
-                        {
                             "title": "The Business Times - Top Stories",
                             "feedUrl": "https://www.businesstimes.com.sg/rss/top-stories"
                         },
                         {
                             "title": "The Straits Times - Business",
-                            "feedUrl": "https://www.straitstimes.com/news/business/rss.xml"
+                            "feedUrl": "https://www.straitstimes.com/news/business/rss.xml",
+                            "starterPack": true
                         }
                     ]
                 },
@@ -925,11 +1485,13 @@
                     "sites": [
                         {
                             "title": "Meteorological Service Singapore - 2 Hour Forecast",
-                            "feedUrl": "https://www.weather.gov.sg/files/rss/rss2HrForecast.xml"
+                            "feedUrl": "https://www.weather.gov.sg/files/rss/rss2HrForecast.xml",
+                            "starterPack": true
                         },
                         {
                             "title": "Meteorological Service Singapore - 24 Hour Forecast",
-                            "feedUrl": "https://www.weather.gov.sg/files/rss/rss24HrForecast.xml"
+                            "feedUrl": "https://www.weather.gov.sg/files/rss/rss24HrForecast.xml",
+                            "starterPack": true
                         },
                         {
                             "title": "Meteorological Service Singapore - 4 Day Outlook",
@@ -937,7 +1499,8 @@
                         },
                         {
                             "title": "Meteorological Service Singapore - Heavy Rain Warning",
-                            "feedUrl": "https://www.weather.gov.sg/files/rss/rssHeavyRain_new.xml"
+                            "feedUrl": "https://www.weather.gov.sg/files/rss/rssHeavyRain_new.xml",
+                            "starterPack": true
                         }
                     ]
                 },
@@ -946,15 +1509,12 @@
                     "sites": [
                         {
                             "title": "CNA - Sport",
-                            "feedUrl": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10296"
+                            "feedUrl": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10296",
+                            "starterPack": true
                         },
                         {
                             "title": "Football Association of Singapore",
                             "feedUrl": "https://www.fas.org.sg/feed/"
-                        },
-                        {
-                            "title": "RUN Singapore",
-                            "feedUrl": "https://runmagazine.asia/feed/"
                         }
                     ]
                 },
@@ -972,11 +1532,650 @@
                     "sites": [
                         {
                             "title": "CNA",
-                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UC83jt4dlz1Gjl58fzQrrKZg"
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UC83jt4dlz1Gjl58fzQrrKZg",
+                            "starterPack": true
                         },
                         {
                             "title": "The Straits Times",
                             "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UC4p_I9eiRewn2KoU-nawrDg"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "countryCode": "GB",
+            "region": "United Kingdom",
+            "topics": [
+                {
+                    "title": "Headlines",
+                    "sites": [
+                        {
+                            "title": "BBC News - UK",
+                            "feedUrl": "https://feeds.bbci.co.uk/news/uk/rss.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Sky News - UK",
+                            "feedUrl": "https://feeds.skynews.com/feeds/rss/uk.xml"
+                        },
+                        {
+                            "title": "The Guardian - UK",
+                            "feedUrl": "https://www.theguardian.com/uk-news/rss",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Politics",
+                    "sites": [
+                        {
+                            "title": "BBC News - UK Politics",
+                            "feedUrl": "https://feeds.bbci.co.uk/news/politics/rss.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "The Guardian - Politics",
+                            "feedUrl": "https://www.theguardian.com/politics/rss",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Technology",
+                    "sites": [
+                        {
+                            "title": "BBC News - Technology",
+                            "feedUrl": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Podcasts",
+                    "sites": [
+                        {
+                            "title": "BBC - Newscast",
+                            "feedUrl": "https://podcasts.files.bbci.co.uk/p05299nl.rss",
+                            "starterPack": true
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "countryCode": "CA",
+            "region": "Canada",
+            "topics": [
+                {
+                    "title": "Headlines",
+                    "sites": [
+                        {
+                            "title": "CBC News - Canada",
+                            "feedUrl": "https://www.cbc.ca/webfeed/rss/rss-canada",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "CBC News - Top Stories",
+                            "feedUrl": "https://www.cbc.ca/webfeed/rss/rss-topstories",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Politics",
+                    "sites": [
+                        {
+                            "title": "CBC News - Politics",
+                            "feedUrl": "https://www.cbc.ca/webfeed/rss/rss-politics",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Business",
+                    "sites": [
+                        {
+                            "title": "CBC News - Business",
+                            "feedUrl": "https://www.cbc.ca/webfeed/rss/rss-business",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Technology",
+                    "sites": [
+                        {
+                            "title": "CBC News - Technology",
+                            "feedUrl": "https://www.cbc.ca/webfeed/rss/rss-technology",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Videos",
+                    "sites": [
+                        {
+                            "title": "CBC News",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuFFtHWoLl5fauMMD5Ww2jA",
+                            "starterPack": true
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "countryCode": "AU",
+            "region": "Australia",
+            "topics": [
+                {
+                    "title": "Headlines",
+                    "sites": [
+                        {
+                            "title": "ABC News - Just In",
+                            "feedUrl": "https://www.abc.net.au/news/feed/51120/rss.xml"
+                        },
+                        {
+                            "title": "ABC News - Top Stories",
+                            "feedUrl": "https://www.abc.net.au/news/feed/2942460/rss.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "SBS News",
+                            "feedUrl": "https://www.sbs.com.au/news/topic/australia/feed"
+                        },
+                        {
+                            "title": "The Conversation - Australia",
+                            "feedUrl": "https://theconversation.com/au/articles.atom"
+                        },
+                        {
+                            "title": "The Guardian - Australia",
+                            "feedUrl": "https://www.theguardian.com/australia-news/rss",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Sports",
+                    "sites": [
+                        {
+                            "title": "ABC News - Sport",
+                            "feedUrl": "https://www.abc.net.au/news/feed/45924/rss.xml",
+                            "starterPack": true
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "countryCode": "DE",
+            "region": "Germany",
+            "topics": [
+                {
+                    "title": "Headlines",
+                    "sites": [
+                        {
+                            "title": "DER SPIEGEL",
+                            "feedUrl": "https://www.spiegel.de/schlagzeilen/index.rss",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Deutsche Welle (Deutsch)",
+                            "feedUrl": "https://rss.dw.com/rdf/rss-de-all"
+                        },
+                        {
+                            "title": "Deutschlandfunk",
+                            "feedUrl": "https://www.deutschlandfunk.de/nachrichten-100.rss",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "tagesschau.de",
+                            "feedUrl": "https://www.tagesschau.de/infoservices/alle-meldungen-100~rss2.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "ZEIT ONLINE",
+                            "feedUrl": "https://newsfeed.zeit.de/index"
+                        }
+                    ]
+                },
+                {
+                    "title": "Technology",
+                    "sites": [
+                        {
+                            "title": "Caschys Blog",
+                            "feedUrl": "https://stadt-bremerhaven.de/feed/"
+                        },
+                        {
+                            "title": "Golem.de",
+                            "feedUrl": "https://rss.golem.de/rss.php?feed=ATOM1.0",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "heise online",
+                            "feedUrl": "https://www.heise.de/rss/heise-atom.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "t3n",
+                            "feedUrl": "https://t3n.de/rss.xml"
+                        }
+                    ]
+                },
+                {
+                    "title": "Videos",
+                    "sites": [
+                        {
+                            "title": "Dinge Erklärt – Kurzgesagt",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCwRH985XgMYXQ6NxXDo8npw",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "tagesschau",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UC5NOEUbkLheQcaaRldYW5GA",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Fediverse",
+                    "sites": [
+                        {
+                            "title": "netzpolitik.org (@netzpolitik_feed)",
+                            "feedUrl": "https://chaos.social/@netzpolitik_feed.rss"
+                        },
+                        {
+                            "title": "tagesschau (@tagesschau)",
+                            "feedUrl": "https://ard.social/@tagesschau.rss",
+                            "starterPack": true
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "countryCode": "FR",
+            "region": "France",
+            "topics": [
+                {
+                    "title": "Headlines",
+                    "sites": [
+                        {
+                            "title": "France 24 (Français)",
+                            "feedUrl": "https://www.france24.com/fr/rss"
+                        },
+                        {
+                            "title": "Franceinfo - Titres",
+                            "feedUrl": "https://www.francetvinfo.fr/titres.rss",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Le Monde - À la une",
+                            "feedUrl": "https://www.lemonde.fr/rss/une.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "RFI",
+                            "feedUrl": "https://www.rfi.fr/fr/rss"
+                        }
+                    ]
+                },
+                {
+                    "title": "Technology",
+                    "sites": [
+                        {
+                            "title": "Frandroid",
+                            "feedUrl": "https://www.frandroid.com/feed"
+                        },
+                        {
+                            "title": "Korben",
+                            "feedUrl": "https://korben.info/feed",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Numerama",
+                            "feedUrl": "https://www.numerama.com/feed/",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Developer",
+                    "sites": [
+                        {
+                            "title": "LinuxFr.org",
+                            "feedUrl": "https://linuxfr.org/news.atom",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Videos",
+                    "sites": [
+                        {
+                            "title": "ARTE",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCwI-JbGNsojunnHbFAc0M4Q",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "France 24 (Français)",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCCPCZNChQdGa9EkATeye4g"
+                        }
+                    ]
+                },
+                {
+                    "title": "Fediverse",
+                    "sites": [
+                        {
+                            "title": "Framasoft (@Framasoft)",
+                            "feedUrl": "https://framapiaf.org/@Framasoft.rss",
+                            "starterPack": true
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "countryCode": "IT",
+            "region": "Italy",
+            "topics": [
+                {
+                    "title": "Headlines",
+                    "sites": [
+                        {
+                            "title": "ANSA - Homepage",
+                            "feedUrl": "https://www.ansa.it/sito/ansait_rss.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Corriere della Sera",
+                            "feedUrl": "https://xml2.corriereobjects.it/rss/homepage.xml"
+                        },
+                        {
+                            "title": "la Repubblica",
+                            "feedUrl": "https://www.repubblica.it/rss/homepage/rss2.0.xml"
+                        },
+                        {
+                            "title": "Rai News",
+                            "feedUrl": "https://www.rainews.it/rss/tutti",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Technology",
+                    "sites": [
+                        {
+                            "title": "DDay.it",
+                            "feedUrl": "https://www.dday.it/rss",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Punto Informatico",
+                            "feedUrl": "https://www.punto-informatico.it/feed/",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Tom's Hardware Italia",
+                            "feedUrl": "https://www.tomshw.it/feed/"
+                        }
+                    ]
+                },
+                {
+                    "title": "Culture",
+                    "sites": [
+                        {
+                            "title": "Lega Nerd",
+                            "feedUrl": "https://leganerd.com/feed/",
+                            "starterPack": true
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "countryCode": "NL",
+            "region": "Netherlands",
+            "topics": [
+                {
+                    "title": "Headlines",
+                    "sites": [
+                        {
+                            "title": "NOS Nieuws",
+                            "feedUrl": "https://feeds.nos.nl/nosnieuwsalgemeen",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "NU.nl - Algemeen",
+                            "feedUrl": "https://www.nu.nl/rss/Algemeen",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "RTL Nieuws",
+                            "feedUrl": "https://www.rtlnieuws.nl/rss.xml"
+                        }
+                    ]
+                },
+                {
+                    "title": "Technology",
+                    "sites": [
+                        {
+                            "title": "Bright",
+                            "feedUrl": "https://www.bright.nl/feed/news.xml"
+                        },
+                        {
+                            "title": "NOS Tech",
+                            "feedUrl": "https://feeds.nos.nl/nosnieuwstech",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "Tweakers",
+                            "feedUrl": "https://feeds.feedburner.com/tweakers/mixed",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Sports",
+                    "sites": [
+                        {
+                            "title": "NOS Sport",
+                            "feedUrl": "https://feeds.nos.nl/nossportalgemeen",
+                            "starterPack": true
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "countryCode": "KR",
+            "region": "South Korea",
+            "topics": [
+                {
+                    "title": "Headlines",
+                    "sites": [
+                        {
+                            "title": "경향신문",
+                            "feedUrl": "https://www.khan.co.kr/rss/rssdata/total_news.xml"
+                        },
+                        {
+                            "title": "SBS 뉴스",
+                            "feedUrl": "https://news.sbs.co.kr/news/SectionRssFeed.do?sectionId=01&plink=RSSREADER",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "연합뉴스 - 최신기사",
+                            "feedUrl": "https://www.yna.co.kr/rss/news.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "한겨레",
+                            "feedUrl": "https://www.hani.co.kr/rss"
+                        }
+                    ]
+                },
+                {
+                    "title": "Technology",
+                    "sites": [
+                        {
+                            "title": "ZDNet Korea",
+                            "feedUrl": "https://feeds.feedburner.com/zdkorea",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "전자신문 (ETNews)",
+                            "feedUrl": "https://rss.etnews.com/Section901.xml",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Developer",
+                    "sites": [
+                        {
+                            "title": "44BITS",
+                            "feedUrl": "https://www.44bits.io/ko/feed/all",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "GeekNews (긱뉴스)",
+                            "feedUrl": "https://feeds.feedburner.com/geeknews-feed",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Videos",
+                    "sites": [
+                        {
+                            "title": "MBCNEWS",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCF4Wxdo3inmxP-Y59wXDsFw"
+                        },
+                        {
+                            "title": "YTN",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UChlgI3UHCOnwUGzWzbJ3H5w",
+                            "starterPack": true
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "countryCode": "TW",
+            "region": "Taiwan",
+            "topics": [
+                {
+                    "title": "Headlines",
+                    "sites": [
+                        {
+                            "title": "中央社 CNA - 要聞",
+                            "feedUrl": "https://feeds.feedburner.com/rsscna/politics",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "公視新聞網 PTS News",
+                            "feedUrl": "https://news.pts.org.tw/xml/newsfeed.xml",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "報導者 The Reporter",
+                            "feedUrl": "https://www.twreporter.org/a/rss2.xml",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Technology",
+                    "sites": [
+                        {
+                            "title": "TechNews 科技新報",
+                            "feedUrl": "https://technews.tw/feed/",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Developer",
+                    "sites": [
+                        {
+                            "title": "iThome 新聞",
+                            "feedUrl": "https://www.ithome.com.tw/rss",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Science",
+                    "sites": [
+                        {
+                            "title": "PanSci 泛科學",
+                            "feedUrl": "https://pansci.asia/feed",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Videos",
+                    "sites": [
+                        {
+                            "title": "公視新聞網",
+                            "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=UCexpzYDEnfmAvPSfG4xbcjA",
+                            "starterPack": true
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "countryCode": "VN",
+            "region": "Vietnam",
+            "topics": [
+                {
+                    "title": "Headlines",
+                    "sites": [
+                        {
+                            "title": "Thanh Niên",
+                            "feedUrl": "https://thanhnien.vn/rss/home.rss"
+                        },
+                        {
+                            "title": "Tuổi Trẻ - Tin mới nhất",
+                            "feedUrl": "https://tuoitre.vn/rss/tin-moi-nhat.rss",
+                            "starterPack": true
+                        },
+                        {
+                            "title": "VnExpress - Tin mới nhất",
+                            "feedUrl": "https://vnexpress.net/rss/tin-moi-nhat.rss",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Technology",
+                    "sites": [
+                        {
+                            "title": "Tinh tế",
+                            "feedUrl": "https://tinhte.vn/rss",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Business",
+                    "sites": [
+                        {
+                            "title": "VnExpress - Kinh doanh",
+                            "feedUrl": "https://vnexpress.net/rss/kinh-doanh.rss",
+                            "starterPack": true
+                        }
+                    ]
+                },
+                {
+                    "title": "Sports",
+                    "sites": [
+                        {
+                            "title": "VnExpress - Thể thao",
+                            "feedUrl": "https://vnexpress.net/rss/the-thao.rss",
+                            "starterPack": true
                         }
                     ]
                 }

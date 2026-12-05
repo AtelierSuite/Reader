@@ -45,10 +45,11 @@ struct AddressSuggestedFeeds: View {
         addingURLs.insert(site.feedUrl)
         Task {
             defer { addingURLs.remove(site.feedUrl) }
+            let inferredSiteURL = FeedProviderRegistry.inferredSiteURL(forFeedURL: site.feedUrl) ?? ""
             _ = try? await feedManager.addFeedFetchingMetadata(
                 url: site.feedUrl,
                 title: site.title,
-                siteURL: ""
+                siteURL: inferredSiteURL
             )
         }
     }
