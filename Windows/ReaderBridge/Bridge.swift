@@ -105,11 +105,36 @@ final class Bridge {
         case "resolveIcon":
             guard let domain = json["domain"] as? String, !domain.isEmpty else { throw BridgeError.missing("domain") }
             return (job { await IconLookup.resolve(domain: domain) ?? NSNull() }, nil)
+        case "today":
+            let manager = try manager
+            let podcastIDs = manager.feeds.filter(\.isPodcast).map(\.id)
+            let videoIDs = manager.feeds.filter { $0.isYouTubeFeed || $0.isVimeoFeed }.map(\.id)
+            let unread = manager.articles(limit: 6, requireUnread: true)
+            let recent = unread.isEmpty ? manager.articles(limit: 6) : unread
+            return (job {
+                let loaded = await Task.detached {
+                    let database = DatabaseManager.shared
+                    return (
+                        podcasts: (try? database.articlesList(forFeedIDs: podcastIDs, limit: 20, requireUnread: true)) ?? [],
+                        videos: (try? database.articlesList(forFeedIDs: videoIDs, limit: 20, requireUnread: true)) ?? [],
+                        bookmarks: (try? database.bookmarkedArticles(limit: 20)) ?? [],
+                        recents: (try? database.recentlyAccessedArticles()) ?? []
+                    )
+                }.value
+                let encode = { (articles: [Article]) in articles.map { Encoding.article($0, in: manager) } }
+                return [
+                    "recent": encode(recent),
+                    "podcasts": encode(loaded.podcasts),
+                    "videos": encode(loaded.videos),
+                    "bookmarks": encode(loaded.bookmarks),
+                    "recents": encode(loaded.recents),
+                ]
+            }, nil)
         case "markRead":
             let manager = try manager
             let article = try article(json)
             let read = json["read"] as? Bool ?? true
-            if manager.isRead(article) != read { manager.toggleRead(article) }
+            if read { manager.markRead(article) } else if manager.isRead(article) { manager.toggleRead(article) }
             return (nil, nil)
         case "toggleBookmark":
             try manager.toggleBookmark(article(json))

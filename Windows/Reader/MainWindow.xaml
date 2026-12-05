@@ -289,6 +289,10 @@
                 </StackPanel>
             </Grid>
 
+            <local:TodayView x:Name="TodayPane" Grid.Column="1" Grid.ColumnSpan="2" Visibility="Collapsed"
+                             Background="{ThemeResource LayerFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                             BorderThickness="1,1,0,0" CornerRadius="8,0,0,0" />
+
             <Grid x:Name="ReaderPane" Grid.Column="2" Background="{ThemeResource LayerFillColorDefaultBrush}"
                   BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
                 <Grid.RowDefinitions>

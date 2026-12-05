@@ -20,7 +20,7 @@ public sealed partial class MainWindow : Window
     readonly ObservableCollection<ContentItem> contentItems = new();
     Dictionary<long, Feed> feeds = new();
     JsonElement lists;
-    string location = "allContent";
+    string location = "today";
     string pageTitle = "";
     ContentItem? openItem;
     bool unreadOnly;
@@ -76,6 +76,9 @@ public sealed partial class MainWindow : Window
         SearchBox.PlaceholderText = Loc.T("Search", "Tab.Search");
         SearchBox.QuerySubmitted += (_, e) => Search(e.QueryText);
         Sidebar.ContextRequested += OnSidebarContextRequested;
+        TodayPane.OpenArticle += OpenFromGrid;
+        TodayPane.OpenLocation += SelectAndNavigate;
+        TodayPane.ArticleContextRequested += OnContentContextRequested;
 
         TitleBarArea.SizeChanged += (_, _) => PlaceTitle();
         TitleStack.SizeChanged += (_, _) => PlaceTitle();
@@ -95,7 +98,7 @@ public sealed partial class MainWindow : Window
             return;
         }
         await LoadSidebar();
-        SelectLocation("allContent");
+        SelectLocation(location);
         await LoadContent();
         await LoadSettings();
         if (openPath != null && File.Exists(openPath)) await ImportOPML(openPath);
@@ -175,6 +178,7 @@ public sealed partial class MainWindow : Window
 
         var items = new List<SidebarItem>
         {
+            new() { Location = "today", Title = Loc.T("Browser", "StartPage.Title"), Glyph = Icons.ListGlyph("newspaper") },
             new() { Location = "allContent", Title = Loc.T("Browser", "Location.AllContent"), Glyph = "", Unread = root.GetProperty("unread").GetInt32() },
             new() { Location = "bookmarks", Title = Loc.T("Browser", "Location.Bookmarks"), Glyph = "" },
         };
@@ -331,6 +335,13 @@ public sealed partial class MainWindow : Window
     async Task LoadContent(bool keepSelection = false)
     {
         var generation = ++listGeneration;
+        if (location == "today")
+        {
+            await ShowToday(generation);
+            return;
+        }
+        TodayPane.Visibility = Visibility.Collapsed;
+        ListPane.Visibility = Visibility.Visible;
         LoadingBar.Visibility = keepSelection ? Visibility.Collapsed : Visibility.Visible;
         var result = await engine.Job("articles", new JsonObject { ["location"] = location });
         if (generation != listGeneration) return;
@@ -590,6 +601,7 @@ public sealed partial class MainWindow : Window
     {
         CloseGridReader();
         ContentGrid.SelectedItem = null;
+        if (location == "today") _ = LoadContent();
     }
 
     void CloseGridReader()
@@ -634,7 +646,22 @@ public sealed partial class MainWindow : Window
         RefreshRing.Value = completed;
     }
 
-    string LocationForCommands => location.StartsWith("group:") ? "allContent" : location;
+    string LocationForCommands => location.StartsWith("group:") || location == "today" ? "allContent" : location;
+
+    async Task ShowToday(int generation)
+    {
+        var result = await engine.Job("today");
+        if (generation != listGeneration || !result.Ok) return;
+        var quickAccess = sidebarItems.SelectMany(item => item.IsGroup ? item.Children.AsEnumerable() : [item])
+            .Where(item => item.Location != "today" && !item.Location.StartsWith("group:"))
+            .Select(item => new TodayView.QuickAccess(item.Location, item.Title, item.Glyph, item.Icon));
+        TodayPane.Show(result.Result, feeds, quickAccess);
+        ListPane.Visibility = Visibility.Collapsed;
+        TodayPane.Visibility = Visibility.Visible;
+        if (ReaderBackButton.Visibility != Visibility.Visible) CloseGridReader();
+        TitleText.Text = pageTitle;
+        SubtitleText.Text = "";
+    }
 
     async void OnToggleRead(object sender, RoutedEventArgs e)
     {
@@ -819,6 +846,7 @@ public sealed partial class MainWindow : Window
         view.Items.Add(styleSubmenu);
 
         var go = new MenuBarItem { Title = Loc.T("Mac", "Menu.Go") };
+        go.Items.Add(Item(Loc.T("Browser", "StartPage.Title"), () => SelectAndNavigate("today"), Icons.ListGlyph("newspaper"), VirtualKey.Number0));
         go.Items.Add(Item(Loc.T("Browser", "Location.AllContent"), () => SelectAndNavigate("allContent"), "", VirtualKey.Number1));
         go.Items.Add(Item(Loc.T("Browser", "Location.Bookmarks"), () => SelectAndNavigate("bookmarks"), "", VirtualKey.Number2));
 
