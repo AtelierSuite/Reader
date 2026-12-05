@@ -49,7 +49,9 @@ public final class PodcastDownloadManager: NSObject, URLSessionDownloadDelegate 
         configuration.isDiscretionary = false
         #else
         let configuration = URLSessionConfiguration.default
+        #if canImport(Darwin)
         configuration.waitsForConnectivity = true
+        #endif
         #endif
         configuration.timeoutIntervalForRequest = 60
         configuration.timeoutIntervalForResource = 24 * 3600

@@ -294,7 +294,7 @@ public extension FeedManager {
         if insertedArticles.isEmpty { return }
         log("FeedRefresh.PostInsert", "begin feedTitle=\(feedTitle) count=\(insertedArticles.count) skipImagePreload=\(skipImagePreload) runNLP=\(runNLP)")
 
-        if !ProcessInfo.processInfo.isLowPowerModeEnabled {
+        if !DeviceConditions.isLowPowerModeEnabled {
             SpotlightIndexer.indexArticles(insertedArticles, feedTitle: feedTitle)
             log("FeedRefresh.PostInsert", "spotlight indexed feedTitle=\(feedTitle) count=\(insertedArticles.count)")
         }

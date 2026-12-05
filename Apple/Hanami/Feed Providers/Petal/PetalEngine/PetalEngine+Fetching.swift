@@ -43,8 +43,12 @@ public nonisolated extension PetalEngine {
 
     /// Loads the page in a `WKWebView` and waits for JS hydration.
     private static func fetchRenderedHTML(from url: URL) async -> String? {
+        #if canImport(WebKit)
         await Task { @MainActor in
             await PetalWebViewLoader().loadHTML(from: url)
         }.value
+        #else
+        nil
+        #endif
     }
 }

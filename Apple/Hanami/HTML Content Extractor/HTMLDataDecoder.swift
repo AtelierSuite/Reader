@@ -107,11 +107,15 @@ public nonisolated enum HTMLDataDecoder {
     private static func encoding(fromIANAName name: String) -> String.Encoding? {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
+        #if canImport(Darwin)
         let cfName = trimmed as CFString
         let cfEncoding = CFStringConvertIANACharSetNameToEncoding(cfName)
         guard cfEncoding != kCFStringEncodingInvalidId else { return nil }
         let nsEncoding = CFStringConvertEncodingToNSStringEncoding(cfEncoding)
         return String.Encoding(rawValue: nsEncoding)
+        #else
+        return String.Encoding(ianaCharsetName: trimmed)
+        #endif
     }
 
     private static func charsetFromMetaTags(in data: Data) -> String? {

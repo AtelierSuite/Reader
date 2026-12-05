@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(SwiftUI)
 import SwiftUI
+#endif
 import Synchronization
 
 @Observable
@@ -262,11 +264,15 @@ public final class FeedManager {
                     self.readMaskRevision += 1
                     self.dataRevision += 1
                 }
+                #if canImport(SwiftUI)
                 if animated {
                     withAnimation(.smooth.speed(2.0)) { apply() }
                 } else {
                     apply()
                 }
+                #else
+                apply()
+                #endif
             }
         } catch {
             log("FeedManager", "Failed to load from database: \(error)")

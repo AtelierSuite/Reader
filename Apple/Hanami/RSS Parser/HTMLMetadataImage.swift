@@ -48,12 +48,20 @@ public nonisolated enum HTMLMetadataImage {
         request.setValue("text/html,application/xhtml+xml", forHTTPHeaderField: "Accept")
 
         do {
+            #if canImport(Darwin)
             let (bytes, response) = try await HTTPSPreferringSession.shared.bytes(for: request)
             defer { bytes.task.cancel() }
             if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
                 return nil
             }
             let slice = try await readHead(from: bytes)
+            #else
+            let (data, response) = try await HTTPSPreferringSession.shared.data(for: request)
+            if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                return nil
+            }
+            let slice = data.prefix(maxBytes)
+            #endif
             guard let html = String(data: slice, encoding: .utf8)
                     ?? String(data: slice, encoding: .isoLatin1) else {
                 return nil
@@ -64,6 +72,7 @@ public nonisolated enum HTMLMetadataImage {
         }
     }
 
+    #if canImport(Darwin)
     /// Stops reading at `</head>` or `maxBytes` so the rest of the page is never downloaded.
     private static func readHead(from bytes: URLSession.AsyncBytes) async throws -> Data {
         let headEndMarkers = [Data("</head>".utf8), Data("</HEAD>".utf8)]
@@ -83,6 +92,7 @@ public nonisolated enum HTMLMetadataImage {
         }
         return buffer
     }
+    #endif
 
     public static func extractImageURL(from html: String, baseURL: URL?) -> String? {
         // Restrict scanning to <head> to avoid picking up inline article images.

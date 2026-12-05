@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(WebKit)
 import WebKit
+#endif
 
 /// Fetches Instagram profile posts via the web API using Keychain-stored session cookies.
 @MainActor

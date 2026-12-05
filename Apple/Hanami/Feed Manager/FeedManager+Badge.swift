@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(UserNotifications)
 @preconcurrency import UserNotifications
+#endif
 
 public extension FeedManager {
 
@@ -29,6 +31,7 @@ public extension FeedManager {
 
     private func performBadgeUpdate() {
         Task { await NewContentNotifier.shared.removeDeliveredNotificationsForReadContent() }
+        #if canImport(UserNotifications)
         let mode = UserDefaults.standard.string(forKey: "Display.UnreadBadgeMode") ?? "none"
         let center = UNUserNotificationCenter.current()
         guard mode == "homeScreenOnly" else {
@@ -41,6 +44,7 @@ public extension FeedManager {
             guard settings.badgeSetting == .enabled else { return }
             try? await center.setBadgeCount(count)
         }
+        #endif
     }
 
 }

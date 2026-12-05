@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(WebKit)
 import WebKit
+#endif
 
 /// Fetches tweets from an X (Twitter) profile using GraphQL API calls.
 public final class XProvider: Authenticated {

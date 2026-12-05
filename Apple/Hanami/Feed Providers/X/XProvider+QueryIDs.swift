@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(WebKit)
 import WebKit
+#endif
 
 // MARK: - Dynamic Query ID Fetching
 
@@ -42,8 +44,12 @@ public extension XProvider {
 
     @MainActor
     private static func getHTTPCookies() async -> [HTTPCookie] {
+        #if canImport(WebKit)
         let store = WKWebsiteDataStore.default()
         let allCookies = await store.httpCookieStore.allCookies()
+        #else
+        let allCookies = cookieStore.load() ?? []
+        #endif
         return allCookies.filter {
             let domain = $0.domain.lowercased()
             return domain.contains("x.com") || domain.contains("twitter.com")

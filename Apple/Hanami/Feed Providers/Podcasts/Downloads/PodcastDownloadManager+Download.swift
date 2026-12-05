@@ -19,10 +19,12 @@ public extension PodcastDownloadManager {
 
         log("PodcastDownload", "Starting download for article \(article.id) from \(audioURL) automatic=\(isAutomatic)")
         var request = URLRequest(url: audioURL)
+        #if canImport(Darwin)
         if isAutomatic {
             request.allowsExpensiveNetworkAccess = false
             request.allowsConstrainedNetworkAccess = false
         }
+        #endif
         let sessionTask = urlSession.downloadTask(with: request)
         sessionTask.taskDescription = PodcastDownloadTag(
             articleID: article.id,

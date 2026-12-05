@@ -29,8 +29,8 @@ final class BackgroundActivityAssertion: @unchecked Sendable {
         let semaphore = release
         lock.unlock()
         guard startsAssertion, let semaphore else { return token }
-        #if os(macOS)
-        // macOS never suspends the app, so there is no expiring activity to hold.
+        #if os(macOS) || !canImport(Darwin)
+        // macOS and Windows never suspend the app, so there is no expiring activity to hold.
         _ = semaphore
         #else
         ProcessInfo.processInfo.performExpiringActivity(withReason: reason) { [weak self] expired in

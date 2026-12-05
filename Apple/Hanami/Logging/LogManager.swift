@@ -23,9 +23,13 @@ public nonisolated final class LogManager: @unchecked Sendable {
     private static let flushDelay: DispatchTimeInterval = .seconds(2)
 
     public let directoryURL: URL? = {
+        #if canImport(Darwin)
         guard let container = FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: LogManager.appGroupIdentifier
         ) else { return nil }
+        #else
+        let container = AppGroup.storageURL
+        #endif
         let directory = container.appendingPathComponent(LogManager.logsDirectoryName, isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory

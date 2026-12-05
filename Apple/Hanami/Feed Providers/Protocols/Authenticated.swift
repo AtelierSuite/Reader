@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(WebKit)
 import WebKit
+#endif
 
 /// A type that owns a Keychain-backed cookie jar and bridges it to
 /// `WKWebsiteDataStore`.
@@ -76,16 +78,19 @@ public extension Authenticated {
     static func clearSession() async {
         cookieStore.clear()
         clearCachedSignedInAccount()
+        #if canImport(WebKit)
         let store = WKWebsiteDataStore.default()
         let cookies = await store.httpCookieStore.allCookies()
         for cookie in cookies where cookieDomainMatches(cookie.domain.lowercased()) {
             await store.httpCookieStore.deleteCookie(cookie)
         }
+        #endif
         await didClearSession()
     }
 
     @MainActor
     static func syncCookiesFromWebKit() async {
+        #if canImport(WebKit)
         let store = WKWebsiteDataStore.default()
         let allCookies = await store.httpCookieStore.allCookies()
         let matching = allCookies.filter { cookieDomainMatches($0.domain.lowercased()) }
@@ -97,6 +102,7 @@ public extension Authenticated {
         if !hadSession, hasSession(), let service = sessionService {
             ProviderSessionEvents.sessionEstablished(service)
         }
+        #endif
     }
 
     @MainActor
@@ -113,11 +119,13 @@ public extension Authenticated {
         if AuthenticatedWarmRegistry.isWarmed(key) { return }
         AuthenticatedWarmRegistry.markWarmed(key)
 
+        #if canImport(WebKit)
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.customUserAgent = sakuraUserAgent
         webView.load(URLRequest(url: url, timeoutInterval: 10))
         try? await Task.sleep(for: .seconds(2))
+        #endif
     }
 }

@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(os)
 import os
+#endif
 
 /// Collects per-feed refresh durations so a refresh of many feeds writes them in one transaction.
 nonisolated final class FeedRefreshMetricBuffer: Sendable {
