@@ -155,6 +155,7 @@ public sealed class ContentItem : INotifyPropertyChanged
     public string? Author;
     public DateTimeOffset? Published;
     public string? ImageUrl;
+    public bool IsYouTube;
     bool read;
     public bool Bookmarked;
 
@@ -218,6 +219,7 @@ public sealed class ContentItem : INotifyPropertyChanged
             Author = Json.String(e, "author"),
             Summary = e.GetProperty("summary").GetString() ?? "",
             ImageUrl = Json.String(e, "imageURL"),
+            IsYouTube = e.TryGetProperty("youTube", out var youTube) && youTube.ValueKind == JsonValueKind.True,
             Published = Json.String(e, "published") is { } date ? DateTimeOffset.Parse(date) : null,
             read = e.GetProperty("read").GetBoolean(),
             Bookmarked = e.GetProperty("bookmarked").GetBoolean(),

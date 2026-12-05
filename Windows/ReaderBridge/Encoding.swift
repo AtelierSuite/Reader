@@ -82,6 +82,7 @@ enum Encoding {
             "read": manager.isRead(article),
             "bookmarked": manager.isBookmarked(article),
             "audioURL": article.audioURL ?? NSNull(),
+            "youTube": article.isYouTubeURL,
         ]
     }
 

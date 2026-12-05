@@ -49,6 +49,32 @@ func hanamiAppleOnlyFiles(in root: String) -> [String] {
 
 let packageRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
 
+/// The Apple apps' YouTube player scripts, so the Windows player runs the same page code.
+let youTubePageFolders = ["YouTube Player", "Core/YouTube Player Session"]
+
+func youTubePageSources(in root: String) -> [String] {
+    youTubePageFolders.flatMap { folder in
+        ((try? FileManager.default.contentsOfDirectory(atPath: root + "/Apple/App/" + folder)) ?? [])
+            .filter { ["YouTubePlayerScripts", "YouTubePlayerStyles", "YouTubePlaybackPositionStore"].contains(where: $0.hasPrefix) && $0.hasSuffix(".swift") }
+            .sorted().map { folder + "/" + $0 }
+    }
+}
+
+func youTubePageExclusions(in root: String) -> [String] {
+    let sources = Set(youTubePageSources(in: root))
+    var excluded: [String] = []
+    func walk(_ folder: String) {
+        let path = root + "/Apple/App" + (folder.isEmpty ? "" : "/" + folder)
+        for entry in (try? FileManager.default.contentsOfDirectory(atPath: path)) ?? [] where !entry.hasPrefix(".") {
+            let relative = folder.isEmpty ? entry : folder + "/" + entry
+            if sources.contains(relative) { continue }
+            if youTubePageFolders.contains(where: { $0 == relative || $0.hasPrefix(relative + "/") }) { walk(relative) } else { excluded.append(relative) }
+        }
+    }
+    walk("")
+    return excluded
+}
+
 let package = Package(
     name: "Reader",
     platforms: [.macOS(.v26), .iOS(.v26)],
@@ -80,8 +106,17 @@ let package = Package(
             ]
         ),
         .target(
-            name: "ReaderBridge",
+            name: "YouTubePage",
             dependencies: ["Hanami"],
+            path: "Apple/App",
+            exclude: youTubePageExclusions(in: packageRoot),
+            sources: youTubePageSources(in: packageRoot),
+            // Its types are internal to the Apple apps; the bridge reads them through a testable import.
+            swiftSettings: [.unsafeFlags(["-enable-testing"])]
+        ),
+        .target(
+            name: "ReaderBridge",
+            dependencies: ["Hanami", "YouTubePage"],
             path: "Windows/ReaderBridge"
         ),
     ],

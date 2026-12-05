@@ -102,6 +102,12 @@ final class Bridge {
                 let text = [result.text, article.content, article.summary].compactMap { $0 }.first { !$0.isEmpty } ?? ""
                 return Encoding.content(text: text, result: result, article: article)
             }, nil)
+        case "youTubePlayer":
+            return (YouTube.player(for: try article(json)), nil)
+        case "saveYouTubePosition":
+            guard let url = json["url"] as? String else { throw BridgeError.missing("url") }
+            YouTube.savePosition(url: url, position: json["position"] as? Double ?? 0, duration: json["duration"] as? Double ?? 0)
+            return (nil, nil)
         case "resolveIcon":
             let feed = try self.feed(json)
             return (job { await IconLookup.resolve(feed: feed) ?? NSNull() }, nil)

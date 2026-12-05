@@ -79,6 +79,12 @@ public sealed partial class MainWindow : Window
         TodayPane.OpenArticle += OpenFromGrid;
         TodayPane.OpenLocation += SelectAndNavigate;
         TodayPane.ArticleContextRequested += OnContentContextRequested;
+        YouTubeSession.Shared.ShowArticleRequested += ShowArticleFromPlayer;
+        Closed += (_, _) =>
+        {
+            YouTubeSession.Shared.Stop();
+            PictureInPicture.Shared.Shutdown();
+        };
 
         TitleBarArea.SizeChanged += (_, _) => PlaceTitle();
         TitleStack.SizeChanged += (_, _) => PlaceTitle();
@@ -416,6 +422,12 @@ public sealed partial class MainWindow : Window
         ReaderEmpty.Visibility = Visibility.Collapsed;
         ReaderToolbar.Visibility = Visibility.Visible;
         UpdateReaderToolbar();
+        if (item.IsYouTube)
+        {
+            ShowYouTube(item);
+            return;
+        }
+        RemoveYouTubeView();
         ReaderContent.Children.Clear();
         ReaderContent.Children.Add(Header(item));
         var loading = new ProgressRing { IsActive = true, Width = 24, Height = 24, Margin = new Thickness(0, 24, 0, 0) };
@@ -440,6 +452,106 @@ public sealed partial class MainWindow : Window
         var blocks = ContentRenderer.Blocks(result.Result.GetProperty("blocks"), OpenLink).ToList();
         if (blocks.Count == 0) blocks.Add(ContentRenderer.LinkCard("\uE774", Loc.T("Articles", "Article.OpenInBrowser"), item.Url, OpenLink));
         foreach (var element in blocks) ReaderContent.Children.Add(element);
+    }
+
+    // MARK: - YouTube
+
+    YouTubePlayerView? youTubeView;
+    Grid? fullScreenHost;
+    KeyboardAccelerator? fullScreenEscape;
+
+    void ShowYouTube(ContentItem item)
+    {
+        RemoveYouTubeView();
+        if (!item.Read)
+        {
+            item.Read = true;
+            _ = engine.Call("markRead", new JsonObject { ["id"] = item.Id, ["read"] = true });
+            UpdateReaderToolbar();
+        }
+        ReaderScroll.Visibility = Visibility.Collapsed;
+        youTubeView = new YouTubePlayerView(item, engine);
+        youTubeView.OpenLink += OpenLink;
+        youTubeView.FullScreenRequested += EnterVideoFullScreen;
+        Grid.SetRow(youTubeView, 1);
+        ReaderPane.Children.Add(youTubeView);
+    }
+
+    void RemoveYouTubeView()
+    {
+        if (youTubeView == null) return;
+        ReaderPane.Children.Remove(youTubeView);
+        youTubeView = null;
+        ReaderScroll.Visibility = Visibility.Visible;
+    }
+
+    void ShowArticleFromPlayer(ContentItem item)
+    {
+        Activate();
+        if (ReaderPane.Visibility == Visibility.Visible && ReaderBackButton.Visibility == Visibility.Collapsed && TodayPane.Visibility == Visibility.Collapsed)
+        {
+            _ = Open(item);
+        }
+        else
+        {
+            OpenFromGrid(item);
+        }
+    }
+
+    /// WebView2 won't take a video fullscreen without the page's own click, so the window goes
+    /// fullscreen around the web view instead.
+    void EnterVideoFullScreen()
+    {
+        var session = YouTubeSession.Shared;
+        if (fullScreenHost != null || session.WebView is not { } webView) return;
+        session.SetVideoOnlyLayout(true);
+        (webView.Parent as Panel)?.Children.Remove(webView);
+        fullScreenHost = new Grid { Background = new SolidColorBrush(Microsoft.UI.Colors.Black) };
+        Grid.SetRowSpan(fullScreenHost, 99);
+        Grid.SetColumnSpan(fullScreenHost, 99);
+        Canvas.SetZIndex(fullScreenHost, 100);
+        YouTubeSession.PrepareToMove(webView);
+        fullScreenHost.Children.Add(webView);
+        var hitLayer = new Border { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
+        DispatcherTimerLite? pendingTap = null;
+        hitLayer.Tapped += (_, _) =>
+        {
+            pendingTap?.Cancel();
+            pendingTap = new DispatcherTimerLite(DispatcherQueue, TimeSpan.FromMilliseconds(250), session.TogglePlayPause);
+        };
+        hitLayer.DoubleTapped += (_, _) =>
+        {
+            pendingTap?.Cancel();
+            ExitVideoFullScreen();
+        };
+        fullScreenHost.Children.Add(hitLayer);
+        Root.Children.Add(fullScreenHost);
+        fullScreenEscape = new KeyboardAccelerator { Key = VirtualKey.Escape };
+        fullScreenEscape.Invoked += (_, e) =>
+        {
+            e.Handled = true;
+            ExitVideoFullScreen();
+        };
+        Root.KeyboardAccelerators.Add(fullScreenEscape);
+        AppWindow.SetPresenter(Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen);
+    }
+
+    void ExitVideoFullScreen()
+    {
+        if (fullScreenHost == null) return;
+        var webView = fullScreenHost.Children.OfType<WebView2>().FirstOrDefault();
+        if (webView != null) fullScreenHost.Children.Remove(webView);
+        Root.Children.Remove(fullScreenHost);
+        fullScreenHost = null;
+        if (fullScreenEscape != null) Root.KeyboardAccelerators.Remove(fullScreenEscape);
+        fullScreenEscape = null;
+        AppWindow.SetPresenter(Microsoft.UI.Windowing.AppWindowPresenterKind.Default);
+        if (webView != null)
+        {
+            if (youTubeView != null) youTubeView.ReturnFromFullScreen(webView);
+            else YouTubeSession.Shared.Stop();
+        }
+        YouTubeSession.Shared.SetVideoOnlyLayout(false);
     }
 
     UIElement Header(ContentItem item)
