@@ -59,7 +59,26 @@ public static partial class ContentRenderer
     {
         var text = new RichTextBlock { FontSize = size, LineHeight = size * 1.6, IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap };
         var paragraph = new Paragraph();
-        foreach (var inline in Inlines(markdown, openLink, size)) paragraph.Inlines.Add(inline);
+        var lines = markdown.Split('\n');
+        for (var index = 0; index < lines.Length; index++)
+        {
+            if (index > 0) paragraph.Inlines.Add(new LineBreak());
+            var (line, scale) = lines[index] switch
+            {
+                var l when l.StartsWith("### ") => (l[4..], 1.15),
+                var l when l.StartsWith("## ") => (l[3..], 1.35),
+                var l when l.StartsWith("# ") => (l[2..], 1.6),
+                var l => (l, 1.0),
+            };
+            if (scale == 1.0)
+            {
+                foreach (var inline in Inlines(line, openLink, size)) paragraph.Inlines.Add(inline);
+                continue;
+            }
+            var heading = new Span { FontSize = size * scale, FontWeight = FontWeights.SemiBold };
+            foreach (var inline in Inlines(line, openLink, size * scale)) heading.Inlines.Add(inline);
+            paragraph.Inlines.Add(heading);
+        }
         text.Blocks.Add(paragraph);
         return text;
     }
