@@ -11665,7 +11665,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "パックを追加"
+            "value" : "フォロー"
           }
         },
         "ko" : {
@@ -11730,7 +11730,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "追加済み"
+            "value" : "フォロー中"
           }
         },
         "ko" : {
