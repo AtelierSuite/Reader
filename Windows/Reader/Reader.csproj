@@ -30,6 +30,7 @@
     <Manifest Include="$(ApplicationManifest)" />
     <Content Include="Assets\**\*.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\Apple\Hanami\HTML Content Extractor\Noise Data\*.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Apple\App\Suggested Feeds\Feeds.json" Link="SuggestedFeeds.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(EngineDir)\*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(StringsDir)\*.json" Link="Strings\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

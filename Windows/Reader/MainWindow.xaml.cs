@@ -667,7 +667,7 @@ public sealed partial class MainWindow : Window
 
     async void OnAddFeed(object sender, RoutedEventArgs e)
     {
-        var dialog = new AddFeedDialog(engine) { XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme };
+        var dialog = new AddFeedDialog(engine, feeds.Values.Select(feed => feed.Url)) { XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme };
         await Present(dialog);
         if (dialog.Added) await LoadSidebar();
     }

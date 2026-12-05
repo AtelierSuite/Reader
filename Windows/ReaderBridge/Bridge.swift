@@ -131,7 +131,7 @@ final class Bridge {
             let manager = try manager
             guard let url = json["url"] as? String else { throw BridgeError.missing("url") }
             let title = json["title"] as? String ?? url
-            let siteURL = json["siteURL"] as? String ?? url
+            let siteURL = json["siteURL"] as? String ?? FeedProviderRegistry.inferredSiteURL(forFeedURL: url) ?? ""
             return (job {
                 let feed = try await manager.addFeedFetchingMetadata(url: url, title: title, siteURL: siteURL)
                 return feed.map { Encoding.feed($0, in: manager) }
