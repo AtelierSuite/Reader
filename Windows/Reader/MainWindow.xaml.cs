@@ -109,6 +109,17 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    readonly HashSet<string> iconLookups = new();
+
+    async Task LookUpIcons()
+    {
+        var domains = feeds.Values.Where(feed => feed.NeedsIconLookup && feed.Domain.Length > 0 && iconLookups.Add(feed.Domain))
+            .Select(feed => feed.Domain).Distinct().ToList();
+        if (domains.Count == 0) return;
+        var results = await Task.WhenAll(domains.Select(domain => engine.Job("resolveIcon", new JsonObject { ["domain"] = domain })));
+        if (results.Any(result => result.Ok && result.Result.ValueKind == JsonValueKind.String)) await LoadSidebar();
+    }
+
     // MARK: - Settings
 
     async Task LoadSettings()
@@ -158,6 +169,7 @@ public sealed partial class MainWindow : Window
         if (!result.Ok) return;
         var root = result.Result;
         feeds = root.GetProperty("feeds").EnumerateArray().Select(Feed.Parse).ToDictionary(feed => feed.Id);
+        _ = LookUpIcons();
         var expanded = sidebarItems.SelectMany(item => item.Children.Prepend(item))
             .Where(item => !item.IsExpanded).Select(item => item.Location).ToHashSet();
 

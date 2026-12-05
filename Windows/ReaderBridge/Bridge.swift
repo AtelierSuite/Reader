@@ -102,6 +102,9 @@ final class Bridge {
                 let text = [result.text, article.content, article.summary].compactMap { $0 }.first { !$0.isEmpty } ?? ""
                 return Encoding.content(text: text, result: result, article: article)
             }, nil)
+        case "resolveIcon":
+            guard let domain = json["domain"] as? String, !domain.isEmpty else { throw BridgeError.missing("domain") }
+            return (job { await IconLookup.resolve(domain: domain) ?? NSNull() }, nil)
         case "markRead":
             let manager = try manager
             let article = try article(json)

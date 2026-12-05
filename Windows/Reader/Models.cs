@@ -20,6 +20,7 @@ public sealed class Feed
     public bool Muted;
     public int Unread;
     public string? OpenMode;
+    public bool NeedsIconLookup;
 
     public static Feed Parse(JsonElement e) => new()
     {
@@ -33,6 +34,7 @@ public sealed class Feed
         Muted = e.GetProperty("muted").GetBoolean(),
         Unread = e.GetProperty("unread").GetInt32(),
         OpenMode = Json.String(e, "openMode"),
+        NeedsIconLookup = e.TryGetProperty("needsIconLookup", out var lookup) && lookup.ValueKind == JsonValueKind.True,
     };
 }
 
@@ -46,7 +48,42 @@ public static class FeedIcons
         if (feed == null) return null;
         var address = feed.IconUrl;
         if (string.IsNullOrEmpty(address) && !string.IsNullOrEmpty(feed.Domain)) address = $"https://{feed.Domain}/favicon.ico";
-        return Image(address);
+        return Icon(address);
+    }
+
+    static readonly HttpClient http = new();
+
+    // Some icon hosts send no Content-Type, which BitmapImage won't decode from a URI, so icons are fetched here.
+    static ImageSource? Icon(string? address)
+    {
+        if (string.IsNullOrEmpty(address) || !Uri.TryCreate(address, UriKind.Absolute, out var uri)) return null;
+        var key = $"icon:{address}";
+        if (cache.TryGetValue(key, out var image)) return image;
+        image = new BitmapImage { DecodePixelWidth = 64, DecodePixelType = DecodePixelType.Logical };
+        cache[key] = image;
+        _ = Load(image, uri);
+        return image;
+    }
+
+    static async Task Load(BitmapImage image, Uri uri)
+    {
+        try
+        {
+            var bytes = await http.GetByteArrayAsync(uri);
+            using var stream = new Windows.Storage.Streams.InMemoryRandomAccessStream();
+            using (var writer = new Windows.Storage.Streams.DataWriter(stream.GetOutputStreamAt(0)))
+            {
+                writer.WriteBytes(bytes);
+                await writer.StoreAsync();
+                await writer.FlushAsync();
+                writer.DetachStream();
+            }
+            stream.Seek(0);
+            await image.SetSourceAsync(stream);
+        }
+        catch
+        {
+        }
     }
 
     public static ImageSource? Image(string? address, int decodeWidth = 64)
