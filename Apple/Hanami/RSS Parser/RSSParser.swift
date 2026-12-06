@@ -107,6 +107,13 @@ public nonisolated final class RSSParser: NSObject, XMLParserDelegate, @unchecke
         appendCharacters(text, for: frame.elementName)
     }
 
+    #if !canImport(Darwin)
+    // Apple's parser reports CDATA as characters; swift-corelibs only calls this, so forward it.
+    public func parser(_ parser: XMLParser, foundCDATA CDATABlock: Data) {
+        self.parser(parser, foundCharacters: String(decoding: CDATABlock, as: UTF8.self))
+    }
+    #endif
+
     public func parser(
         _: XMLParser,
         didEndElement elementName: String,
