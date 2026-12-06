@@ -16,7 +16,7 @@ extension InstagramProvider {
                 throw InstagramFetchError.rateLimited(until: nextRequestAllowedAt)
             }
             if let lastRequestCompletedAt {
-                let interval = TimeInterval.random(in: 5...8)
+                let interval = TimeInterval.random(in: 1...3)
                 let remaining = interval - Date().timeIntervalSince(lastRequestCompletedAt)
                 if remaining > 0 { try await Task.sleep(for: .seconds(remaining)) }
             }
