@@ -3,3 +3,11 @@ xcuserdata/
 
 # Local tool harnesses, kept out of the repository
 Apple/Tools/
+
+# SwiftPM and the Windows build
+/.build/
+/Package.resolved
+/.swiftpm/
+Windows/build/
+Windows/*/bin/
+Windows/*/obj/

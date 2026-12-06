@@ -1,5 +1,11 @@
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
+#if canImport(DeviceCheck)
 import DeviceCheck
+#endif
 import Foundation
 
 public actor SakuraCloud {
@@ -33,7 +39,11 @@ public actor SakuraCloud {
     }
 
     public nonisolated static var isAvailable: Bool {
+        #if canImport(DeviceCheck)
         baseURL != nil && (skipsAppAttest || DCAppAttestService.shared.isSupported)
+        #else
+        baseURL != nil && skipsAppAttest
+        #endif
     }
 
     /// For each candidate, in order, the probability that the block belongs to the content.
@@ -62,14 +72,23 @@ public actor SakuraCloud {
         } catch SakuraCloudError.server(401, _) {
             SakuraCloudKeychain.write(nil, account: SakuraCloudKeychain.keyIDAccount)
             return try await sendOnce(endpoint, body: body)
-        } catch let error as DCError where error.code == .invalidKey {
+        } catch where Self.isInvalidAttestationKey(error) {
             SakuraCloudKeychain.write(nil, account: SakuraCloudKeychain.keyIDAccount)
             return try await sendOnce(endpoint, body: body)
         }
     }
 
+    private nonisolated static func isInvalidAttestationKey(_ error: Error) -> Bool {
+        #if canImport(DeviceCheck)
+        (error as? DCError)?.code == .invalidKey
+        #else
+        false
+        #endif
+    }
+
     private func sendOnce(_ endpoint: SakuraCloudEndpoint, body: Data) async throws -> Data {
         var request = try Self.post(endpoint, body: body)
+        #if canImport(DeviceCheck)
         if !Self.skipsAppAttest {
             let attestedKeyID = try await keyID()
             let assertion = try await DCAppAttestService.shared.generateAssertion(
@@ -78,6 +97,7 @@ public actor SakuraCloud {
             request.setValue(attestedKeyID, forHTTPHeaderField: "X-Sakura-Key-Id")
             request.setValue(assertion.base64EncodedString(), forHTTPHeaderField: "X-Sakura-Assertion")
         }
+        #endif
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw SakuraCloudError.noResponse }
         switch http.statusCode {

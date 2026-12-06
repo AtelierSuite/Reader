@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(WebKit)
 import WebKit
+#endif
 
 /// Manages Substack session cookies in Keychain and the `substack-feed://` URL scheme that marks
 /// custom-domain Substack feeds detected via the RSS `<generator>` element.

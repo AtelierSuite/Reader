@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(UniformTypeIdentifiers)
 import UniformTypeIdentifiers
+#endif
 
 /// Import/export helpers for `.srss` (Sakura Web Feed) packages.
 public nonisolated enum PetalPackage {
@@ -7,6 +9,7 @@ public nonisolated enum PetalPackage {
     public static let fileExtension = "srss"
     public static let mimeType = "application/x-sakura-rss"
 
+    #if canImport(UniformTypeIdentifiers)
     public static let contentType: UTType = {
         if let registered = UTType("com.tsubuzaki.SakuraRSS.petal") {
             return registered
@@ -17,6 +20,7 @@ public nonisolated enum PetalPackage {
         }
         return .zip
     }()
+    #endif
 
     public static let formatVersion = 1
 
