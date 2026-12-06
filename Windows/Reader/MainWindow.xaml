@@ -197,12 +197,14 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="140" />
             </Grid.ColumnDefinitions>
             <Image Source="Assets/Reader.png" Width="18" Height="18" Margin="14,0,6,0" VerticalAlignment="Center" />
             <MenuBar x:Name="Menu" Grid.Column="1" VerticalAlignment="Center" />
-            <Grid x:Name="DragRegion" Grid.Column="2" Grid.ColumnSpan="2" Background="Transparent" />
-            <StackPanel x:Name="TitleStack" Grid.ColumnSpan="4" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"
+            <Grid x:Name="DragRegion" Grid.Column="2" Background="Transparent" />
+            <local:NowPlayingButton x:Name="NowPlaying" Grid.Column="3" Margin="0,0,4,0" />
+            <StackPanel x:Name="TitleStack" Grid.ColumnSpan="5" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"
                         IsHitTestVisible="False" Spacing="6" Margin="12,0,12,0">
                 <TextBlock x:Name="TitleText" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis" />
                 <TextBlock x:Name="SubtitleText" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

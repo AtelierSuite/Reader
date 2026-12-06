@@ -80,14 +80,18 @@ public sealed partial class MainWindow : Window
         TodayPane.OpenLocation += SelectAndNavigate;
         TodayPane.ArticleContextRequested += OnContentContextRequested;
         YouTubeSession.Shared.ShowArticleRequested += ShowArticleFromPlayer;
+        PodcastPlayer.Shared.ShowArticleRequested += ShowArticleFromPlayer;
+        PodcastPlayer.Shared.Configure(engine, DispatcherQueue);
         Closed += (_, _) =>
         {
+            PodcastPlayer.Shared.Stop();
             YouTubeSession.Shared.Stop();
             PictureInPicture.Shared.Shutdown();
         };
 
         TitleBarArea.SizeChanged += (_, _) => PlaceTitle();
         TitleStack.SizeChanged += (_, _) => PlaceTitle();
+        NowPlaying.SizeChanged += (_, _) => PlaceTitle();
         BuildMenus();
         LabelToolbar();
         _ = Start(openPath);
@@ -427,7 +431,12 @@ public sealed partial class MainWindow : Window
             ShowYouTube(item);
             return;
         }
-        RemoveYouTubeView();
+        if (item.AudioUrl != null)
+        {
+            ShowPodcast(item);
+            return;
+        }
+        RemovePlayerView();
         ReaderContent.Children.Clear();
         ReaderContent.Children.Add(Header(item));
         var loading = new ProgressRing { IsActive = true, Width = 24, Height = 24, Margin = new Thickness(0, 24, 0, 0) };
@@ -462,7 +471,7 @@ public sealed partial class MainWindow : Window
 
     void ShowYouTube(ContentItem item)
     {
-        RemoveYouTubeView();
+        RemovePlayerView();
         if (!item.Read)
         {
             item.Read = true;
@@ -477,12 +486,39 @@ public sealed partial class MainWindow : Window
         ReaderPane.Children.Add(youTubeView);
     }
 
-    void RemoveYouTubeView()
+    void RemovePlayerView()
     {
-        if (youTubeView == null) return;
-        ReaderPane.Children.Remove(youTubeView);
-        youTubeView = null;
+        if (podcastView != null)
+        {
+            ReaderPane.Children.Remove(podcastView);
+            podcastView = null;
+        }
+        if (youTubeView != null)
+        {
+            ReaderPane.Children.Remove(youTubeView);
+            youTubeView = null;
+        }
         ReaderScroll.Visibility = Visibility.Visible;
+    }
+
+    // MARK: - Podcasts
+
+    PodcastPlayerView? podcastView;
+
+    void ShowPodcast(ContentItem item)
+    {
+        RemovePlayerView();
+        if (!item.Read)
+        {
+            item.Read = true;
+            _ = engine.Call("markRead", new JsonObject { ["id"] = item.Id, ["read"] = true });
+            UpdateReaderToolbar();
+        }
+        ReaderScroll.Visibility = Visibility.Collapsed;
+        podcastView = new PodcastPlayerView(item, engine);
+        podcastView.OpenLink += OpenLink;
+        Grid.SetRow(podcastView, 1);
+        ReaderPane.Children.Add(podcastView);
     }
 
     void ShowArticleFromPlayer(ContentItem item)
@@ -1070,9 +1106,9 @@ public sealed partial class MainWindow : Window
     {
         var centred = (TitleBarArea.ActualWidth - TitleStack.ActualWidth) / 2;
         var menusEnd = Menu.TransformToVisual(TitleBarArea).TransformPoint(new Windows.Foundation.Point(Menu.ActualWidth, 0)).X;
-        var fits = centred >= menusEnd + 12 && centred + TitleStack.ActualWidth <= TitleBarArea.ActualWidth - 152;
+        var fits = centred >= menusEnd + 12 && centred + TitleStack.ActualWidth <= TitleBarArea.ActualWidth - 152 - NowPlaying.ActualWidth;
         Grid.SetColumn(TitleStack, fits ? 0 : 2);
-        Grid.SetColumnSpan(TitleStack, fits ? 4 : 1);
+        Grid.SetColumnSpan(TitleStack, fits ? 5 : 1);
     }
 
     bool presenting;

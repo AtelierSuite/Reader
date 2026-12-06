@@ -57,7 +57,7 @@ enum Encoding {
         ]
     }
 
-    private static func iconURL(for feed: Feed) -> String? {
+    static func iconURL(for feed: Feed) -> String? {
         if let custom = feed.customIconURL { return custom }
         if IconLookup.usesServiceIcon(feed) { return nil }
         let looked = IconLookup.cached(feed: feed).flatMap { $0 }

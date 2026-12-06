@@ -104,6 +104,19 @@ final class Bridge {
             }, nil)
         case "youTubePlayer":
             return (YouTube.player(for: try article(json)), nil)
+        case "podcastEpisode":
+            let article = try article(json)
+            return (Podcast.episode(article, feed: try manager.feed(forArticle: article)), nil)
+        case "loadPublisherTranscript":
+            guard let id = Self.int64(json["id"]) else { throw BridgeError.missing("id") }
+            return (job {
+                await PublisherTranscriptLoader.shared.loadIfNeeded(articleID: id)
+                return Podcast.transcript(id)
+            }, nil)
+        case "setPodcastDownload":
+            guard let id = Self.int64(json["id"]) else { throw BridgeError.missing("id") }
+            try Podcast.setDownloadPath(json["path"] as? String, for: id)
+            return (nil, nil)
         case "saveYouTubePosition":
             guard let url = json["url"] as? String else { throw BridgeError.missing("url") }
             YouTube.savePosition(url: url, position: json["position"] as? Double ?? 0, duration: json["duration"] as? Double ?? 0)

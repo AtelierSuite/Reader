@@ -60,6 +60,7 @@ public sealed class YouTubeSession
         if (Article != null && !Holds(item)) TearDown();
         Article = item;
         if (WebView != null) return WebView;
+        PodcastPlayer.Shared.Stop();
         var webView = new WebView2
         {
             DefaultBackgroundColor = Microsoft.UI.Colors.Black,

@@ -11,7 +11,7 @@ namespace Reader;
 
 public static class PlayerGlyphs
 {
-    public static UIElement Seek(bool forward, double size)
+    public static UIElement Seek(bool forward, double size, int seconds = 10)
     {
         var grid = new Grid { Width = size * 1.3, Height = size * 1.3 };
         grid.Children.Add(new FontIcon
@@ -23,7 +23,7 @@ public static class PlayerGlyphs
         });
         grid.Children.Add(new TextBlock
         {
-            Text = "10",
+            Text = seconds.ToString(),
             FontSize = size * 0.36,
             FontWeight = FontWeights.SemiBold,
             HorizontalAlignment = HorizontalAlignment.Center,
