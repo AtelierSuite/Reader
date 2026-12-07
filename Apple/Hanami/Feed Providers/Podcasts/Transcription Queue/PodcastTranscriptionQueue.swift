@@ -22,7 +22,7 @@ public final class PodcastTranscriptionQueue {
     private init() {}
 
     public var isTranscribing: Bool {
-        currentArticleID != nil || !waitingArticleIDs.isEmpty
+        currentArticleID != nil
     }
 
     public func enqueue(articleID: Int64) {

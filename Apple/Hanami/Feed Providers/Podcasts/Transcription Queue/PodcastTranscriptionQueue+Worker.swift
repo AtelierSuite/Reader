@@ -17,7 +17,9 @@ extension PodcastTranscriptionQueue {
     }
 
     private func takeNextArticleID() -> Int64? {
-        guard !waitingArticleIDs.isEmpty, canStartWork() else { return nil }
+        guard !waitingArticleIDs.isEmpty,
+              canStartWork(),
+              DeviceConditions.allowsAutomaticHeavyWork else { return nil }
         let articleID = waitingArticleIDs.removeFirst()
         currentArticleID = articleID
         return articleID
