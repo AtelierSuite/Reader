@@ -16,6 +16,7 @@ final class RefreshProgressActivity {
     private var task: BGContinuedProcessingTask?
     private var completion: BackgroundTaskCompletion?
     private var requestedIdentifier: String?
+    private var lastReportedTitleAt: Date = .distantPast
 
     func start(observing feedManager: FeedManager) {
         guard self.feedManager == nil else { return }
@@ -44,7 +45,9 @@ final class RefreshProgressActivity {
     /// skips it when the system can't run it right away; the refresh runs either way.
     /// Info.plist permits the wildcard, but each concrete identifier needs its own handler.
     private func requestTaskIfNeeded(for progress: RefreshProgress) {
-        guard requestedIdentifier == nil, UIApplication.shared.applicationState == .active else { return }
+        guard requestedIdentifier == nil,
+              DeviceConditions.allowsAutomaticHeavyWork,
+              UIApplication.shared.applicationState == .active else { return }
         let identifier = "\(Self.identifierPrefix).\(UUID().uuidString)"
         requestedIdentifier = identifier
         BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: .main) { task in
@@ -85,9 +88,14 @@ final class RefreshProgressActivity {
 
     private func report(_ progress: RefreshProgress) {
         guard let task else { return }
+        let clampedCompleted = min(progress.completed, progress.total)
         task.progress.totalUnitCount = Int64(progress.total)
-        task.progress.completedUnitCount = Int64(min(progress.completed, progress.total))
-        task.updateTitle(Self.title, subtitle: Self.subtitle(for: progress))
+        task.progress.completedUnitCount = Int64(clampedCompleted)
+        let now = Date()
+        if clampedCompleted >= progress.total || now.timeIntervalSince(lastReportedTitleAt) >= 0.5 {
+            lastReportedTitleAt = now
+            task.updateTitle(Self.title, subtitle: Self.subtitle(for: progress))
+        }
     }
 
     private func expire() {
@@ -103,6 +111,7 @@ final class RefreshProgressActivity {
 
     private func finish(success: Bool) {
         requestedIdentifier = nil
+        lastReportedTitleAt = .distantPast
         task = nil
         completion?.complete(success: success)
         completion = nil
