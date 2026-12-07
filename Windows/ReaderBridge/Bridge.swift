@@ -153,6 +153,34 @@ final class Bridge {
             guard let id = Self.int64(json["id"]) else { throw BridgeError.missing("id") }
             try Podcast.setDownloadPath(json["path"] as? String, for: id)
             return (nil, nil)
+        case "integration":
+            guard let service = json["service"] as? String else { throw BridgeError.missing("service") }
+            let manager = try manager
+            return (job { await Integrations.status(service, in: manager) }, nil)
+        case "saveIntegrationCookies":
+            guard let service = json["service"] as? String else { throw BridgeError.missing("service") }
+            return (Integrations.saveCookies(service, json["cookies"] as? [[String: Any]] ?? []), nil)
+        case "signOutIntegration":
+            guard let service = json["service"] as? String else { throw BridgeError.missing("service") }
+            return (job {
+                await Integrations.signOut(service)
+                return nil
+            }, nil)
+        case "signInBluesky":
+            guard let identifier = json["identifier"] as? String, let password = json["password"] as? String else {
+                throw BridgeError.missing("identifier")
+            }
+            return (job {
+                _ = try await BlueskyProvider.signIn(identifier: identifier, appPassword: password)
+                return nil
+            }, nil)
+        case "addFollowingFeed":
+            let manager = try manager
+            let service = json["service"] as? String
+            return (job {
+                if service == "bluesky" { try await manager.addBlueskyFollowingFeed() } else { try await manager.addPixivFollowingFeed() }
+                return nil
+            }, nil)
         case "removeSurplusAutoDownloads":
             PodcastDownloadManager.shared.removeSurplusAutoDownloads()
             return (nil, nil)

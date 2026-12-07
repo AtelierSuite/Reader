@@ -15,7 +15,7 @@ public sealed class SettingsDialog : ContentDialog
         "BackgroundRefresh.Enabled", "BackgroundRefresh.Interval", "Reading.LinkOpenMode",
         "Cleanup.Automatic.Enabled", "Cleanup.Automatic.Cutoff", "Cleanup.Automatic.IncludeBookmarks",
         "Display.UnreadBadgeMode", "Articles.BatchingMode", "Display.ScrollMarkAsRead", "Articles.DoomscrollingMode",
-        ExcludedSites.StorageKey, "Notifications.Enabled", "Notifications.CheckInterval",
+        ExcludedSites.StorageKey, "Instagram.HideReels", "Notifications.Enabled", "Notifications.CheckInterval",
         "Podcast.AutoDownload.Enabled", "Podcast.AutoDownload.KeepCount",
     ];
 
@@ -41,7 +41,7 @@ public sealed class SettingsDialog : ContentDialog
         CloseButtonText = Loc.T("Shared.Done");
         DefaultButton = ContentDialogButton.Close;
         Resources["ContentDialogMaxWidth"] = 640.0;
-        foreach (var key in new[] { "Refreshing", "Notifications", "Browsing", "Sidebar", "Data" })
+        foreach (var key in new[] { "Refreshing", "Notifications", "Browsing", "Sidebar", "Integrations", "Data" })
         {
             tabs.Items.Add(new SelectorBarItem { Text = S($"Section.{key}"), Tag = key, IsSelected = key == "Refreshing" });
         }
@@ -89,6 +89,7 @@ public sealed class SettingsDialog : ContentDialog
             "Data" => Data(),
             "Sidebar" => Sidebar(),
             "Notifications" => Notifications(),
+            "Integrations" => new IntegrationsPage(engine, body, key => Bool(key, false), Set).Page(),
             _ => Refreshing(),
         };
     }
