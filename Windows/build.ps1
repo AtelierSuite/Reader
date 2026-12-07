@@ -21,6 +21,41 @@ $build = Join-Path $windows "build"
 $stringsDir = Join-Path $build "strings"
 $hostArchitecture = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64" } else { "x64" }
 
+# The DLLs a module loads, by name, from its import tables.
+function Get-Imports([string]$path) {
+    $bytes = [IO.File]::ReadAllBytes($path)
+    $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+    $sections = [BitConverter]::ToUInt16($bytes, $pe + 6)
+    $optional = $pe + 24
+    $plus = [BitConverter]::ToUInt16($bytes, $optional) -eq 0x20B
+    $directories = $optional + $(if ($plus) { 112 } else { 96 })
+    $table = $optional + [BitConverter]::ToUInt16($bytes, $pe + 20)
+    $toOffset = {
+        param($rva)
+        for ($i = 0; $i -lt $sections; $i++) {
+            $section = $table + $i * 40
+            $address = [BitConverter]::ToUInt32($bytes, $section + 12)
+            if ($rva -ge $address -and $rva -lt $address + [BitConverter]::ToUInt32($bytes, $section + 8)) {
+                return $rva - $address + [BitConverter]::ToUInt32($bytes, $section + 20)
+            }
+        }
+    }
+    $names = @()
+    # The import table, then the delay-load table.
+    foreach ($entry in @(@{ Index = 1; Size = 20; Name = 12 }, @{ Index = 13; Size = 32; Name = 4 })) {
+        $rva = [BitConverter]::ToUInt32($bytes, $directories + $entry.Index * 8)
+        if ($rva -eq 0) { continue }
+        $offset = & $toOffset $rva
+        while (($name = [BitConverter]::ToUInt32($bytes, $offset + $entry.Name)) -ne 0) {
+            $start = & $toOffset $name
+            $end = [Array]::IndexOf($bytes, [byte]0, [int]$start)
+            $names += [Text.Encoding]::ASCII.GetString($bytes, $start, $end - $start)
+            $offset += $entry.Size
+        }
+    }
+    $names
+}
+
 function Invoke-Checked([string]$command, [string[]]$arguments) {
     & $command @arguments
     if ($LASTEXITCODE -ne 0) { throw "$command failed ($LASTEXITCODE)." }
@@ -48,7 +83,7 @@ foreach ($architecture in $Architecture) {
         $scratch = Join-Path $build "swift-$architecture"
         Invoke-Checked "swift" @(
             "build", "--package-path", $root, "--scratch-path", $scratch, "--build-system", "native",
-            "-c", "release", "--triple", $triple, "--product", "ReaderCore",
+            "-c", "release", "-debug-info-format", "none", "--triple", $triple, "--product", "ReaderCore",
             # MSVC 14.52's STL rejects the toolchain's bundled Clang 21.
             "-Xcc", "-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH",
             "-Xcxx", "-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"
@@ -68,13 +103,33 @@ foreach ($architecture in $Architecture) {
             if ($redistributable) { Copy-Item (Join-Path $redistributable.FullName "*.dll") $engine }
         }
         Copy-Item (Join-Path $scratch "$triple\release\ReaderCore.dll") $engine
+
+        # Keep only the runtime DLLs ReaderCore loads, directly or through each other.
+        $needed = @{}
+        $queue = [Collections.Generic.Queue[string]]::new()
+        $queue.Enqueue("ReaderCore.dll")
+        while ($queue.Count -gt 0) {
+            $file = Get-Item (Join-Path $engine $queue.Dequeue()) -ErrorAction SilentlyContinue
+            if (-not $file -or $needed.ContainsKey($file.Name.ToLowerInvariant())) { continue }
+            $needed[$file.Name.ToLowerInvariant()] = $true
+            Get-Imports $file.FullName | ForEach-Object { $queue.Enqueue($_) }
+        }
+        Get-ChildItem $engine -File | Where-Object { -not $needed.ContainsKey($_.Name.ToLowerInvariant()) } | Remove-Item -Force
     }
 
     Write-Host "Building the app for $architecture..."
     Get-Process Reader -ErrorAction SilentlyContinue | Stop-Process -Force
+    $output = Join-Path $build "Reader-$architecture"
+    if (Test-Path $output) { Remove-Item -Recurse -Force $output }
     Invoke-Checked "dotnet" @(
         "publish", (Join-Path $windows "Reader\Reader.csproj"), "-c", $Configuration, "-r", "win-$architecture",
-        "-p:Platform=$platform", "-o", (Join-Path $build "Reader-$architecture"), "-nologo", "-v", "q"
+        "-p:Platform=$platform", "-o", $output, "-nologo", "-v", "q"
     )
+
+    # WinUI's own resources come in every Windows language; keep those the app is translated into.
+    $languages = (Get-Content (Join-Path $stringsDir "languages.json") -Raw | ConvertFrom-Json).languages |
+        ForEach-Object { $_.Split("-")[0].ToLowerInvariant() }
+    Get-ChildItem $output -Directory | Where-Object { $_.Name -match "^[a-z]{2,3}-" -and $_.Name.Split("-")[0].ToLowerInvariant() -notin $languages } |
+        Remove-Item -Recurse -Force
 }
 Write-Host "Built Reader into $build"

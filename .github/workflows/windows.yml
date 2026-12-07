@@ -82,7 +82,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: Windows/build/engine/${{ matrix.platform }}
-          key: windows-engine-${{ matrix.arch }}-${{ env.SWIFT_VERSION }}-${{ hashFiles('Package.swift', 'Apple/Hanami/**', 'Apple/App/YouTube Player/**', 'Apple/App/Core/YouTube Player Session/**', 'Windows/ReaderBridge/**') }}
+          key: windows-engine-${{ matrix.arch }}-${{ env.SWIFT_VERSION }}-${{ hashFiles('Package.swift', 'Apple/Hanami/**', 'Apple/App/YouTube Player/**', 'Apple/App/Core/YouTube Player Session/**', 'Windows/ReaderBridge/**', 'Windows/build.ps1') }}
 
       - name: Restore converted strings
         id: strings-cache
@@ -148,7 +148,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: Windows/build/swift-${{ matrix.arch }}
-          key: swift-build-${{ matrix.arch }}-${{ env.SWIFT_VERSION }}-${{ hashFiles('Package.swift', 'Apple/Hanami/**', 'Apple/App/YouTube Player/**', 'Apple/App/Core/YouTube Player Session/**', 'Windows/ReaderBridge/**') }}
+          key: swift-build-${{ matrix.arch }}-${{ env.SWIFT_VERSION }}-${{ hashFiles('Package.swift', 'Apple/Hanami/**', 'Apple/App/YouTube Player/**', 'Apple/App/Core/YouTube Player Session/**', 'Windows/ReaderBridge/**', 'Windows/build.ps1') }}
           restore-keys: |
             swift-build-${{ matrix.arch }}-${{ env.SWIFT_VERSION }}-
 
