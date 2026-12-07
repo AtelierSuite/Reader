@@ -55,6 +55,7 @@ public sealed partial class MainWindow : Window
         engine.RefreshProgress += ShowRefreshProgress;
 
         Sidebar.ItemsSource = sidebarItems;
+        TrackSidebarExpansion();
         Sidebar.SelectionChanged += (_, e) =>
         {
             if (e.AddedItems.FirstOrDefault() is SidebarItem { IsGroup: false } item) Navigate(item);
@@ -210,8 +211,6 @@ public sealed partial class MainWindow : Window
         var root = result.Result;
         feeds = root.GetProperty("feeds").EnumerateArray().Select(Feed.Parse).ToDictionary(feed => feed.Id);
         _ = LookUpIcons();
-        var expanded = sidebarItems.SelectMany(item => item.Children.Prepend(item))
-            .Where(item => !item.IsExpanded).Select(item => item.Location).ToHashSet();
 
         var items = new List<SidebarItem>
         {
@@ -252,14 +251,14 @@ public sealed partial class MainWindow : Window
                 Unread = tag.GetProperty("count").GetInt32(),
             });
         }
-        bookmarksNode.IsExpanded = !expanded.Contains("bookmarks");
+        bookmarksNode.IsExpanded = IsSidebarExpanded("bookmarks", true);
         items.RemoveAll(item => hiddenLocations.Contains(item.Location));
         lists = root.GetProperty("lists").Clone();
         var visibleLists = lists.EnumerateArray().Where(list => !hiddenLocations.Contains($"list:{list.GetProperty("id").GetInt64()}"))
             .OrderBy(list => QuickAccessIndex($"list:{list.GetProperty("id").GetInt64()}")).ToList();
         if (visibleLists.Count > 0)
         {
-            var group = new SidebarItem { Location = "group:lists", Title = Loc.T("Tabs.Lists"), IsGroup = true };
+            var group = new SidebarItem { Location = "group:lists", Title = Loc.T("Tabs.Lists"), IsGroup = true, IsExpanded = IsSidebarExpanded("group:lists", true) };
             foreach (var list in visibleLists)
             {
                 var feedIds = list.GetProperty("feedIDs").EnumerateArray().Select(id => id.GetInt64()).ToArray();
@@ -281,7 +280,7 @@ public sealed partial class MainWindow : Window
             .Where(section => !hiddenLocations.Contains($"section:{section}")).ToList();
         if (sections.Count > 0)
         {
-            var following = new SidebarItem { Location = "group:following", Title = Loc.T("Feeds", "Sidebar.Following"), IsGroup = true };
+            var following = new SidebarItem { Location = "group:following", Title = Loc.T("Feeds", "Sidebar.Following"), IsGroup = true, IsExpanded = IsSidebarExpanded("group:following", true) };
             foreach (var section in sections.OrderBy(section => QuickAccessIndex($"section:{section}")))
             {
                 var sectionFeeds = feeds.Values.Where(feed => feed.Section == section)
@@ -293,7 +292,7 @@ public sealed partial class MainWindow : Window
                     Glyph = SectionGlyph(section),
                     Section = section,
                     Unread = sectionFeeds.Where(feed => !feed.Muted).Sum(feed => feed.Unread),
-                    IsExpanded = !expanded.Contains($"section:{section}") && sectionFeeds.Count <= 30,
+                    IsExpanded = IsSidebarExpanded($"section:{section}", sectionFeeds.Count <= 30),
                 };
                 foreach (var feed in sectionFeeds)
                 {
@@ -311,9 +310,53 @@ public sealed partial class MainWindow : Window
             }
             items.Add(following);
         }
+        rebuildingSidebar = true;
         sidebarItems.Clear();
         foreach (var item in items) sidebarItems.Add(item);
         SelectLocation(location);
+        var generation = ++sidebarGeneration;
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => ApplySidebarExpansion(items, generation));
+    }
+
+    readonly Dictionary<string, bool> sidebarExpansion = new();
+    bool rebuildingSidebar;
+
+    int sidebarGeneration;
+
+    void ApplySidebarExpansion(List<SidebarItem> level, int generation)
+    {
+        if (generation != sidebarGeneration) return;
+        var next = new List<SidebarItem>();
+        foreach (var item in level.Where(item => item.Children.Count > 0))
+        {
+            if (Sidebar.ContainerFromItem(item) is TreeViewItem container && container.IsExpanded != item.IsExpanded)
+            {
+                container.IsExpanded = item.IsExpanded;
+            }
+            if (item.IsExpanded) next.AddRange(item.Children);
+        }
+        if (next.Count > 0)
+        {
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => ApplySidebarExpansion(next, generation));
+        }
+        else
+        {
+            rebuildingSidebar = false;
+        }
+    }
+
+    bool IsSidebarExpanded(string location, bool fallback) => sidebarExpansion.TryGetValue(location, out var expanded) ? expanded : fallback;
+
+    void TrackSidebarExpansion()
+    {
+        Sidebar.Expanding += (_, e) =>
+        {
+            if (!rebuildingSidebar && e.Item is SidebarItem item) sidebarExpansion[item.Location] = item.IsExpanded = true;
+        };
+        Sidebar.Collapsed += (_, e) =>
+        {
+            if (!rebuildingSidebar && e.Item is SidebarItem item) sidebarExpansion[item.Location] = item.IsExpanded = false;
+        };
     }
 
     List<(string Location, bool Hidden)> quickAccessOrder = [];

@@ -27,7 +27,7 @@
             <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
 
             <DataTemplate x:Key="SidebarItemTemplate" x:DataType="local:SidebarItem">
-                <TreeViewItem ItemsSource="{x:Bind Children}" IsExpanded="{x:Bind IsExpanded, Mode=TwoWay}"
+                <TreeViewItem ItemsSource="{x:Bind Children}" IsExpanded="{x:Bind IsExpanded, Mode=OneWay}"
                               AutomationProperties.Name="{x:Bind Title}">
                     <Grid ColumnSpacing="10" Height="28">
                         <Grid.ColumnDefinitions>
