@@ -17,9 +17,8 @@ public extension FeedManager {
         ContentPageKey.list(syncID: list.syncID ?? DatabaseManager.preSyncListSyncID(forName: list.name))
     }
 
-    /// Doomscrolling Mode turns it off everywhere.
     func hidesReadContent(onPage pageKey: String) -> Bool {
-        DoomscrollingMode.effectiveHideViewedContent(storedHidesReadContent(onPage: pageKey))
+        storedHidesReadContent(onPage: pageKey)
     }
 
     func storedHidesReadContent(onPage pageKey: String) -> Bool {

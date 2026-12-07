@@ -3,7 +3,7 @@ import Hanami
 
 extension HomeSectionView {
 
-    func reloadPreloadedEntries(keepingShownContent: Bool = false) async {
+    func reloadPreloadedEntries(keepingShownContent: Bool = false, resettingWindow: Bool = false) async {
         let entries: [ArticleIDEntry]
         switch source {
         case .section(let section):
@@ -30,16 +30,18 @@ extension HomeSectionView {
         }
         if Task.isCancelled { return }
         if entries.isEmpty,
-           !preloadedEntries.isEmpty,
+           !window.entries.isEmpty,
            lastLoadedSource == source {
             return
         }
-        preloadedEntries = keepingShownContent
-            ? visibility.keepingShownEntries(of: preloadedEntries, in: entries)
-            : entries
-        refreshWindowedArticles()
-        if hideViewedContent, visibility.visibleIDs == nil, !preloadedEntries.isEmpty {
-            visibility.capture(from: currentRawArticles(), isEnabled: hideViewedContent)
+        let request = window.beginReplacement(
+            with: keepingShownContent ? visibility.keepingShownEntries(of: window.entries, in: entries) : entries,
+            resetting: resettingWindow
+        )
+        let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
+        guard window.apply(request, articles: fetched) != nil else { return }
+        if hideViewedContent, visibility.visibleIDs == nil, !window.entries.isEmpty {
+            visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
         }
     }
 
@@ -49,9 +51,10 @@ extension HomeSectionView {
         feedManager.flushDebouncedReads()
         withAnimation(.smooth.speed(2.0)) {
             visibility.beginRefresh(
-                from: currentRawArticles(),
+                from: rawArticles,
                 isEnabled: hideViewedContent,
-                recaptureVisible: true
+                recaptureVisible: true,
+                isRead: feedManager.isRead
             )
         }
         await feedManager.refreshFeeds(scope: scopeKey, feeds: scopedFeeds)
@@ -75,9 +78,10 @@ extension HomeSectionView {
         feedManager.flushDebouncedReads()
         withAnimation(.smooth.speed(2.0)) {
             visibility.beginRefresh(
-                from: currentRawArticles(),
+                from: rawArticles,
                 isEnabled: hideViewedContent,
-                recaptureVisible: true
+                recaptureVisible: true,
+                isRead: feedManager.isRead
             )
         }
         Task { @MainActor in

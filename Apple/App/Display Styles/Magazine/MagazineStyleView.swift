@@ -37,12 +37,13 @@ struct MagazineStyleView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, headerView == nil ? 12 : 0)
                 if let onLoadMore {
-                    LoadPreviousArticlesButton(action: onLoadMore, articleCount: articles.count)
+                    LoadMoreFooter(action: onLoadMore)
                         .padding(.horizontal, 16)
                 }
             }
             .padding(.bottom)
         }
         .trackScrollActivity()
+        .loadsMoreNearEnd(onLoadMore)
     }
 }

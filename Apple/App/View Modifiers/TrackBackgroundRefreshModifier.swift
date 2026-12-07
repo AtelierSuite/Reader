@@ -2,6 +2,7 @@ import SwiftUI
 import Hanami
 
 struct TrackBackgroundRefreshModifier: ViewModifier {
+    @Environment(FeedManager.self) private var feedManager
     @Binding var tracker: ArticleVisibilityTracker
     let isLoading: Bool
     let hideViewedContent: Bool
@@ -11,12 +12,12 @@ struct TrackBackgroundRefreshModifier: ViewModifier {
         content
             .task {
                 if isLoading {
-                    tracker.beginRefresh(from: rawArticles(), isEnabled: hideViewedContent)
+                    tracker.beginRefresh(from: rawArticles(), isEnabled: hideViewedContent, isRead: feedManager.isRead)
                 }
             }
             .onChange(of: isLoading) { _, newValue in
                 if newValue {
-                    tracker.beginRefresh(from: rawArticles(), isEnabled: hideViewedContent)
+                    tracker.beginRefresh(from: rawArticles(), isEnabled: hideViewedContent, isRead: feedManager.isRead)
                 } else {
                     withAnimation(.smooth.speed(2.0)) {
                         tracker.endRefresh(from: rawArticles(), isEnabled: hideViewedContent)

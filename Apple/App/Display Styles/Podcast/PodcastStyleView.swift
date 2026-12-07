@@ -60,12 +60,13 @@ struct PodcastStyleView: View {
                 }
             }
             if let onLoadMore {
-                LoadPreviousArticlesButton(action: onLoadMore, articleCount: articles.count)
+                LoadMoreFooter(action: onLoadMore)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
         }
         .listStyle(.plain)
         .trackScrollActivity()
+        .loadsMoreNearEnd(onLoadMore)
     }
 }

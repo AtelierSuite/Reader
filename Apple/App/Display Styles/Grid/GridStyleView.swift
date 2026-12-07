@@ -47,7 +47,7 @@ struct GridStyleView: View {
                 .padding(.horizontal, 2)
                 .padding(.top, headerView == nil ? 12 : 0)
                 if let onLoadMore {
-                    LoadPreviousArticlesButton(action: onLoadMore, articleCount: articles.count)
+                    LoadMoreFooter(action: onLoadMore)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 12)
                 }
@@ -55,5 +55,6 @@ struct GridStyleView: View {
             .padding(.bottom)
         }
         .trackScrollActivity()
+        .loadsMoreNearEnd(onLoadMore)
     }
 }

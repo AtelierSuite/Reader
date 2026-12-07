@@ -4,7 +4,6 @@ import Hanami
 struct ScrollEndOfFeedPage: View {
 
     let pageSize: CGSize
-    let onLoadMore: (() -> Void)?
     let onBackToTop: () -> Void
 
     var body: some View {
@@ -17,38 +16,10 @@ struct ScrollEndOfFeedPage: View {
                         localized: "Scroll.EndOfFeed.Title",
                         table: "Articles"
                     ),
-                    systemImage: onLoadMore != nil ? "clock.arrow.circlepath" : "checkmark.circle"
+                    systemImage: "checkmark.circle"
                 )
                 .foregroundStyle(.white)
-            } description: {
-                if onLoadMore != nil {
-                    Text(
-                        String(
-                            localized: "Scroll.EndOfFeed.Description",
-                            table: "Articles"
-                        )
-                    )
-                    .foregroundStyle(.white.opacity(0.75))
-                }
             } actions: {
-                if let onLoadMore {
-                    Button {
-                        onLoadMore()
-                    } label: {
-                        Label(
-                            String(
-                                localized: "LoadPrevious",
-                                table: "Articles"
-                            ),
-                            systemImage: "clock.arrow.circlepath"
-                        )
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.white.opacity(0.2))
-                    .foregroundStyle(.white)
-                }
                 Button {
                     onBackToTop()
                 } label: {
@@ -65,7 +36,7 @@ struct ScrollEndOfFeedPage: View {
                 .compatibleGlassButtonStyle()
                 .buttonBorderShape(.capsule)
                 .foregroundStyle(.white)
-                .padding(.top, onLoadMore == nil ? 24 : 0)
+                .padding(.top, 24)
             }
         }
         .frame(width: pageSize.width, height: pageSize.height)

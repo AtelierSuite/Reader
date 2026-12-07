@@ -71,7 +71,7 @@ struct TimelineStyleView: View {
             }
 
             if let onLoadMore {
-                LoadPreviousArticlesButton(action: onLoadMore, articleCount: articles.count)
+                LoadMoreFooter(action: onLoadMore)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
@@ -80,6 +80,7 @@ struct TimelineStyleView: View {
         .listSectionSpacing(.compact)
         .environment(\.defaultMinListHeaderHeight, 0)
         .trackScrollActivity()
+        .loadsMoreNearEnd(onLoadMore)
     }
 
     private var stackLayout: some View {
@@ -118,11 +119,12 @@ struct TimelineStyleView: View {
                 }
 
                 if let onLoadMore {
-                    LoadPreviousArticlesButton(action: onLoadMore, articleCount: articles.count)
+                    LoadMoreFooter(action: onLoadMore)
                 }
             }
         }
         .trackScrollActivity()
+        .loadsMoreNearEnd(onLoadMore)
     }
 
     private func sectionHeader(_ title: String) -> some View {
@@ -144,9 +146,16 @@ struct TimelineStyleView: View {
         var groups: [(key: String, articles: [Article])] = []
         var currentKey: String?
         var currentArticles: [Article] = []
+        var currentDay: DateInterval?
 
         for article in articles {
-            let key = daySectionTitle(for: article.publishedDate, calendar: calendar)
+            let key: String
+            if let date = article.publishedDate, let currentDay, let currentKey, currentDay.contains(date) {
+                key = currentKey
+            } else {
+                key = daySectionTitle(for: article.publishedDate, calendar: calendar)
+                currentDay = article.publishedDate.flatMap { calendar.dateInterval(of: .day, for: $0) }
+            }
             if key == currentKey {
                 currentArticles.append(article)
             } else {

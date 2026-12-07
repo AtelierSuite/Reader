@@ -51,13 +51,14 @@ struct FeedStyleView: View {
                 }
             }
             if let onLoadMore {
-                LoadPreviousArticlesButton(action: onLoadMore, articleCount: articles.count)
+                LoadMoreFooter(action: onLoadMore)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
         }
         .listStyle(.plain)
         .trackScrollActivity()
+        .loadsMoreNearEnd(onLoadMore)
     }
 
     private var stackLayout: some View {
@@ -84,11 +85,12 @@ struct FeedStyleView: View {
                     Divider()
                 }
                 if let onLoadMore {
-                    LoadPreviousArticlesButton(action: onLoadMore, articleCount: articles.count)
+                    LoadMoreFooter(action: onLoadMore)
                 }
             }
         }
         .trackScrollActivity()
+        .loadsMoreNearEnd(onLoadMore)
     }
 
     private func rowContent(for article: Article) -> some View {
