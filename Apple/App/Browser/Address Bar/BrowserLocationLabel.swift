@@ -45,8 +45,8 @@ struct BrowserLocationLabel: View {
             "feed-\(feed.id)"
         } else if let section = description.feedSection {
             "section-\(section.rawValue)"
-        } else if let siteURL = description.siteURL {
-            "site-\(siteURL)"
+        } else if let host = description.siteHost {
+            "site-\(host)"
         } else {
             "symbol-\(description.symbolName)"
         }
@@ -66,9 +66,9 @@ struct BrowserLocationLabel: View {
                 symbolName: description.symbolName,
                 size: iconSize
             )
-        } else if let siteURL = description.siteURL {
+        } else if let host = description.siteHost {
             BrowserSiteIcon(
-                siteURL: siteURL,
+                host: host,
                 fallbackSymbolName: description.symbolName,
                 size: iconSize
             )

@@ -75,6 +75,10 @@ public actor Iconography {
         return image
     }
 
+    public nonisolated func cachedIcon(for domain: String, siteURL: String? = nil) -> PlatformImage? {
+        memoryCache[Self.cacheKey(domain: domain, siteURL: siteURL)]
+    }
+
     private static let refreshConcurrency = 4
 
     /// Clears caches for the given domains and re-fetches their icons.

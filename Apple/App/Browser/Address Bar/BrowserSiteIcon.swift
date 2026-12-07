@@ -3,10 +3,17 @@ import Hanami
 
 struct BrowserSiteIcon: View {
 
-    let siteURL: String
+    let host: String
     let fallbackSymbolName: String
     let size: CGFloat
     @State private var icon: UIImage?
+
+    init(host: String, fallbackSymbolName: String, size: CGFloat) {
+        self.host = host
+        self.fallbackSymbolName = fallbackSymbolName
+        self.size = size
+        _icon = State(initialValue: Iconography.shared.cachedIcon(for: host))
+    }
 
     var body: some View {
         Group {
@@ -19,14 +26,8 @@ struct BrowserSiteIcon: View {
             }
         }
         .frame(width: size, height: size)
-        .task(id: siteURL) {
-            icon = await loadIcon()
+        .task(id: host) {
+            icon = await Iconography.shared.icon(for: host)
         }
-    }
-
-    private func loadIcon() async -> UIImage? {
-        guard let host = URL(string: siteURL)?.host() else { return nil }
-        let profileURL = AppStoreFeedIcons.appID(for: host) == nil ? siteURL : nil
-        return await Iconography.shared.icon(for: host, siteURL: profileURL)
     }
 }

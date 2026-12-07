@@ -12,6 +12,10 @@ struct BrowserLocationDescription: Equatable {
     var feedSection: FeedSection?
     var siteURL: String?
 
+    var siteHost: String? {
+        siteURL.flatMap { URL(string: $0)?.host() }
+    }
+
     @MainActor
     static func describe(_ location: BrowserLocation, feedManager: FeedManager) -> BrowserLocationDescription {
         switch location {
