@@ -97,6 +97,7 @@ public sealed partial class MainWindow : Window
         SetUpBookmarkBar();
         SetUpShortcuts();
         SetUpPageNavigation();
+        SetUpBackground();
         _ = Start(openPath);
     }
 
@@ -1085,6 +1086,7 @@ public sealed partial class MainWindow : Window
         Root.KeyboardAccelerators.Add(settingsKey);
         file.Items.Add(new MenuFlyoutSeparator());
         file.Items.Add(Item(Loc.T("Mac", "Menu.Close"), Close, null, VirtualKey.W));
+        file.Items.Add(Item(Loc.T("Mac", "Menu.Quit", "Reader"), Quit, null, VirtualKey.Q));
 
         var edit = new MenuBarItem { Title = Loc.T("Mac", "Menu.Edit") };
         edit.Items.Add(Item(Loc.T("Search", "Tab.Search"), () => SearchBox.Focus(FocusState.Keyboard), "\uE721", VirtualKey.F));

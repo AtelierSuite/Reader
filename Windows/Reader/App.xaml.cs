@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.Windows.AppLifecycle;
 
 namespace Reader;
 
@@ -28,9 +29,19 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        var instance = AppInstance.FindOrRegisterForKey("Reader");
+        if (!instance.IsCurrent)
+        {
+            var activation = AppInstance.GetCurrent().GetActivatedEventArgs();
+            Task.Run(() => instance.RedirectActivationToAsync(activation).AsTask()).Wait();
+            Exit();
+            return;
+        }
         Loc.Load();
         var arguments = Environment.GetCommandLineArgs();
-        window = new MainWindow(arguments.Skip(1).FirstOrDefault(argument => !argument.StartsWith("--")));
+        var mainWindow = new MainWindow(arguments.Skip(1).FirstOrDefault(argument => !argument.StartsWith("--")));
+        window = mainWindow;
+        instance.Activated += (_, _) => mainWindow.DispatcherQueue.TryEnqueue(mainWindow.ShowFromTray);
         window.Activate();
     }
 }
