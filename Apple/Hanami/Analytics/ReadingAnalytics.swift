@@ -1,6 +1,7 @@
 import Foundation
 
 public nonisolated struct ReadingAnalytics: Equatable, Sendable {
+    public let range: AnalyticsTimeRange
     public let totalItems: Int
     public let totalRead: Int
     public let totalUnread: Int
@@ -21,14 +22,19 @@ public nonisolated struct ReadingAnalytics: Equatable, Sendable {
     public let mutedFeedCount: Int
     public let listCount: Int
     public let dailyActivity: [AnalyticsDailyPoint]
+    public let heatmapDays: [AnalyticsDailyPoint]
     public let weekdayActivity: [AnalyticsWeekdayPoint]
     public let hourlyActivity: [AnalyticsHourlyPoint]
     public let peakHour: Int?
     public let readingPersona: ReadingPersona?
+    public let archetype: ReaderArchetype
     public let topReadFeeds: [AnalyticsFeedRank]
     public let topUnreadFeeds: [AnalyticsFeedRank]
     public let sectionBreakdown: [AnalyticsSectionShare]
     public let topAuthors: [AnalyticsAuthorRank]
+    public let feedPulse: AnalyticsFeedPulse
+    public let records: AnalyticsRecords
+    public let topTopics: [AnalyticsTopicWeight]
 
     public var isEmpty: Bool {
         totalItems == 0 && feedCount == 0

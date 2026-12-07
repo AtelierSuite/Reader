@@ -51,4 +51,18 @@ public nonisolated enum AnalyticsFormatting {
         }
         return books.formatted(.number.precision(.fractionLength(1)))
     }
+
+    public static func formattedShortDelay(seconds: Int) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .abbreviated
+        if seconds < 60 {
+            formatter.allowedUnits = [.second]
+        } else if seconds < 3600 {
+            formatter.allowedUnits = [.minute, .second]
+        } else {
+            formatter.allowedUnits = [.hour, .minute]
+        }
+        formatter.maximumUnitCount = 2
+        return formatter.string(from: TimeInterval(seconds)) ?? "\(seconds)s"
+    }
 }

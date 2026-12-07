@@ -6,36 +6,63 @@ struct AnalyticsActivityChartCard: View {
 
     let analytics: ReadingAnalytics
 
+    @State private var selectedDate: Date?
+
+    private var selectedPoint: AnalyticsDailyPoint? {
+        guard let selectedDate else { return nil }
+        let calendar = Calendar.current
+        return analytics.dailyActivity.first { point in
+            calendar.isDate(point.date, inSameDayAs: selectedDate)
+        }
+    }
+
     var body: some View {
         AnalyticsCard(
-            title: String(localized: "Activity.Title", table: "Analytics"),
+            title: activityTitle,
             symbolName: "chart.bar.fill",
             accentColor: .accentColor
         ) {
-            let average = AnalyticsFormatting.formattedDailyAverage(analytics.dailyAverageLast30Days)
-            Text(String(localized: "Overview.PerDay.\(average)", table: "Analytics"))
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(.fill.secondary, in: Capsule())
+            if let selectedPoint {
+                Text("\(selectedPoint.date.formatted(.dateTime.month(.abbreviated).day())) · \(selectedPoint.count.formatted())")
+                    .font(.caption.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.accentColor)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color.accentColor.opacity(0.14), in: Capsule())
+                    .contentTransition(.numericText())
+            } else {
+                let average = AnalyticsFormatting.formattedDailyAverage(analytics.dailyAverageLast30Days)
+                Text(String(localized: "Overview.PerDay.\(average)", table: "Analytics"))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(.fill.secondary, in: Capsule())
+            }
         } content: {
             Chart(analytics.dailyActivity) { point in
+                let isSelected = selectedPoint?.date == point.date
                 BarMark(
                     x: .value(String(localized: "Chart.Date", table: "Analytics"), point.date, unit: .day),
                     y: .value(String(localized: "Chart.Read", table: "Analytics"), point.count)
                 )
-                .foregroundStyle(Color.accentColor.gradient)
+                .foregroundStyle(
+                    selectedPoint == nil || isSelected
+                        ? AnyShapeStyle(Color.accentColor.gradient)
+                        : AnyShapeStyle(Color.accentColor.opacity(0.3))
+                )
                 .cornerRadius(4)
             }
+            .chartXSelection(value: $selectedDate)
             .chartXAxis {
-                AxisMarks(values: .stride(by: .day, count: 3)) { value in
+                AxisMarks(values: .stride(by: .day, count: axisStride)) { _ in
                     AxisValueLabel(format: .dateTime.month(.abbreviated).day())
                         .font(.caption2)
                 }
             }
             .chartYAxis {
-                AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
                     AxisGridLine()
                     AxisValueLabel()
                         .font(.caption2)
@@ -76,6 +103,22 @@ struct AnalyticsActivityChartCard: View {
                     }
                 }
             }
+        }
+    }
+
+    private var axisStride: Int {
+        switch analytics.range {
+        case .last7Days: 2
+        case .last30Days: 6
+        case .lastYear, .allTime: 3
+        }
+    }
+
+    private var activityTitle: String {
+        switch analytics.range {
+        case .last7Days: String(localized: "Overview.ThisWeek", table: "Analytics")
+        case .last30Days: String(localized: "Activity.Last30Days", table: "Analytics")
+        case .lastYear, .allTime: String(localized: "Activity.Title", table: "Analytics")
         }
     }
 }

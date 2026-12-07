@@ -7,16 +7,33 @@ public nonisolated extension DatabaseManager {
         try readDatabase.scalar(feeds.count)
     }
 
-    func readingAnalytics(feeds feedList: [Feed], listCount: Int) throws -> ReadingAnalytics {
-        let overview = try loadAnalyticsOverview()
-        let dailySummary = try loadDailyAnalytics()
-        let feedMetrics = try loadFeedAnalytics(feeds: feedList)
-        let hourly = try loadHourlyAnalytics()
-        let authors = try loadTopAuthors()
+    func readingAnalytics(
+        feeds feedList: [Feed],
+        listCount: Int,
+        range: AnalyticsTimeRange = .allTime
+    ) throws -> ReadingAnalytics {
+        let sinceTimestamp = range.startDate?.timeIntervalSince1970
+        let overview = try loadAnalyticsOverview(sinceTimestamp: sinceTimestamp)
+        let dailySummary = try loadDailyAnalytics(range: range, sinceTimestamp: sinceTimestamp)
+        let feedMetrics = try loadFeedAnalytics(feeds: feedList, sinceTimestamp: sinceTimestamp)
+        let hourly = try loadHourlyAnalytics(sinceTimestamp: sinceTimestamp)
+        let authors = try loadTopAuthors(sinceTimestamp: sinceTimestamp)
+        let feedPulse = try loadFeedPulse(feeds: feedList, sinceTimestamp: sinceTimestamp)
+        let records = try loadAnalyticsRecords(feeds: feedList, sinceTimestamp: sinceTimestamp)
+        let topTopics = try loadTopOpenedTopics(sinceTimestamp: sinceTimestamp)
 
         let mutedCount = feedList.filter(\.isMuted).count
+        let persona = hourly.peakHour.map(ReadingPersona.from(hour:))
+        let archetype = ReaderArchetype.resolve(
+            persona: persona,
+            currentStreak: dailySummary.currentStreak,
+            totalRead: overview.totalRead,
+            bookmarkedCount: overview.bookmarkedCount,
+            sectionBreakdown: feedMetrics.sectionBreakdown
+        )
 
         return ReadingAnalytics(
+            range: range,
             totalItems: overview.totalItems,
             totalRead: overview.totalRead,
             totalUnread: overview.totalUnread,
@@ -36,15 +53,20 @@ public nonisolated extension DatabaseManager {
             feedCount: feedList.count,
             mutedFeedCount: mutedCount,
             listCount: listCount,
-            dailyActivity: dailySummary.last14Days,
+            dailyActivity: dailySummary.activityPoints,
+            heatmapDays: dailySummary.heatmapDays,
             weekdayActivity: dailySummary.weekdayActivity,
             hourlyActivity: hourly.points,
             peakHour: hourly.peakHour,
-            readingPersona: hourly.peakHour.map(ReadingPersona.from(hour:)),
+            readingPersona: persona,
+            archetype: archetype,
             topReadFeeds: feedMetrics.topRead,
             topUnreadFeeds: feedMetrics.topUnread,
             sectionBreakdown: feedMetrics.sectionBreakdown,
-            topAuthors: authors
+            topAuthors: authors,
+            feedPulse: feedPulse,
+            records: records,
+            topTopics: topTopics
         )
     }
 }
@@ -71,7 +93,8 @@ private nonisolated extension DatabaseManager {
         let longestStreak: Int
         let activeDaysCount: Int
         let bestDay: AnalyticsBestDay?
-        let last14Days: [AnalyticsDailyPoint]
+        let activityPoints: [AnalyticsDailyPoint]
+        let heatmapDays: [AnalyticsDailyPoint]
         let weekdayActivity: [AnalyticsWeekdayPoint]
     }
 
@@ -86,20 +109,33 @@ private nonisolated extension DatabaseManager {
         let peakHour: Int?
     }
 
-    func loadAnalyticsOverview() throws -> AnalyticsOverviewRow {
+    func loadAnalyticsOverview(sinceTimestamp: Double?) throws -> AnalyticsOverviewRow {
         let now = Date()
         let sevenDaysAgo = now.addingTimeInterval(-7 * 86_400).timeIntervalSince1970
         let fourteenDaysAgo = now.addingTimeInterval(-14 * 86_400).timeIntervalSince1970
         let thirtyDaysAgo = now.addingTimeInterval(-30 * 86_400).timeIntervalSince1970
 
+        let openedCondition: String
+        let mediaCondition: String
+        let articlesBindings: [Binding?]
+        if let sinceTimestamp {
+            openedCondition = "COALESCE(first_opened_at, last_accessed) >= ?"
+            mediaCondition = "COALESCE(first_opened_at, last_accessed) >= ? AND duration IS NOT NULL AND duration > 0"
+            articlesBindings = [sinceTimestamp, sinceTimestamp]
+        } else {
+            openedCondition = "COALESCE(first_opened_at, last_accessed) IS NOT NULL"
+            mediaCondition = "COALESCE(first_opened_at, last_accessed) IS NOT NULL AND duration IS NOT NULL AND duration > 0"
+            articlesBindings = []
+        }
+
         let articlesSQL = """
             SELECT
                 COUNT(*),
-                COALESCE(SUM(CASE WHEN COALESCE(first_opened_at, last_accessed) IS NOT NULL THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN \(openedCondition) THEN 1 ELSE 0 END), 0),
                 COALESCE(SUM(CASE WHEN is_read = 0 THEN 1 ELSE 0 END), 0),
                 COALESCE(SUM(CASE WHEN is_bookmarked = 1 THEN 1 ELSE 0 END), 0),
                 COALESCE(SUM(CASE WHEN is_bookmarked = 1 AND is_read = 0 THEN 1 ELSE 0 END), 0),
-                COALESCE(SUM(CASE WHEN COALESCE(first_opened_at, last_accessed) IS NOT NULL AND duration IS NOT NULL AND duration > 0 THEN duration ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN \(mediaCondition) THEN duration ELSE 0 END), 0),
                 COALESCE(SUM(CASE WHEN ai_summary IS NOT NULL AND ai_summary != '' THEN 1 ELSE 0 END), 0),
                 COALESCE(SUM(CASE WHEN translated_title IS NOT NULL AND translated_title != '' THEN 1 ELSE 0 END), 0),
                 MIN(CASE WHEN published_date > 0 THEN published_date ELSE NULL END)
@@ -118,25 +154,25 @@ private nonisolated extension DatabaseManager {
         var readPrevious7Days = 0
         var readLast30Days = 0
         for row in try readDatabase.rows(eventsSQL, [sevenDaysAgo, fourteenDaysAgo, sevenDaysAgo, thirtyDaysAgo, thirtyDaysAgo]) {
-            readLast7Days = intValue(row[0])
-            readPrevious7Days = intValue(row[1])
-            readLast30Days = intValue(row[2])
+            readLast7Days = analyticsIntValue(row[0])
+            readPrevious7Days = analyticsIntValue(row[1])
+            readLast30Days = analyticsIntValue(row[2])
         }
 
-        for row in try readDatabase.rows(articlesSQL) {
+        for row in try readDatabase.rows(articlesSQL, articlesBindings) {
             let oldestTimestamp = row[8] as? Double
             return AnalyticsOverviewRow(
-                totalItems: intValue(row[0]),
-                totalRead: intValue(row[1]),
-                totalUnread: intValue(row[2]),
-                bookmarkedCount: intValue(row[3]),
-                unreadBookmarkedCount: intValue(row[4]),
+                totalItems: analyticsIntValue(row[0]),
+                totalRead: analyticsIntValue(row[1]),
+                totalUnread: analyticsIntValue(row[2]),
+                bookmarkedCount: analyticsIntValue(row[3]),
+                unreadBookmarkedCount: analyticsIntValue(row[4]),
                 readLast7Days: readLast7Days,
                 readPrevious7Days: readPrevious7Days,
                 readLast30Days: readLast30Days,
-                totalMediaDurationSeconds: intValue(row[5]),
-                summarizedCount: intValue(row[6]),
-                translatedCount: intValue(row[7]),
+                totalMediaDurationSeconds: analyticsIntValue(row[5]),
+                summarizedCount: analyticsIntValue(row[6]),
+                translatedCount: analyticsIntValue(row[7]),
                 oldestPublishedDate: oldestTimestamp.map { Date(timeIntervalSince1970: $0) }
             )
         }
@@ -156,7 +192,7 @@ private nonisolated extension DatabaseManager {
         )
     }
 
-    func loadDailyAnalytics() throws -> DailyAnalyticsSummary {
+    func loadDailyAnalytics(range: AnalyticsTimeRange, sinceTimestamp: Double?) throws -> DailyAnalyticsSummary {
         let sql = """
             SELECT date(opened_at, 'unixepoch', 'localtime') AS read_day, COUNT(*) AS day_count
             FROM reading_events
@@ -170,26 +206,32 @@ private nonisolated extension DatabaseManager {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
+        let rangeStartDay = sinceTimestamp.map { calendar.startOfDay(for: Date(timeIntervalSince1970: $0)) }
 
         var countsByDay: [Date: Int] = [:]
         var orderedDays: [Date] = []
         var bestDay: AnalyticsBestDay?
+        var activeDaysInRange = 0
         var weekdayTotals = Array(repeating: 0, count: 7)
 
         for row in try readDatabase.rows(sql) {
             guard let dayString = row[0] as? String,
                   let parsedDate = formatter.date(from: dayString) else { continue }
             let startOfDay = calendar.startOfDay(for: parsedDate)
-            let dayCount = intValue(row[1])
+            let dayCount = analyticsIntValue(row[1])
             countsByDay[startOfDay] = dayCount
             orderedDays.append(startOfDay)
 
-            if dayCount > (bestDay?.count ?? 0) {
-                bestDay = AnalyticsBestDay(date: startOfDay, count: dayCount)
-            }
-            let weekdayIndex = calendar.component(.weekday, from: startOfDay) - 1
-            if weekdayTotals.indices.contains(weekdayIndex) {
-                weekdayTotals[weekdayIndex] += dayCount
+            let isWithinRange = rangeStartDay.map { startOfDay >= $0 } ?? true
+            if isWithinRange {
+                activeDaysInRange += 1
+                if dayCount > (bestDay?.count ?? 0) {
+                    bestDay = AnalyticsBestDay(date: startOfDay, count: dayCount)
+                }
+                let weekdayIndex = calendar.component(.weekday, from: startOfDay) - 1
+                if weekdayTotals.indices.contains(weekdayIndex) {
+                    weekdayTotals[weekdayIndex] += dayCount
+                }
             }
         }
 
@@ -201,7 +243,14 @@ private nonisolated extension DatabaseManager {
         )
         let longestStreak = computeLongestStreak(orderedDays: orderedDays, calendar: calendar)
 
-        let last14Days: [AnalyticsDailyPoint] = (0..<14).reversed().compactMap { daysBack in
+        let chartDays = range.activityChartDays
+        let activityPoints: [AnalyticsDailyPoint] = (0..<chartDays).reversed().compactMap { daysBack in
+            guard let targetDay = calendar.date(byAdding: .day, value: -daysBack, to: today) else { return nil }
+            return AnalyticsDailyPoint(date: targetDay, count: countsByDay[targetDay] ?? 0)
+        }
+
+        let heatmapTotalDays = 84
+        let heatmapDays: [AnalyticsDailyPoint] = (0..<heatmapTotalDays).reversed().compactMap { daysBack in
             guard let targetDay = calendar.date(byAdding: .day, value: -daysBack, to: today) else { return nil }
             return AnalyticsDailyPoint(date: targetDay, count: countsByDay[targetDay] ?? 0)
         }
@@ -217,9 +266,10 @@ private nonisolated extension DatabaseManager {
         return DailyAnalyticsSummary(
             currentStreak: currentStreak,
             longestStreak: max(longestStreak, currentStreak),
-            activeDaysCount: orderedDays.count,
+            activeDaysCount: activeDaysInRange,
             bestDay: bestDay,
-            last14Days: last14Days,
+            activityPoints: activityPoints,
+            heatmapDays: heatmapDays,
             weekdayActivity: weekdayActivity
         )
     }
@@ -267,11 +317,16 @@ private nonisolated extension DatabaseManager {
         return longest
     }
 
-    func loadFeedAnalytics(feeds feedList: [Feed]) throws -> FeedAnalyticsSummary {
+    func loadFeedAnalytics(feeds feedList: [Feed], sinceTimestamp: Double?) throws -> FeedAnalyticsSummary {
+        let openedCondition = sinceTimestamp != nil
+            ? "COALESCE(first_opened_at, last_accessed) >= ?"
+            : "COALESCE(first_opened_at, last_accessed) IS NOT NULL"
+        let bindings: [Binding?] = sinceTimestamp.map { [$0] } ?? []
+
         let sql = """
             SELECT
                 feed_id,
-                COALESCE(SUM(CASE WHEN COALESCE(first_opened_at, last_accessed) IS NOT NULL THEN 1 ELSE 0 END), 0) AS read_count,
+                COALESCE(SUM(CASE WHEN \(openedCondition) THEN 1 ELSE 0 END), 0) AS read_count,
                 COALESCE(SUM(CASE WHEN is_read = 0 THEN 1 ELSE 0 END), 0) AS unread_count
             FROM articles
             GROUP BY feed_id
@@ -286,11 +341,11 @@ private nonisolated extension DatabaseManager {
             sectionFeedTotals[feed.feedSection, default: 0] += 1
         }
 
-        for row in try readDatabase.rows(sql) {
+        for row in try readDatabase.rows(sql, bindings) {
             guard let feedIDValue = row[0] as? Int64,
                   let feed = feedsByID[feedIDValue] else { continue }
-            let readCount = intValue(row[1])
-            let unreadCount = intValue(row[2])
+            let readCount = analyticsIntValue(row[1])
+            let unreadCount = analyticsIntValue(row[2])
 
             if readCount > 0 {
                 readRanks.append(AnalyticsFeedRank(feedID: feedIDValue, title: feed.title, count: readCount))
@@ -320,17 +375,20 @@ private nonisolated extension DatabaseManager {
         )
     }
 
-    func loadHourlyAnalytics() throws -> HourlyAnalyticsSummary {
+    func loadHourlyAnalytics(sinceTimestamp: Double?) throws -> HourlyAnalyticsSummary {
+        let whereClause = sinceTimestamp != nil ? "WHERE opened_at >= ?" : ""
+        let bindings: [Binding?] = sinceTimestamp.map { [$0] } ?? []
         let sql = """
             SELECT CAST(strftime('%H', opened_at, 'unixepoch', 'localtime') AS INTEGER) AS hour_of_day,
                    COUNT(*) AS access_count
             FROM reading_events
+            \(whereClause)
             GROUP BY hour_of_day
             """
         var countsByHour = Array(repeating: 0, count: 24)
-        for row in try readDatabase.rows(sql) {
-            let hour = intValue(row[0])
-            let accessCount = intValue(row[1])
+        for row in try readDatabase.rows(sql, bindings) {
+            let hour = analyticsIntValue(row[0])
+            let accessCount = analyticsIntValue(row[1])
             if countsByHour.indices.contains(hour) {
                 countsByHour[hour] = accessCount
             }
@@ -346,11 +404,15 @@ private nonisolated extension DatabaseManager {
         return HourlyAnalyticsSummary(points: points, peakHour: peakHour)
     }
 
-    func loadTopAuthors() throws -> [AnalyticsAuthorRank] {
+    func loadTopAuthors(sinceTimestamp: Double?) throws -> [AnalyticsAuthorRank] {
+        let openedCondition = sinceTimestamp != nil
+            ? "COALESCE(first_opened_at, last_accessed) >= ?"
+            : "COALESCE(first_opened_at, last_accessed) IS NOT NULL"
+        let bindings: [Binding?] = sinceTimestamp.map { [$0] } ?? []
         let sql = """
             SELECT TRIM(author) AS clean_author, COUNT(*) AS author_count
             FROM articles
-            WHERE COALESCE(first_opened_at, last_accessed) IS NOT NULL
+            WHERE \(openedCondition)
               AND author IS NOT NULL
               AND TRIM(author) != ''
             GROUP BY clean_author
@@ -358,20 +420,10 @@ private nonisolated extension DatabaseManager {
             LIMIT 5
             """
         var authors: [AnalyticsAuthorRank] = []
-        for row in try readDatabase.rows(sql) {
+        for row in try readDatabase.rows(sql, bindings) {
             guard let name = row[0] as? String, !name.isEmpty else { continue }
-            authors.append(AnalyticsAuthorRank(name: name, count: intValue(row[1])))
+            authors.append(AnalyticsAuthorRank(name: name, count: analyticsIntValue(row[1])))
         }
         return authors
-    }
-
-    func intValue(_ binding: Binding?) -> Int {
-        if let int64Value = binding as? Int64 {
-            return Int(int64Value)
-        }
-        if let doubleValue = binding as? Double {
-            return Int(doubleValue)
-        }
-        return 0
     }
 }
