@@ -31,7 +31,7 @@ func hanamiAppleOnlyFiles(in root: String) -> [String] {
         guard path.hasSuffix(".swift"),
               let text = try? String(contentsOfFile: root + "/" + path, encoding: .utf8) else { continue }
         var previous = ""
-        for line in text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init) {
+        for line in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init) {
             let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
             if let range = trimmed.range(of: "import "), trimmed.hasPrefix("import ") || trimmed.hasPrefix("@preconcurrency import ") {
                 let module = String(trimmed[range.upperBound...])
