@@ -66,9 +66,7 @@ extension ContentListViewController {
     /// Rows whose top has gone above the list's top since the last scroll.
     private func markRowsScrolledPast(upTo newFirstVisibleRow: Int) {
         defer { firstVisibleRow = newFirstVisibleRow }
-        let marksOnScroll = DoomscrollingMode.effectiveScrollMarkAsRead(
-            UserDefaults.standard.bool(forKey: "Display.ScrollMarkAsRead")
-        )
+        let marksOnScroll = UserDefaults.standard.bool(forKey: "Display.ScrollMarkAsRead")
         guard marksOnScroll, newFirstVisibleRow > firstVisibleRow else { return }
         for row in firstVisibleRow..<min(newFirstVisibleRow, articles.count) {
             let article = articles[row]

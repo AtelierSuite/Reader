@@ -5,41 +5,14 @@ struct BrowsingSettingsView: View {
 
     @AppStorage("Display.ScrollMarkAsRead") private var scrollMarkAsRead: Bool = false
     @AppStorage(ContentOpenMode.storageKey) private var contentOpenMode: ContentOpenMode = .inAppViewer
-    @AppStorage(DoomscrollingMode.storageKey) private var doomscrollingMode: Bool = false
-
-    private var scrollMarkAsReadBinding: Binding<Bool> {
-        Binding(
-            get: { doomscrollingMode ? false : scrollMarkAsRead },
-            set: { newValue in
-                guard !doomscrollingMode else { return }
-                scrollMarkAsRead = newValue
-            }
-        )
-    }
 
     var body: some View {
         List {
             Section {
                 Toggle(String(localized: "ScrollMarkAsRead", table: "Settings"),
-                       isOn: scrollMarkAsReadBinding)
-                    .disabled(doomscrollingMode)
+                       isOn: $scrollMarkAsRead)
             } header: {
                 Text(String(localized: "Section.Scrolling", table: "Settings"))
-            }
-
-            Section {
-                Toggle(String(localized: "Doomscrolling.Enable", table: "Settings"),
-                       isOn: Binding(
-                            get: { doomscrollingMode },
-                            set: { newValue in
-                                withAnimation(.smooth.speed(2.0)) {
-                                    doomscrollingMode = newValue
-                                }
-                            }
-                       ))
-                    .tint(.red)
-            } header: {
-                Text(String(localized: "Section.Doomscrolling", table: "Settings"))
             }
 
             Section {

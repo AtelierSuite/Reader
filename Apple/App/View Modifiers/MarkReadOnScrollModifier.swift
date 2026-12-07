@@ -5,12 +5,7 @@ import Hanami
 struct MarkReadOnScrollModifier: ViewModifier {
 
     @Environment(FeedManager.self) private var feedManager
-    @AppStorage("Display.ScrollMarkAsRead") private var storedScrollMarkAsRead: Bool = false
-    @AppStorage(DoomscrollingMode.storageKey) private var doomscrollingMode: Bool = false
-
-    private var scrollMarkAsRead: Bool {
-        DoomscrollingMode.effectiveScrollMarkAsRead(storedScrollMarkAsRead)
-    }
+    @AppStorage("Display.ScrollMarkAsRead") private var scrollMarkAsRead: Bool = false
 
     let article: Article
 

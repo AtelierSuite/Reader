@@ -4,7 +4,7 @@ import Hanami
 /// The Browsing settings applied to a page's content, as iOS applies them:
 /// Hide Read Content keeps only what was unread when the page opened, plus
 /// what arrives while it's open, and older content is revealed a batch at a
-/// time as the list scrolls. Doomscrolling Mode turns Hide Read Content off.
+/// time as the list scrolls.
 struct ContentPresentation {
 
     private var shownIDs: Set<Int64>?

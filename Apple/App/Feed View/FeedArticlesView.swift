@@ -7,7 +7,6 @@ struct FeedArticlesView: View {
     @Environment(\.dismiss) var dismiss
     let feed: Feed
 
-    @AppStorage(DoomscrollingMode.storageKey) private var doomscrollingMode: Bool = false
     @State private var hasInitializedWindow = false
     @State private var window = ArticleWindow()
     @AppStorage("Instagram.HideReels") private var hideReels: Bool = false
@@ -158,9 +157,6 @@ struct FeedArticlesView: View {
             }
             lastLoadedFeedID = feed.id
             lastLoadedHideViewed = hideViewedContent
-        }
-        .onChange(of: doomscrollingMode) { _, _ in
-            visibility.capture(from: rawArticles, isEnabled: hideViewedContent)
         }
         .onChange(of: feedExists) { _, exists in
             if !exists { dismiss() }

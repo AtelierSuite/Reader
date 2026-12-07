@@ -6,7 +6,6 @@ struct BrowsingSettingsPane: View {
     @AppStorage("Display.ScrollMarkAsRead") private var scrollMarkAsRead = false
     @AppStorage(ContentOpenMode.storageKey) private var contentOpenMode: ContentOpenMode = .inAppViewer
     @State private var isEditingExcludedSites = false
-    @AppStorage(DoomscrollingMode.storageKey) private var doomscrollingMode = false
     @AppStorage(UnreadBadgeMode.storageKey) private var unreadBadgeMode: UnreadBadgeMode = .none
 
     private var showsDockBadge: Binding<Bool> {
@@ -28,10 +27,6 @@ struct BrowsingSettingsPane: View {
             Group {
                 LabeledContent(SettingsText.settings("Section.Scrolling")) {
                     Toggle(SettingsText.settings("ScrollMarkAsRead"), isOn: $scrollMarkAsRead)
-                        .disabled(doomscrollingMode)
-                }
-                LabeledContent(SettingsText.settings("Section.Doomscrolling")) {
-                    Toggle(SettingsText.settings("Doomscrolling.Enable"), isOn: $doomscrollingMode)
                 }
             }
             SettingsGroupSpacer()

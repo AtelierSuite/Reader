@@ -60,7 +60,6 @@ struct HomeSectionView: View {
         self.effectiveStyleBinding = nil
     }
 
-    @AppStorage(DoomscrollingMode.storageKey) private var doomscrollingMode: Bool = false
     @State private var hasInitializedWindow = false
     @State var window = ArticleWindow()
     @AppStorage("Instagram.HideReels") private var hideInstagramReels: Bool = false
@@ -165,9 +164,6 @@ struct HomeSectionView: View {
             }
             lastLoadedSource = source
             lastLoadedHideViewed = hideViewedContent
-        }
-        .onChange(of: doomscrollingMode) { _, _ in
-            visibility.capture(from: rawArticles, isEnabled: hideViewedContent)
         }
     }
 
