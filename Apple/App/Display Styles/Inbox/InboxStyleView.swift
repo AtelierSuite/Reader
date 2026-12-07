@@ -39,13 +39,14 @@ struct InboxStyleView: View {
                 .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
             }
             if let onLoadMore {
-                LoadPreviousArticlesButton(action: onLoadMore, articleCount: articles.count)
+                LoadMoreFooter(action: onLoadMore)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
         }
         .listStyle(.plain)
         .trackScrollActivity()
+        .loadsMoreNearEnd(onLoadMore)
         .navigationLinkIndicatorVisibility(.hidden)
     }
 
@@ -67,11 +68,12 @@ struct InboxStyleView: View {
                         .padding(.horizontal, 12)
                 }
                 if let onLoadMore {
-                    LoadPreviousArticlesButton(action: onLoadMore, articleCount: articles.count)
+                    LoadMoreFooter(action: onLoadMore)
                 }
             }
         }
         .trackScrollActivity()
+        .loadsMoreNearEnd(onLoadMore)
     }
 
     private func articleRow(_ article: Article) -> some View {

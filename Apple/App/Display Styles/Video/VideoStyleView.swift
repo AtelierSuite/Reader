@@ -33,7 +33,7 @@ struct VideoStyleView: View {
                     .padding(.bottom, 8)
                 }
                 if let onLoadMore {
-                    LoadPreviousArticlesButton(action: onLoadMore, articleCount: articles.count)
+                    LoadMoreFooter(action: onLoadMore)
                         .padding(.horizontal, 16)
                 }
             }
@@ -41,5 +41,6 @@ struct VideoStyleView: View {
             .padding(.bottom)
         }
         .trackScrollActivity()
+        .loadsMoreNearEnd(onLoadMore)
     }
 }

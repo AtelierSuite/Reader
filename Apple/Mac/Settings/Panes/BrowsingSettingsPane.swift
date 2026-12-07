@@ -3,7 +3,6 @@ import SwiftUI
 
 struct BrowsingSettingsPane: View {
 
-    @AppStorage("Articles.BatchingMode") private var batchingMode: BatchingMode = .items25
     @AppStorage("Display.ScrollMarkAsRead") private var scrollMarkAsRead = false
     @AppStorage(ContentOpenMode.storageKey) private var contentOpenMode: ContentOpenMode = .inAppViewer
     @State private var isEditingExcludedSites = false
@@ -23,26 +22,6 @@ struct BrowsingSettingsPane: View {
             Group {
                 LabeledContent(SettingsText.settings("UnreadBadgeMode")) {
                     Toggle(String(localized: "Settings.DockBadge", table: "Mac"), isOn: showsDockBadge)
-                }
-            }
-            SettingsGroupSpacer()
-            Group {
-                SettingsPicker(SettingsText.settings("BatchingMode"), selection: $batchingMode) {
-                    Text(SettingsText.settings("Batching.Day1")).tag(BatchingMode.day1)
-                    Text(SettingsText.settings("Batching.Day3")).tag(BatchingMode.day3)
-                    Text(SettingsText.settings("Batching.Week1")).tag(BatchingMode.week1)
-                    Divider()
-                    Text(SettingsText.settings("Batching.Items25")).tag(BatchingMode.items25)
-                    Text(SettingsText.settings("Batching.Items50")).tag(BatchingMode.items50)
-                    Text(SettingsText.settings("Batching.Items100")).tag(BatchingMode.items100)
-                    Divider()
-                    Text(SettingsText.settings("Batching.Off")).tag(BatchingMode.off)
-                }
-                .disabled(doomscrollingMode)
-                LabeledContent {
-                    SettingsNote(text: SettingsText.settings("Batching.Footer"))
-                } label: {
-                    Text(verbatim: "")
                 }
             }
             SettingsGroupSpacer()

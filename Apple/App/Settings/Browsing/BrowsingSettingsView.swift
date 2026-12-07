@@ -3,7 +3,6 @@ import Hanami
 
 struct BrowsingSettingsView: View {
 
-    @AppStorage("Articles.BatchingMode") private var batchingMode: BatchingMode = .items25
     @AppStorage("Display.ScrollMarkAsRead") private var scrollMarkAsRead: Bool = false
     @AppStorage(ContentOpenMode.storageKey) private var contentOpenMode: ContentOpenMode = .inAppViewer
     @AppStorage(DoomscrollingMode.storageKey) private var doomscrollingMode: Bool = false
@@ -18,50 +17,8 @@ struct BrowsingSettingsView: View {
         )
     }
 
-    private var batchingModeBinding: Binding<BatchingMode> {
-        Binding(
-            get: { doomscrollingMode ? .items25 : batchingMode },
-            set: { newValue in
-                guard !doomscrollingMode else { return }
-                batchingMode = newValue
-            }
-        )
-    }
-
     var body: some View {
         List {
-            Section {
-                Picker(selection: batchingModeBinding) {
-                    Section {
-                        Text(String(localized: "Batching.Day1", table: "Settings"))
-                            .tag(BatchingMode.day1)
-                        Text(String(localized: "Batching.Day3", table: "Settings"))
-                            .tag(BatchingMode.day3)
-                        Text(String(localized: "Batching.Week1", table: "Settings"))
-                            .tag(BatchingMode.week1)
-                    }
-                    Section {
-                        Text(String(localized: "Batching.Items25", table: "Settings"))
-                            .tag(BatchingMode.items25)
-                        Text(String(localized: "Batching.Items50", table: "Settings"))
-                            .tag(BatchingMode.items50)
-                        Text(String(localized: "Batching.Items100", table: "Settings"))
-                            .tag(BatchingMode.items100)
-                    }
-                    Section {
-                        Text(String(localized: "Batching.Off", table: "Settings"))
-                            .tag(BatchingMode.off)
-                    }
-                } label: {
-                    Text(String(localized: "BatchingMode", table: "Settings"))
-                }
-                .disabled(doomscrollingMode)
-            } header: {
-                Text(String(localized: "Section.Feeds", table: "Settings"))
-            } footer: {
-                Text(String(localized: "Batching.Footer", table: "Settings"))
-            }
-
             Section {
                 Toggle(String(localized: "ScrollMarkAsRead", table: "Settings"),
                        isOn: scrollMarkAsReadBinding)

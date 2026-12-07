@@ -8,7 +8,6 @@ struct ArticleVisibilityTracker {
 
     var visibleIDs: Set<Int64>?
     var pendingIDs: Set<Int64> = []
-    var hasReachedEnd: Bool = false
 
     private var preRefreshIDs: Set<Int64> = []
     private var preRefreshMaxID: Int64 = .max
@@ -51,7 +50,6 @@ struct ArticleVisibilityTracker {
         isEnabled: Bool,
         isRead: (Article) -> Bool = { $0.isRead }
     ) {
-        hasReachedEnd = false
         guard isEnabled else {
             visibleIDs = nil
             return
@@ -85,7 +83,6 @@ struct ArticleVisibilityTracker {
         recaptureVisible: Bool = false
     ) {
         if activeRefreshCount == 0 {
-            hasReachedEnd = false
             if pendingIDs.isEmpty {
                 preRefreshSnapshot = articles
                 preRefreshMaxID = Set(articles.map(\.id))

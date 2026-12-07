@@ -52,6 +52,8 @@ struct ContentGridPage: View {
         }
     }
 
+    private static let prefetchItems = 12
+
     private var currentSettings: ContentPresentation.Settings {
         .current(for: location, in: feedManager)
     }
@@ -62,9 +64,9 @@ struct ContentGridPage: View {
         articles = presentation.present(allArticles)
     }
 
-    /// Batching reveals the next batch once the last item shows.
-    private func loadMoreIfLast(_ article: Article) {
-        guard article.id == articles.last?.id, presentation.canLoadMore(allArticles) else { return }
+    private func loadMoreIfNearEnd(_ article: Article) {
+        guard articles.suffix(Self.prefetchItems).contains(where: { $0.id == article.id }),
+              presentation.canLoadMore(allArticles) else { return }
         presentation.loadMore(of: allArticles)
         articles = presentation.present(allArticles)
     }
@@ -97,7 +99,7 @@ struct ContentGridPage: View {
             style: style,
             feedManager: feedManager,
             actions: actions,
-            onAppear: { loadMoreIfLast(article) }
+            onAppear: { loadMoreIfNearEnd(article) }
         )
     }
 

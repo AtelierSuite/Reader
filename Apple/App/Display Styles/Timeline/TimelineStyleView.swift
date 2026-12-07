@@ -71,7 +71,7 @@ struct TimelineStyleView: View {
             }
 
             if let onLoadMore {
-                LoadPreviousArticlesButton(action: onLoadMore, articleCount: articles.count)
+                LoadMoreFooter(action: onLoadMore)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
@@ -80,6 +80,7 @@ struct TimelineStyleView: View {
         .listSectionSpacing(.compact)
         .environment(\.defaultMinListHeaderHeight, 0)
         .trackScrollActivity()
+        .loadsMoreNearEnd(onLoadMore)
     }
 
     private var stackLayout: some View {
@@ -118,11 +119,12 @@ struct TimelineStyleView: View {
                 }
 
                 if let onLoadMore {
-                    LoadPreviousArticlesButton(action: onLoadMore, articleCount: articles.count)
+                    LoadMoreFooter(action: onLoadMore)
                 }
             }
         }
         .trackScrollActivity()
+        .loadsMoreNearEnd(onLoadMore)
     }
 
     private func sectionHeader(_ title: String) -> some View {
