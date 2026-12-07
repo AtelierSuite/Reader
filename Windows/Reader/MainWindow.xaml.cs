@@ -117,6 +117,7 @@ public sealed partial class MainWindow : Window
         SelectLocation(location);
         await LoadContent();
         await LoadSettings();
+        await ShowWelcomeIfNeeded();
         await ScheduleNotificationChecks();
         await DidStart();
         if (openPath != null && File.Exists(openPath)) await ImportOPML(openPath);
@@ -128,6 +129,15 @@ public sealed partial class MainWindow : Window
             await LoadSidebar();
             await LoadContent(keepSelection: true);
         }
+    }
+
+    async Task ShowWelcomeIfNeeded()
+    {
+        var seen = await engine.Call("defaults", new JsonObject { ["keys"] = new JsonArray(WelcomeDialog.CompletedKey) });
+        if (!seen.Ok || seen.Result.TryGetProperty(WelcomeDialog.CompletedKey, out var value)
+            && (value.ValueKind == JsonValueKind.True || value.ValueKind == JsonValueKind.Number && value.GetInt32() != 0)) return;
+        await Present(new WelcomeDialog());
+        await engine.Call("setDefault", new JsonObject { ["key"] = WelcomeDialog.CompletedKey, ["value"] = true });
     }
 
     readonly HashSet<string> iconLookups = new();
