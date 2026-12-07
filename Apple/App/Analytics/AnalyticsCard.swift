@@ -60,8 +60,6 @@ struct AnalyticsMetricTile: View {
                 Image(systemName: symbolName)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(tint)
-                    .frame(width: 24, height: 24)
-                    .background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 Text(title)
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)

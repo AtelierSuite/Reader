@@ -31,10 +31,8 @@ struct AnalyticsRhythmCard: View {
     private func personaBanner(persona: ReadingPersona, peakHour: Int) -> some View {
         HStack(spacing: 12) {
             Image(systemName: persona.symbolName)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: 42, height: 42)
-                .background(personaColor(persona).gradient, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(personaColor(persona))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(personaTitle(persona))
