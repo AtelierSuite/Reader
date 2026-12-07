@@ -1,13 +1,11 @@
 import SwiftUI
 import Hanami
 
-/// Keeps the screen awake while podcast downloads or transcriptions are active.
 struct KeepScreenOnDuringPodcastWork: ViewModifier {
-    @State private var manager = PodcastDownloadManager.shared
     @State private var transcriptionQueue = PodcastTranscriptionQueue.shared
 
     private var isWorking: Bool {
-        manager.hasWorkInProgress || transcriptionQueue.isTranscribing
+        transcriptionQueue.isTranscribing
     }
 
     func body(content: Content) -> some View {

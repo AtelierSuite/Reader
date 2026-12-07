@@ -13,6 +13,7 @@ public extension PodcastDownloadManager {
         let fraction = totalBytesExpectedToWrite > 0
             ? Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
             : 0
+        guard PodcastDownloadProgressThrottle.shared.shouldReport(fraction, for: tag.articleID) else { return }
         Task { @MainActor [weak self] in
             guard let self, activeDownloads[tag.articleID]?.state == .downloading else { return }
             activeDownloads[tag.articleID] = DownloadProgress(state: .downloading, progress: fraction)
@@ -25,6 +26,7 @@ public extension PodcastDownloadManager {
         didFinishDownloadingTo location: URL
     ) {
         guard let tag = PodcastDownloadTag(taskDescription: downloadTask.taskDescription) else { return }
+        PodcastDownloadProgressThrottle.shared.reset(for: tag.articleID)
         // The system deletes `location` as soon as this returns, so the file is stored here.
         let stored = Result { try Self.storeDownloadedFile(at: location, for: downloadTask, articleID: tag.articleID) }
         Task { @MainActor [weak self] in
@@ -42,7 +44,9 @@ public extension PodcastDownloadManager {
         task: URLSessionTask,
         didCompleteWithError error: (any Error)?
     ) {
-        guard let error, let tag = PodcastDownloadTag(taskDescription: task.taskDescription) else { return }
+        guard let tag = PodcastDownloadTag(taskDescription: task.taskDescription) else { return }
+        PodcastDownloadProgressThrottle.shared.reset(for: tag.articleID)
+        guard let error else { return }
         if (error as? URLError)?.code == .cancelled { return }
         Task { @MainActor [weak self] in
             self?.markFailed(articleID: tag.articleID, error: error.localizedDescription)
@@ -80,5 +84,27 @@ public extension PodcastDownloadManager {
         }
         try fileManager.moveItem(at: location, to: destination)
         return "\(articleID)/\(name)"
+    }
+}
+
+private nonisolated final class PodcastDownloadProgressThrottle: @unchecked Sendable {
+    static let shared = PodcastDownloadProgressThrottle()
+
+    private let lock = NSLock()
+    private var lastReportedProgress: [Int64: Double] = [:]
+
+    func shouldReport(_ fraction: Double, for articleID: Int64) -> Bool {
+        lock.withLock {
+            let previous = lastReportedProgress[articleID] ?? -1.0
+            guard fraction >= 1.0 || fraction - previous >= 0.01 else { return false }
+            lastReportedProgress[articleID] = fraction
+            return true
+        }
+    }
+
+    func reset(for articleID: Int64) {
+        lock.withLock {
+            lastReportedProgress.removeValue(forKey: articleID)
+        }
     }
 }
