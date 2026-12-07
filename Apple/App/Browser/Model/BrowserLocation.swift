@@ -12,6 +12,7 @@ enum BrowserLocation: Hashable {
     case feeds
     case feedSection(FeedSection)
     case topics
+    case analytics
     case search(String)
 }
 
@@ -35,6 +36,7 @@ extension BrowserLocation: @MainActor TabRoot {
         case .feeds: "feeds"
         case .feedSection(let section): "feedSection:\(section.rawValue)"
         case .topics: "topics"
+        case .analytics: "analytics"
         case .feed(let feedID): "feed:\(feedID)"
         case .list(let listID): "list:\(listID)"
         case .search(let query): "search:\(query)"
@@ -47,6 +49,7 @@ extension BrowserLocation: @MainActor TabRoot {
         case "allContent": return .allContent
         case "feeds": return .feeds
         case "topics": return .topics
+        case "analytics": return .analytics
         default: break
         }
         let parts = token.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)

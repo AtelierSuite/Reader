@@ -38,7 +38,7 @@ extension ClassicHomeSource {
         case .allContent: self = .allContent
         case .feedSection(let section): self = .feedSection(section)
         case .list(let listID): self = .list(listID)
-        case .following, .bookmarks, .topics: return nil
+        case .following, .bookmarks, .topics, .analytics: return nil
         }
     }
 

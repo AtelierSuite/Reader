@@ -24,7 +24,7 @@ extension TodayQuickAccessItem {
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         return [.following]
             + sections.map { .feedSection($0) }
-            + [.allContent, .bookmarks, .topics]
+            + [.allContent, .bookmarks, .topics, .analytics]
             + lists.map { .list($0.id) }
     }
 
@@ -34,6 +34,7 @@ extension TodayQuickAccessItem {
         case .allContent: .allContent
         case .bookmarks: nil
         case .topics: .topics
+        case .analytics: .analytics
         case .feedSection(let section): .feedSection(section)
         case .list(let listID): .list(listID)
         }
@@ -45,6 +46,7 @@ extension TodayQuickAccessItem {
         case .allContent: String(localized: "Location.AllContent", table: "Browser")
         case .bookmarks: String(localized: "Location.Bookmarks", table: "Browser")
         case .topics: String(localized: "Location.Topics", table: "Browser")
+        case .analytics: String(localized: "Location.Analytics", table: "Browser")
         case .feedSection(let section): section.localizedTitle
         case .list(let listID): feedManager.lists.first { $0.id == listID }?.name ?? ""
         }
@@ -56,6 +58,7 @@ extension TodayQuickAccessItem {
         case .allContent: "tray.full"
         case .bookmarks: "bookmark"
         case .topics: "number"
+        case .analytics: "chart.bar.xaxis"
         case .feedSection(let section): section.browserSymbolName
         case .list(let listID): feedManager.lists.first { $0.id == listID }?.icon ?? "list.bullet"
         }

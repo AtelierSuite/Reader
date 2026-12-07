@@ -15,6 +15,7 @@ final class BrowserDetailViewController: NSViewController {
     private let articleViewController: NSHostingController<ReaderPane>
     private let gridViewController: NSHostingController<ContentGridPage>
     private let topicsViewController: NSHostingController<TopicsPage>
+    private let analyticsViewController: NSHostingController<AnalyticsPage>
     private var contentLoad: Task<Void, Never>?
 
     init(
@@ -38,6 +39,10 @@ final class BrowserDetailViewController: NSViewController {
             feedManager: feedManager, actions: actions, revisions: revisions
         ))
         topicsViewController.sizingOptions = []
+        analyticsViewController = NSHostingController(rootView: AnalyticsPage(
+            feedManager: feedManager, actions: actions, revisions: revisions
+        ))
+        analyticsViewController.sizingOptions = []
         self.actions = actions
         contentSplitViewController.actions = actions
         articleViewController = NSHostingController(
@@ -64,6 +69,8 @@ final class BrowserDetailViewController: NSViewController {
             display(todayViewController)
         case .topics:
             display(topicsViewController)
+        case .analytics:
+            display(analyticsViewController)
         case .article(let articleID):
             let article = feedManager.article(byID: articleID)
             if let article,

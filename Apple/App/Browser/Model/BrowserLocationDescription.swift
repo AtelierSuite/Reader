@@ -44,6 +44,11 @@ struct BrowserLocationDescription: Equatable {
                 title: String(localized: "Location.Topics", table: "Browser"),
                 symbolName: "number"
             )
+        case .analytics:
+            symbolic(
+                title: String(localized: "Location.Analytics", table: "Browser"),
+                symbolName: "chart.bar.xaxis"
+            )
         case .search(let query):
             BrowserLocationDescription(
                 title: query,

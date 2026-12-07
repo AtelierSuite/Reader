@@ -13,10 +13,6 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section(String(localized: "Section.Analytics", table: "Settings")) {
-                    AnalyticsView()
-                }
-
                 Section {
                     NavigationLink {
                         AppearanceSettingsView()

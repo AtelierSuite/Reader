@@ -10,7 +10,7 @@ extension TodayQuickAccessItem {
         let lists = feedManager.lists
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         return sections.map { .feedSection($0) }
-            + [.allContent, .bookmarks]
+            + [.allContent, .bookmarks, .analytics]
             + lists.map { .list($0.id) }
     }
 
@@ -21,6 +21,7 @@ extension TodayQuickAccessItem {
         case .allContent: .allContent
         case .bookmarks: .bookmarks
         case .topics: .topics
+        case .analytics: .analytics
         case .feedSection(let section): .feedSection(section)
         case .list(let listID): .list(listID)
         }

@@ -9,7 +9,7 @@ struct SidebarTreeBuilder {
 
     func build() -> [SidebarNode] {
         var nodes = [locationNode(.startPage)]
-        nodes += preferences.visible([.allContent, .bookmarks]).compactMap(quickAccessNode)
+        nodes += preferences.visible([.allContent, .bookmarks, .analytics]).compactMap(quickAccessNode)
         if UserDefaults.standard.bool(forKey: "Intelligence.ContentInsights.Enabled") {
             nodes.append(locationNode(.topics))
         }
@@ -34,6 +34,7 @@ struct SidebarTreeBuilder {
         switch item {
         case .allContent: locationNode(.allContent)
         case .bookmarks: bookmarksNode()
+        case .analytics: locationNode(.analytics)
         case .list(let listID): locationNode(.list(listID))
         case .feedSection(let section): sectionNode(section)
         case .following, .topics: nil
