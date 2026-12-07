@@ -118,12 +118,14 @@ foreach ($architecture in $Architecture) {
     }
 
     Write-Host "Building the app for $architecture..."
+    $appVersion = (Select-String -Path (Join-Path $root "Apple\SakuraRSS.xcodeproj\project.pbxproj") -Pattern "MARKETING_VERSION = ([0-9.]+);" | Select-Object -First 1).Matches[0].Groups[1].Value
+    $revision = try { (git -C $root rev-parse --short HEAD 2>$null) } catch { "" }
     Get-Process Reader -ErrorAction SilentlyContinue | Stop-Process -Force
     $output = Join-Path $build "Reader-$architecture"
     if (Test-Path $output) { Remove-Item -Recurse -Force $output }
     Invoke-Checked "dotnet" @(
         "publish", (Join-Path $windows "Reader\Reader.csproj"), "-c", $Configuration, "-r", "win-$architecture",
-        "-p:Platform=$platform", "-o", $output, "-nologo", "-v", "q"
+        "-p:Platform=$platform", "-p:Version=$appVersion", "-p:SourceRevisionId=$revision", "-o", $output, "-nologo", "-v", "q"
     )
 
     # WinUI's own resources come in every Windows language; keep those the app is translated into.

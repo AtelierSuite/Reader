@@ -1108,7 +1108,14 @@ public sealed partial class MainWindow : Window
         go.Items.Add(Item(Loc.T("Browser", "Location.AllContent"), () => SelectAndNavigate("allContent"), "", VirtualKey.Number1));
         go.Items.Add(Item(Loc.T("Browser", "Location.Bookmarks"), () => SelectAndNavigate("bookmarks"), "", VirtualKey.Number2));
 
-        foreach (var item in new[] { file, edit, view, go }) Menu.Items.Add(item);
+        go.Items.Add(new MenuFlyoutSeparator());
+        go.Items.Add(Item(Loc.T("Browser", "AddressBar.Back"), () => GoBackPage(), "\uE72B", VirtualKey.Left, VirtualKeyModifiers.Menu));
+        go.Items.Add(Item(Loc.T("Mac", "Menu.Forward"), () => GoForwardPage(), "\uE72A", VirtualKey.Right, VirtualKeyModifiers.Menu));
+
+        var help = new MenuBarItem { Title = Loc.T("Mac", "Menu.Help") };
+        help.Items.Add(Item(Loc.T("Mac", "Menu.About", "Reader"), () => _ = Present(new AboutDialog()), "\uE946"));
+
+        foreach (var item in new[] { file, edit, view, go, help }) Menu.Items.Add(item);
     }
 
     void SelectAndNavigate(string target)

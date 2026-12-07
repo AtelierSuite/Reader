@@ -4,7 +4,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using Windows.System;
 
 namespace Reader;
 
@@ -28,12 +27,6 @@ public sealed partial class MainWindow
             if (properties.IsXButton1Pressed) e.Handled = GoBackPage();
             else if (properties.IsXButton2Pressed) e.Handled = GoForwardPage();
         };
-        foreach (var (key, action) in new (VirtualKey, Func<bool>)[] { (VirtualKey.Left, GoBackPage), (VirtualKey.Right, GoForwardPage) })
-        {
-            var accelerator = new KeyboardAccelerator { Key = key, Modifiers = VirtualKeyModifiers.Menu };
-            accelerator.Invoked += (_, e) => e.Handled = action();
-            ReaderPane.KeyboardAccelerators.Add(accelerator);
-        }
     }
 
     bool OpensInViewer(string url) =>
