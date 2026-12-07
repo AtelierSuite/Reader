@@ -32,7 +32,7 @@ func hanamiAppleOnlyFiles(in root: String) -> [String] {
               let text = try? String(contentsOfFile: root + "/" + path, encoding: .utf8) else { continue }
         var previous = ""
         for line in text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init) {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
             if let range = trimmed.range(of: "import "), trimmed.hasPrefix("import ") || trimmed.hasPrefix("@preconcurrency import ") {
                 let module = String(trimmed[range.upperBound...])
                 let guarded = previous.hasPrefix("#if canImport") || previous.hasPrefix("#elseif canImport")
