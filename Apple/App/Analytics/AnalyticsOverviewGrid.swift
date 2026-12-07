@@ -8,11 +8,11 @@ struct AnalyticsOverviewGrid: View {
 
     private var columns: [GridItem] {
         let count = horizontalSizeClass == .regular ? 4 : 2
-        return Array(repeating: GridItem(.flexible(), spacing: 12), count: count)
+        return Array(repeating: GridItem(.flexible(), spacing: 16), count: count)
     }
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: 12) {
+        LazyVGrid(columns: columns, spacing: 16) {
             AnalyticsMetricTile(
                 title: String(localized: "Overview.ContentRead", table: "Analytics"),
                 value: analytics.totalRead.formatted(),

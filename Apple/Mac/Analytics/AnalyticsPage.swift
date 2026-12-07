@@ -17,11 +17,11 @@ struct AnalyticsPage: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let analytics, !analytics.isEmpty {
                 ScrollView {
-                    VStack(spacing: 20) {
+                    VStack(spacing: 16) {
                         AnalyticsMacOverviewGrid(analytics: analytics)
 
-                        HStack(alignment: .top, spacing: 20) {
-                            VStack(spacing: 20) {
+                        HStack(alignment: .top, spacing: 16) {
+                            VStack(spacing: 16) {
                                 AnalyticsMacActivityCard(analytics: analytics)
                                 AnalyticsMacFeedsCard(analytics: analytics) { feedID in
                                     actions.open(.feed(feedID))
@@ -32,7 +32,7 @@ struct AnalyticsPage: View {
                             }
                             .frame(maxWidth: .infinity)
 
-                            VStack(spacing: 20) {
+                            VStack(spacing: 16) {
                                 AnalyticsMacMilestonesCard(analytics: analytics)
                                 if analytics.totalHourlySamples > 0 || analytics.busiestWeekday != nil {
                                     AnalyticsMacRhythmCard(analytics: analytics)
@@ -47,7 +47,7 @@ struct AnalyticsPage: View {
                     }
                     .frame(maxWidth: 1080)
                     .frame(maxWidth: .infinity)
-                    .padding(24)
+                    .padding(16)
                 }
             } else {
                 ContentUnavailableView(

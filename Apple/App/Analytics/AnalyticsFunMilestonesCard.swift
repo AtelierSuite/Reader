@@ -6,8 +6,8 @@ struct AnalyticsFunMilestonesCard: View {
     let analytics: ReadingAnalytics
 
     private let columns = [
-        GridItem(.flexible(), spacing: 10),
-        GridItem(.flexible(), spacing: 10)
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12)
     ]
 
     var body: some View {
@@ -16,7 +16,7 @@ struct AnalyticsFunMilestonesCard: View {
             symbolName: "sparkles",
             accentColor: .pink
         ) {
-            LazyVGrid(columns: columns, spacing: 10) {
+            LazyVGrid(columns: columns, spacing: 12) {
                 if analytics.totalRead > 0 {
                     milestoneCell(
                         symbolName: "books.vertical.fill",

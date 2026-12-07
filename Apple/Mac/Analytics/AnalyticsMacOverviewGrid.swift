@@ -6,11 +6,11 @@ struct AnalyticsMacOverviewGrid: View {
     let analytics: ReadingAnalytics
 
     private let columns = [
-        GridItem(.adaptive(minimum: 180), spacing: 14)
+        GridItem(.adaptive(minimum: 180), spacing: 16)
     ]
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: 14) {
+        LazyVGrid(columns: columns, spacing: 16) {
             AnalyticsMacMetricTile(
                 title: String(localized: "Overview.ContentRead", table: "Analytics"),
                 value: analytics.totalRead.formatted(),

@@ -19,8 +19,7 @@ struct AnalyticsPageView: View {
             } else if let analytics, !analytics.isEmpty {
                 ScrollView {
                     analyticsContent(analytics)
-                        .padding(.horizontal)
-                        .padding(.vertical, 16)
+                        .padding(16)
                 }
             } else {
                 ContentUnavailableView {
