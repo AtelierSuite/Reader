@@ -65,15 +65,24 @@ final class Bridge {
             }
             if feedManager == nil { PortableDefaults.load() }
             #endif
-            if feedManager == nil { feedManager = FeedManager() }
+            if feedManager == nil {
+                feedManager = FeedManager()
+                #if !canImport(Darwin)
+                PortableDefaults.saveIfChanged()
+                #endif
+            }
             return (["storage": AppGroup.storageURL.path], nil)
         case "sidebar":
-            return (Encoding.sidebar(try manager), nil)
+            let manager = try manager
+            return (Encoding.sidebar(manager).merging([
+                "bookmarks": Bookmarks.sidebar(manager),
+                "quickAccess": QuickAccess.json(in: manager),
+            ]) { $1 }, nil)
         case "articles":
             let location = try Location(json["location"])
             let unreadOnly = json["unreadOnly"] as? Bool ?? false
             return (job { [manager = try self.manager] in
-                var articles = await location.articles(in: manager)
+                var articles = await Bookmarks.browse(await location.articles(in: manager), location: location, json: json, in: manager)
                 let options = PageOptions(
                     location: location, manager: manager,
                     hasImages: articles.contains { $0.imageURL != nil },
@@ -117,6 +126,12 @@ final class Bridge {
             guard let id = Self.int64(json["id"]) else { throw BridgeError.missing("id") }
             try Podcast.setDownloadPath(json["path"] as? String, for: id)
             return (nil, nil)
+        case "podcastStorage":
+            return (["bytes": Podcast.storageUsed()], nil)
+        case "deleteAllPodcastDownloads":
+            try Podcast.deleteAllDownloads()
+            try manager.bumpDataRevision()
+            return (nil, nil)
         case "saveYouTubePosition":
             guard let url = json["url"] as? String else { throw BridgeError.missing("url") }
             YouTube.savePosition(url: url, position: json["position"] as? Double ?? 0, duration: json["duration"] as? Double ?? 0)
@@ -153,7 +168,7 @@ final class Bridge {
             let manager = try manager
             let article = try article(json)
             let read = json["read"] as? Bool ?? true
-            if read { manager.markRead(article) } else if manager.isRead(article) { manager.toggleRead(article) }
+            if read, json["onScroll"] as? Bool == true { manager.markReadOnScroll(article) } else if read { manager.markRead(article) } else if manager.isRead(article) { manager.toggleRead(article) }
             return (nil, nil)
         case "toggleBookmark":
             try manager.toggleBookmark(article(json))
@@ -207,6 +222,26 @@ final class Bridge {
                 throw BridgeError.missing("id")
             }
             return (Editing.listDetails(list, in: manager), nil)
+        case "listRules":
+            let manager = try manager
+            guard let id = Self.int64(json["id"]), let list = manager.lists.first(where: { $0.id == id }) else {
+                throw BridgeError.missing("id")
+            }
+            return ([
+                "allowedKeywords": manager.allowedKeywords(for: list),
+                "mutedKeywords": manager.mutedKeywords(for: list),
+                "mutedAuthors": manager.mutedAuthors(for: list),
+                "authors": Array(manager.uniqueAuthorsInList(list).prefix(30)),
+            ], nil)
+        case "saveListRules":
+            let manager = try manager
+            guard let id = Self.int64(json["id"]), let list = manager.lists.first(where: { $0.id == id }) else {
+                throw BridgeError.missing("id")
+            }
+            if let words = json["allowedKeywords"] as? [String] { manager.saveAllowedKeywords(words, for: list) }
+            if let words = json["mutedKeywords"] as? [String] { manager.saveMutedKeywords(words, for: list) }
+            if let words = json["mutedAuthors"] as? [String] { manager.saveMutedAuthors(words, for: list) }
+            return (nil, nil)
         case "saveList":
             return (try Editing.saveList(json, in: manager), nil)
         case "deleteList":
@@ -246,7 +281,11 @@ final class Bridge {
         case "exportOPML":
             return (nil, Data(try manager.exportOPML().utf8))
         default:
-            throw BridgeError.unknownCommand(command)
+            let quickAccess = QuickAccess.perform(command, json, in: try manager)
+            if quickAccess.handled { return (quickAccess.result, nil) }
+            let outcome = try Bookmarks.perform(command, json, in: manager)
+            guard outcome.handled else { throw BridgeError.unknownCommand(command) }
+            return (outcome.result, outcome.output)
         }
     }
 

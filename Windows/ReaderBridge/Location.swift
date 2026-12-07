@@ -11,6 +11,8 @@ enum Location {
     case feed(Int64)
     case list(Int64)
     case search(String)
+    case bookmarkFolder(Int64)
+    case bookmarkTag(Int64)
 
     init(_ value: Any?) throws {
         guard let text = value as? String else { throw BridgeError.missing("location") }
@@ -29,6 +31,12 @@ enum Location {
             self = .list(id)
         case ("search", let query?):
             self = .search(query)
+        case ("bookmarkFolder", let id?):
+            guard let id = Int64(id) else { throw BridgeError.badLocation(text) }
+            self = .bookmarkFolder(id)
+        case ("bookmarkTag", let id?):
+            guard let id = Int64(id) else { throw BridgeError.badLocation(text) }
+            self = .bookmarkTag(id)
         default:
             throw BridgeError.badLocation(text)
         }
@@ -36,7 +44,7 @@ enum Location {
 
     var scope: String {
         switch self {
-        case .allContent, .bookmarks, .search: "all"
+        case .allContent, .bookmarks, .search, .bookmarkFolder, .bookmarkTag: "all"
         case .section(let section): "section.\(section.rawValue)"
         case .feed(let id): "feed.\(id)"
         case .list(let id): "list.\(id)"
@@ -45,7 +53,7 @@ enum Location {
 
     func feeds(in manager: FeedManager) -> [Feed] {
         switch self {
-        case .allContent, .bookmarks, .search: manager.feeds
+        case .allContent, .bookmarks, .search, .bookmarkFolder, .bookmarkTag: manager.feeds
         case .section(let section): manager.feeds.filter { $0.feedSection == section }
         case .feed(let id): manager.feedsByID[id].map { [$0] } ?? []
         case .list(let id): manager.feeds.filter { manager.listFeedIDs[id]?.contains($0.id) ?? false }
@@ -70,21 +78,40 @@ enum Location {
         case .search(let query):
             let database = manager.database
             return await Task.detached { (try? database.searchArticles(query: query)) ?? [] }.value
+        case .bookmarkFolder(let id):
+            return manager.bookmarkFolders.first { $0.id == id }.map(manager.bookmarkedArticles(in:)) ?? []
+        case .bookmarkTag(let id):
+            return manager.allBookmarkTags().first { $0.id == id }.map(manager.bookmarkedArticles(taggedWith:)) ?? []
         }
     }
 
     func markAllRead(in manager: FeedManager) {
         switch self {
-        case .allContent, .bookmarks, .search: manager.markAllRead()
+        case .allContent: manager.markAllRead()
+        case .bookmarks, .search, .bookmarkFolder, .bookmarkTag: break
         case .section(let section): manager.markAllRead(for: section)
         case .feed(let id): manager.feedsByID[id].map(manager.markAllRead(feed:))
         case .list(let id): manager.lists.first { $0.id == id }.map(manager.markAllRead(for:))
         }
     }
 
+    var isBookmarksPage: Bool {
+        switch self {
+        case .bookmarks, .bookmarkFolder, .bookmarkTag: true
+        default: false
+        }
+    }
+
+    var canMarkAllRead: Bool {
+        switch self {
+        case .bookmarks, .search, .bookmarkFolder, .bookmarkTag: false
+        default: true
+        }
+    }
+
     func refresh(in manager: FeedManager) async {
         switch self {
-        case .allContent, .bookmarks, .search:
+        case .allContent, .bookmarks, .search, .bookmarkFolder, .bookmarkTag:
             await manager.refreshAllFeeds()
         default:
             await manager.refreshFeeds(scope: scope, feeds: feeds(in: manager))
@@ -98,7 +125,7 @@ enum Location {
         case .section(let section): ContentPageKey.section(section)
         case .feed(let id): manager.feedsByID[id].map(manager.pageKey(for:))
         case .list(let id): manager.lists.first { $0.id == id }.map(manager.pageKey(for:))
-        case .bookmarks, .search: nil
+        case .bookmarks, .search, .bookmarkFolder, .bookmarkTag: nil
         }
     }
 
@@ -111,6 +138,8 @@ enum Location {
         case .list(let id): "list.\(id)"
         case .bookmarks: "bookmarks"
         case .search: "search"
+        case .bookmarkFolder(let id): "bookmarks.folder.\(id)"
+        case .bookmarkTag(let id): "bookmarks.tag.\(id)"
         }
     }
 }

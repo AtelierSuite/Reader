@@ -47,4 +47,32 @@ enum Podcast {
     static func setDownloadPath(_ relative: String?, for articleID: Int64) throws {
         try DatabaseManager.shared.setDownloadPath(relative, for: articleID)
     }
+
+    static func storageUsed() -> Int64 {
+        guard let enumerator = FileManager.default.enumerator(
+            at: downloadsURL, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]
+        ) else { return 0 }
+        var total: Int64 = 0
+        for case let url as URL in enumerator {
+            if let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]),
+               values.isRegularFile == true, let size = values.fileSize {
+                total += Int64(size)
+            }
+        }
+        return total
+    }
+
+    static func deleteAllDownloads() throws {
+        let fileManager = FileManager.default
+        if fileManager.fileExists(atPath: downloadsURL.path) {
+            try fileManager.removeItem(at: downloadsURL)
+            try fileManager.createDirectory(at: downloadsURL, withIntermediateDirectories: true)
+        }
+        let database = DatabaseManager.shared
+        for id in (try? database.downloadedArticleIDs()) ?? [] {
+            try? database.setDownloadPath(nil, for: id)
+            try? database.clearCachedTranscript(for: id)
+        }
+        try? database.unmarkAllAutoDownloads()
+    }
 }

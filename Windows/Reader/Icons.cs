@@ -24,6 +24,7 @@ public static class Icons
         {
             if (name == symbol || symbol.StartsWith(name + ".")) return glyph;
         }
+        if (symbol.StartsWith("play.rectangle")) return "\uE714";
         return "";
     }
 }

@@ -265,7 +265,17 @@
                         </Grid>
                     </Button>
                 </Grid>
-                <ProgressBar x:Name="LoadingBar" Grid.Row="1" IsIndeterminate="True" Visibility="Collapsed" Margin="0,0,0,2" />
+                <StackPanel Grid.Row="1">
+                    <Grid x:Name="BookmarkBar" Padding="12,0,8,6" ColumnSpacing="6" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="BookmarkSearch" VerticalAlignment="Center" />
+                        <Button x:Name="BookmarkMenuButton" Grid.Column="1" Style="{StaticResource ToolButton}"><FontIcon Glyph="&#xE71C;" FontSize="16" /></Button>
+                    </Grid>
+                    <ProgressBar x:Name="LoadingBar" IsIndeterminate="True" Visibility="Collapsed" Margin="0,0,0,2" />
+                </StackPanel>
                 <ListView x:Name="ContentList" Grid.Row="2" SelectionMode="Single" Padding="0,0,0,8" ItemContainerTransitions="{x:Null}" ItemTemplate="{StaticResource InboxTemplate}">
                     <ListView.ItemContainerStyle>
                         <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">

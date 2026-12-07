@@ -126,6 +126,9 @@ public sealed class SidebarItem : INotifyPropertyChanged
     public long? ListId;
     public string ListIcon = "";
     public long[] ListFeedIds = [];
+    public long? FolderId;
+    public string FolderIcon = "";
+    public long? TagId;
     int unread;
 
     public int Unread
