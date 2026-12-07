@@ -106,7 +106,7 @@ struct HomeSectionView: View {
             guard let added = window.apply(request, articles: fetched) else { return }
             let batch = filteringReels(added)
             if hideViewedContent {
-                if visibility.extend(from: batch, isEnabled: true) { return }
+                if visibility.extend(from: batch, isEnabled: true, isRead: feedManager.isRead) { return }
             } else if !batch.isEmpty {
                 return
             }
@@ -183,7 +183,7 @@ struct HomeSectionView: View {
             await reloadPreloadedEntries(keepingShownContent: !isFreshLoad, resettingWindow: isFreshLoad)
             if Task.isCancelled { return }
             if isFreshLoad {
-                visibility.capture(from: rawArticles, isEnabled: hideViewedContent)
+                visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
                 hasInitializedWindow = true
             }
             lastLoadedSource = source

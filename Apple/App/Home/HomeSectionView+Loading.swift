@@ -41,7 +41,7 @@ extension HomeSectionView {
         let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
         guard window.apply(request, articles: fetched) != nil else { return }
         if hideViewedContent, visibility.visibleIDs == nil, !window.entries.isEmpty {
-            visibility.capture(from: rawArticles, isEnabled: hideViewedContent)
+            visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
         }
     }
 
@@ -53,7 +53,8 @@ extension HomeSectionView {
             visibility.beginRefresh(
                 from: rawArticles,
                 isEnabled: hideViewedContent,
-                recaptureVisible: true
+                recaptureVisible: true,
+                isRead: feedManager.isRead
             )
         }
         await feedManager.refreshFeeds(scope: scopeKey, feeds: scopedFeeds)
@@ -79,7 +80,8 @@ extension HomeSectionView {
             visibility.beginRefresh(
                 from: rawArticles,
                 isEnabled: hideViewedContent,
-                recaptureVisible: true
+                recaptureVisible: true,
+                isRead: feedManager.isRead
             )
         }
         Task { @MainActor in

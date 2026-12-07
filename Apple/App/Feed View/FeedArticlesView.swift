@@ -65,13 +65,13 @@ struct FeedArticlesView: View {
             guard let added = window.apply(request, articles: fetched) else { return }
             let batch = filteringReels(added)
             if hideViewedContent {
-                if visibility.extend(from: batch, isEnabled: true) { return }
+                if visibility.extend(from: batch, isEnabled: true, isRead: feedManager.isRead) { return }
             } else if !batch.isEmpty {
                 return
             }
         }
         if hideViewedContent, !window.hasMore, !window.isLoadingMore {
-            visibility.extend(from: filteringReels(undatedTail), isEnabled: true)
+            visibility.extend(from: filteringReels(undatedTail), isEnabled: true, isRead: feedManager.isRead)
         }
     }
 
@@ -176,7 +176,7 @@ struct FeedArticlesView: View {
             await reloadPreloadedEntries(keepingShownContent: !isFreshLoad, resettingWindow: isFreshLoad)
             if Task.isCancelled { return }
             if isFreshLoad {
-                visibility.capture(from: rawArticles, isEnabled: hideViewedContent)
+                visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
                 hasInitializedWindow = true
             }
             lastLoadedFeedID = feed.id
@@ -208,7 +208,7 @@ extension FeedArticlesView {
         let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
         guard window.apply(request, articles: fetched) != nil else { return }
         if hideViewedContent, visibility.visibleIDs == nil, !window.entries.isEmpty {
-            visibility.capture(from: rawArticles, isEnabled: hideViewedContent)
+            visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
         }
     }
 
@@ -221,7 +221,8 @@ extension FeedArticlesView {
             visibility.beginRefresh(
                 from: rawArticles,
                 isEnabled: hideViewedContent,
-                recaptureVisible: true
+                recaptureVisible: true,
+                isRead: feedManager.isRead
             )
         }
         await feedManager.refreshFeeds(

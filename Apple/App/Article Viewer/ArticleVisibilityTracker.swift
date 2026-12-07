@@ -63,12 +63,16 @@ struct ArticleVisibilityTracker {
     }
 
     @discardableResult
-    mutating func extend(from articles: [Article], isEnabled: Bool) -> Bool {
+    mutating func extend(
+        from articles: [Article],
+        isEnabled: Bool,
+        isRead: (Article) -> Bool = { $0.isRead }
+    ) -> Bool {
         guard isEnabled else {
             visibleIDs = nil
             return false
         }
-        let unreadIDs = Set(articles.filter { !$0.isRead }.map(\.id))
+        let unreadIDs = Set(articles.filter { !isRead($0) }.map(\.id))
             .subtracting(pendingIDs)
         let previous = visibleIDs ?? []
         let merged = previous.union(unreadIDs)
@@ -80,7 +84,8 @@ struct ArticleVisibilityTracker {
     mutating func beginRefresh(
         from articles: [Article],
         isEnabled: Bool,
-        recaptureVisible: Bool = false
+        recaptureVisible: Bool = false,
+        isRead: (Article) -> Bool = { $0.isRead }
     ) {
         if activeRefreshCount == 0 {
             if pendingIDs.isEmpty {
@@ -95,7 +100,7 @@ struct ArticleVisibilityTracker {
                 .union(preRefreshSnapshot.map(\.id))
             if isEnabled {
                 if (recaptureVisible || visibleIDs == nil) && !articles.isEmpty {
-                    visibleIDs = Set(articles.filter { !$0.isRead }.map(\.id))
+                    visibleIDs = Set(articles.filter { !isRead($0) }.map(\.id))
                 }
             } else {
                 visibleIDs = nil
