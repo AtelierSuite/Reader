@@ -312,7 +312,11 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <Button x:Name="ReaderBackButton" Style="{StaticResource ToolButton}" Margin="12,8,0,6" Click="OnCloseGridReader" Visibility="Collapsed"><FontIcon Glyph="&#xE72B;" FontSize="16" /></Button>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Spacing="2" Padding="12,8,0,6">
+                    <Button x:Name="ReaderBackButton" Style="{StaticResource ToolButton}" Click="OnCloseGridReader" Visibility="Collapsed"><FontIcon Glyph="&#xE72B;" FontSize="16" /></Button>
+                    <Button x:Name="PageBackButton" Style="{StaticResource ToolButton}" Click="OnPageBack" Visibility="Collapsed"><FontIcon Glyph="&#xE76B;" FontSize="16" /></Button>
+                    <Button x:Name="PageForwardButton" Style="{StaticResource ToolButton}" Click="OnPageForward" Visibility="Collapsed"><FontIcon Glyph="&#xE76C;" FontSize="16" /></Button>
+                </StackPanel>
                 <StackPanel x:Name="ReaderToolbar" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="2" Padding="8,8,12,6" Visibility="Collapsed">
                     <Button x:Name="ReadButton" Style="{StaticResource ToolButton}" Click="OnToggleRead"><FontIcon x:Name="ReadIcon" Glyph="&#xE8C3;" FontSize="16" /></Button>
                     <Button x:Name="BookmarkButton" Style="{StaticResource ToolButton}" Click="OnToggleBookmark"><FontIcon x:Name="BookmarkIcon" Glyph="&#xE8A4;" FontSize="16" /></Button>

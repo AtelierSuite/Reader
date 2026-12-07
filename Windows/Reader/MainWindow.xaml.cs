@@ -96,6 +96,7 @@ public sealed partial class MainWindow : Window
         LabelToolbar();
         SetUpBookmarkBar();
         SetUpShortcuts();
+        SetUpPageNavigation();
         _ = Start(openPath);
     }
 
@@ -490,7 +491,7 @@ public sealed partial class MainWindow : Window
 
     // MARK: - Reader
 
-    async Task Open(ContentItem item)
+    async Task Open(ContentItem item, bool returning = false)
     {
         if (OpensInBrowser(feeds.GetValueOrDefault(item.FeedId)) || IsExcludedSite(item.Url))
         {
@@ -504,6 +505,7 @@ public sealed partial class MainWindow : Window
         }
         var generation = ++readerGeneration;
         openItem = item;
+        if (!returning) ResetPageHistory();
         ReaderEmpty.Visibility = Visibility.Collapsed;
         ReaderToolbar.Visibility = Visibility.Visible;
         UpdateReaderToolbar();
@@ -539,7 +541,7 @@ public sealed partial class MainWindow : Window
             ReaderContent.Children.Add(new TextBlock { Text = result.Error, Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] });
             return;
         }
-        var blocks = ContentRenderer.Blocks(result.Result.GetProperty("blocks"), OpenLink).ToList();
+        var blocks = ContentRenderer.Blocks(result.Result.GetProperty("blocks"), OpenContentLink).ToList();
         if (blocks.Count == 0) blocks.Add(ContentRenderer.LinkCard("\uE774", Loc.T("Articles", "Article.OpenInBrowser"), item.Url, OpenLink));
         foreach (var element in blocks) ReaderContent.Children.Add(element);
     }
@@ -931,13 +933,13 @@ public sealed partial class MainWindow : Window
     {
         if (openItem == null) return;
         var package = new DataPackage();
-        package.SetText(openItem.Url);
+        package.SetText(CurrentReaderUrl);
         Clipboard.SetContent(package);
     }
 
     void OnOpenInBrowser(object sender, RoutedEventArgs e)
     {
-        if (openItem != null) OpenLink(openItem.Url);
+        if (openItem != null) OpenLink(CurrentReaderUrl);
     }
 
     async void OnAddFeed(object sender, RoutedEventArgs e)

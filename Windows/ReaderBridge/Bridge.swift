@@ -111,6 +111,17 @@ final class Bridge {
                 let text = [result.text, article.content, article.summary].compactMap { $0 }.first { !$0.isEmpty } ?? ""
                 return Encoding.content(text: text, result: result, article: article)
             }, nil)
+        case "pageContent":
+            guard let url = json["url"] as? String else { throw BridgeError.missing("url") }
+            let article = Article.ephemeral(url: url, title: json["title"] as? String ?? "")
+            return (job {
+                let result = await ContentResolver(article: article).extract()
+                var content = Encoding.content(text: result.text ?? "", result: result, article: article)
+                content["title"] = result.metadata.pageTitle ?? NSNull()
+                content["imageURL"] = result.metadata.leadImageURL ?? NSNull()
+                content["published"] = result.metadata.publishedDate.map { $0.timeIntervalSince1970 } ?? NSNull()
+                return content
+            }, nil)
         case "youTubePlayer":
             return (YouTube.player(for: try article(json)), nil)
         case "podcastEpisode":
