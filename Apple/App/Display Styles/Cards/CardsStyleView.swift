@@ -5,6 +5,7 @@ struct CardsStyleView: View {
 
     @Environment(FeedManager.self) var feedManager
     let articles: [Article]
+    var onLoadMore: (() -> Void)?
     var onRefresh: (() async -> Void)?
 
     /// Snapshot of unread article IDs; prevents cards vanishing during markRead navigation.
@@ -28,6 +29,13 @@ struct CardsStyleView: View {
     }
 
     @State private var isRefreshing = false
+
+    private static let prefetchCards = 5
+
+    private var remainingCardCount: Int {
+        guard let deckArticleIDs else { return .max }
+        return deckArticleIDs.subtracting(dismissedIDs).count
+    }
 
     private var hasUnreadCards: Bool {
         articles.contains { !$0.isRead }
@@ -111,6 +119,15 @@ struct CardsStyleView: View {
                     articles.filter { !$0.isRead }.map(\.id)
                 )
             }
+        }
+        .onChange(of: articles.count) { oldCount, newCount in
+            guard newCount > oldCount, deckArticleIDs != nil else { return }
+            deckArticleIDs?.formUnion(
+                articles.dropFirst(oldCount).filter { !$0.isRead }.map(\.id)
+            )
+        }
+        .onChange(of: remainingCardCount, initial: true) { _, remaining in
+            if remaining < Self.prefetchCards { onLoadMore?() }
         }
     }
 }
