@@ -42,12 +42,18 @@ struct ArticleLink<Label: View>: View {
 
     private func markReadIfEnabled() {
         if let folderPreference = bookmarkReadingOptions[article.id]?.marksReadOnOpen {
-            guard folderPreference else { return }
-            feedManager.markRead(article)
+            if folderPreference {
+                feedManager.markRead(article)
+            } else {
+                feedManager.recordOpen(article)
+            }
             return
         }
-        guard marksRead else { return }
-        feedManager.markRead(article)
+        if marksRead {
+            feedManager.markRead(article)
+        } else {
+            feedManager.recordOpen(article)
+        }
     }
 
     private func selectForiPadDetail() {

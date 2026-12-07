@@ -73,9 +73,12 @@ final class BrowserDetailViewController: NSViewController {
             display(analyticsViewController)
         case .article(let articleID):
             let article = feedManager.article(byID: articleID)
-            if let article,
-               ContentOpening(article: article, feedManager: feedManager, context: context).marksRead {
-                feedManager.markRead(article)
+            if let article {
+                if ContentOpening(article: article, feedManager: feedManager, context: context).marksRead {
+                    feedManager.markRead(article)
+                } else {
+                    feedManager.recordOpen(article)
+                }
             }
             articleViewController.rootView = ReaderPane(
                 article: article,

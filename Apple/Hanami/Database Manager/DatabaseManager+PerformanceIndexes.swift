@@ -35,6 +35,10 @@ nonisolated extension DatabaseManager {
             ON articles (last_accessed DESC) WHERE last_accessed IS NOT NULL
             """,
             """
+            CREATE INDEX IF NOT EXISTS idx_articles_first_opened_at
+            ON articles (first_opened_at DESC) WHERE first_opened_at IS NOT NULL
+            """,
+            """
             CREATE INDEX IF NOT EXISTS idx_nlp_entities_type_lower_name
             ON nlp_entities (type, LOWER(name))
             """,

@@ -96,8 +96,10 @@ public nonisolated extension DatabaseManager {
         _ = try? database.run(bookmarkFolders.addColumn(bookmarkFolderSortOrder, defaultValue: 0))
         _ = try? database.run(bookmarkFolders.addColumn(bookmarkFolderParentID))
 
-        // Discover: last accessed tracking
+        // Discover: last accessed & reading event tracking
         _ = try? database.run(articles.addColumn(articleLastAccessed))
+        _ = try? database.run(articles.addColumn(articleFirstOpenedAt))
+        _ = try? database.run(articles.addColumn(articleOpenCount, defaultValue: 0))
 
         // NLP columns on articles
         _ = try? database.run(articles.addColumn(articleSentimentScore))
@@ -184,5 +186,39 @@ public nonisolated extension DatabaseManager {
             table.column(metricSampleCount, defaultValue: 0)
             table.column(metricLastRecordedAt, defaultValue: 0.0)
         })
+
+        // reading_events table & backfill from existing last_accessed timestamps
+        _ = try? database.run(readingEvents.create(ifNotExists: true) { table in
+            table.column(readingEventID, primaryKey: .autoincrement)
+            table.column(readingEventArticleID)
+            table.column(readingEventFeedID)
+            table.column(readingEventOpenedAt)
+        })
+        _ = try? database.run(readingEvents.createIndex(readingEventOpenedAt, ifNotExists: true))
+        _ = try? database.run(readingEvents.createIndex(readingEventArticleID, readingEventOpenedAt, ifNotExists: true))
+        backfillReadingTracking()
+    }
+
+    func migrateReadingTracking() {
+        _ = try? database.run(articles.addColumn(articleFirstOpenedAt))
+        _ = try? database.run(articles.addColumn(articleOpenCount, defaultValue: 0))
+        backfillReadingTracking()
+    }
+
+    private func backfillReadingTracking() {
+        _ = try? database.run("""
+            UPDATE articles
+            SET first_opened_at = last_accessed,
+                open_count = CASE WHEN open_count > 0 THEN open_count ELSE 1 END
+            WHERE last_accessed IS NOT NULL AND first_opened_at IS NULL
+            """)
+        let existingEvents = (try? database.scalar(readingEvents.count)) ?? 0
+        guard existingEvents == 0 else { return }
+        _ = try? database.run("""
+            INSERT INTO reading_events (article_id, feed_id, opened_at)
+            SELECT id, feed_id, COALESCE(first_opened_at, last_accessed)
+            FROM articles
+            WHERE COALESCE(first_opened_at, last_accessed) IS NOT NULL
+            """)
     }
 }

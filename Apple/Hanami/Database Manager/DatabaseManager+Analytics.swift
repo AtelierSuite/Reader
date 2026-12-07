@@ -92,36 +92,51 @@ private nonisolated extension DatabaseManager {
         let fourteenDaysAgo = now.addingTimeInterval(-14 * 86_400).timeIntervalSince1970
         let thirtyDaysAgo = now.addingTimeInterval(-30 * 86_400).timeIntervalSince1970
 
-        let sql = """
+        let articlesSQL = """
             SELECT
                 COUNT(*),
-                COALESCE(SUM(CASE WHEN is_read = 1 THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN COALESCE(first_opened_at, last_accessed) IS NOT NULL THEN 1 ELSE 0 END), 0),
                 COALESCE(SUM(CASE WHEN is_read = 0 THEN 1 ELSE 0 END), 0),
                 COALESCE(SUM(CASE WHEN is_bookmarked = 1 THEN 1 ELSE 0 END), 0),
                 COALESCE(SUM(CASE WHEN is_bookmarked = 1 AND is_read = 0 THEN 1 ELSE 0 END), 0),
-                COALESCE(SUM(CASE WHEN is_read = 1 AND published_date >= ? THEN 1 ELSE 0 END), 0),
-                COALESCE(SUM(CASE WHEN is_read = 1 AND published_date >= ? AND published_date < ? THEN 1 ELSE 0 END), 0),
-                COALESCE(SUM(CASE WHEN is_read = 1 AND published_date >= ? THEN 1 ELSE 0 END), 0),
-                COALESCE(SUM(CASE WHEN is_read = 1 AND duration IS NOT NULL AND duration > 0 THEN duration ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN COALESCE(first_opened_at, last_accessed) IS NOT NULL AND duration IS NOT NULL AND duration > 0 THEN duration ELSE 0 END), 0),
                 COALESCE(SUM(CASE WHEN ai_summary IS NOT NULL AND ai_summary != '' THEN 1 ELSE 0 END), 0),
                 COALESCE(SUM(CASE WHEN translated_title IS NOT NULL AND translated_title != '' THEN 1 ELSE 0 END), 0),
                 MIN(CASE WHEN published_date > 0 THEN published_date ELSE NULL END)
             FROM articles
             """
-        for row in try readDatabase.rows(sql, [sevenDaysAgo, fourteenDaysAgo, sevenDaysAgo, thirtyDaysAgo]) {
-            let oldestTimestamp = row[11] as? Double
+        let eventsSQL = """
+            SELECT
+                COALESCE(SUM(CASE WHEN opened_at >= ? THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN opened_at >= ? AND opened_at < ? THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN opened_at >= ? THEN 1 ELSE 0 END), 0)
+            FROM reading_events
+            WHERE opened_at >= ?
+            """
+
+        var readLast7Days = 0
+        var readPrevious7Days = 0
+        var readLast30Days = 0
+        for row in try readDatabase.rows(eventsSQL, [sevenDaysAgo, fourteenDaysAgo, sevenDaysAgo, thirtyDaysAgo, thirtyDaysAgo]) {
+            readLast7Days = intValue(row[0])
+            readPrevious7Days = intValue(row[1])
+            readLast30Days = intValue(row[2])
+        }
+
+        for row in try readDatabase.rows(articlesSQL) {
+            let oldestTimestamp = row[8] as? Double
             return AnalyticsOverviewRow(
                 totalItems: intValue(row[0]),
                 totalRead: intValue(row[1]),
                 totalUnread: intValue(row[2]),
                 bookmarkedCount: intValue(row[3]),
                 unreadBookmarkedCount: intValue(row[4]),
-                readLast7Days: intValue(row[5]),
-                readPrevious7Days: intValue(row[6]),
-                readLast30Days: intValue(row[7]),
-                totalMediaDurationSeconds: intValue(row[8]),
-                summarizedCount: intValue(row[9]),
-                translatedCount: intValue(row[10]),
+                readLast7Days: readLast7Days,
+                readPrevious7Days: readPrevious7Days,
+                readLast30Days: readLast30Days,
+                totalMediaDurationSeconds: intValue(row[5]),
+                summarizedCount: intValue(row[6]),
+                translatedCount: intValue(row[7]),
                 oldestPublishedDate: oldestTimestamp.map { Date(timeIntervalSince1970: $0) }
             )
         }
@@ -143,9 +158,8 @@ private nonisolated extension DatabaseManager {
 
     func loadDailyAnalytics() throws -> DailyAnalyticsSummary {
         let sql = """
-            SELECT date(published_date, 'unixepoch', 'localtime') AS read_day, COUNT(*) AS day_count
-            FROM articles
-            WHERE is_read = 1 AND published_date IS NOT NULL
+            SELECT date(opened_at, 'unixepoch', 'localtime') AS read_day, COUNT(*) AS day_count
+            FROM reading_events
             GROUP BY read_day
             ORDER BY read_day DESC
             """
@@ -257,7 +271,7 @@ private nonisolated extension DatabaseManager {
         let sql = """
             SELECT
                 feed_id,
-                COALESCE(SUM(CASE WHEN is_read = 1 THEN 1 ELSE 0 END), 0) AS read_count,
+                COALESCE(SUM(CASE WHEN COALESCE(first_opened_at, last_accessed) IS NOT NULL THEN 1 ELSE 0 END), 0) AS read_count,
                 COALESCE(SUM(CASE WHEN is_read = 0 THEN 1 ELSE 0 END), 0) AS unread_count
             FROM articles
             GROUP BY feed_id
@@ -308,10 +322,9 @@ private nonisolated extension DatabaseManager {
 
     func loadHourlyAnalytics() throws -> HourlyAnalyticsSummary {
         let sql = """
-            SELECT CAST(strftime('%H', last_accessed, 'unixepoch', 'localtime') AS INTEGER) AS hour_of_day,
+            SELECT CAST(strftime('%H', opened_at, 'unixepoch', 'localtime') AS INTEGER) AS hour_of_day,
                    COUNT(*) AS access_count
-            FROM articles
-            WHERE last_accessed IS NOT NULL
+            FROM reading_events
             GROUP BY hour_of_day
             """
         var countsByHour = Array(repeating: 0, count: 24)
@@ -337,7 +350,9 @@ private nonisolated extension DatabaseManager {
         let sql = """
             SELECT TRIM(author) AS clean_author, COUNT(*) AS author_count
             FROM articles
-            WHERE is_read = 1 AND author IS NOT NULL AND TRIM(author) != ''
+            WHERE COALESCE(first_opened_at, last_accessed) IS NOT NULL
+              AND author IS NOT NULL
+              AND TRIM(author) != ''
             GROUP BY clean_author
             ORDER BY author_count DESC
             LIMIT 5
