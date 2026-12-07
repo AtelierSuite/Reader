@@ -34,11 +34,12 @@ extension HomeSectionView {
            lastLoadedSource == source {
             return
         }
-        window.replaceEntries(
-            keepingShownContent ? visibility.keepingShownEntries(of: window.entries, in: entries) : entries,
-            resetting: resettingWindow,
-            fetch: feedManager.articles(withPreloadedIDs:)
+        let request = window.beginReplacement(
+            with: keepingShownContent ? visibility.keepingShownEntries(of: window.entries, in: entries) : entries,
+            resetting: resettingWindow
         )
+        let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
+        guard window.apply(request, articles: fetched) != nil else { return }
         if hideViewedContent, visibility.visibleIDs == nil, !window.entries.isEmpty {
             visibility.capture(from: rawArticles, isEnabled: hideViewedContent)
         }

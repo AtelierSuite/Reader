@@ -56,15 +56,21 @@ struct FeedArticlesView: View {
     }
 
     private func loadNextBatch() {
-        while window.hasMore {
-            let batch = filteringReels(window.loadNextBatch(fetch: feedManager.articles(withPreloadedIDs:)))
+        Task { await loadBatchesUntilSomethingShows() }
+    }
+
+    private func loadBatchesUntilSomethingShows() async {
+        while let request = window.beginNextBatch() {
+            let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
+            guard let added = window.apply(request, articles: fetched) else { return }
+            let batch = filteringReels(added)
             if hideViewedContent {
                 if visibility.extend(from: batch, isEnabled: true) { return }
             } else if !batch.isEmpty {
                 return
             }
         }
-        if hideViewedContent {
+        if hideViewedContent, !window.hasMore, !window.isLoadingMore {
             visibility.extend(from: filteringReels(undatedTail), isEnabled: true)
         }
     }
@@ -195,11 +201,12 @@ extension FeedArticlesView {
             return
         }
         refreshUndatedTail()
-        window.replaceEntries(
-            keepingShownContent ? visibility.keepingShownEntries(of: window.entries, in: entries) : entries,
-            resetting: resettingWindow,
-            fetch: feedManager.articles(withPreloadedIDs:)
+        let request = window.beginReplacement(
+            with: keepingShownContent ? visibility.keepingShownEntries(of: window.entries, in: entries) : entries,
+            resetting: resettingWindow
         )
+        let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
+        guard window.apply(request, articles: fetched) != nil else { return }
         if hideViewedContent, visibility.visibleIDs == nil, !window.entries.isEmpty {
             visibility.capture(from: rawArticles, isEnabled: hideViewedContent)
         }

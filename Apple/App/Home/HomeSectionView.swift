@@ -97,8 +97,14 @@ struct HomeSectionView: View {
     }
 
     private func loadNextBatch() {
-        while window.hasMore {
-            let batch = filteringReels(window.loadNextBatch(fetch: feedManager.articles(withPreloadedIDs:)))
+        Task { await loadBatchesUntilSomethingShows() }
+    }
+
+    private func loadBatchesUntilSomethingShows() async {
+        while let request = window.beginNextBatch() {
+            let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
+            guard let added = window.apply(request, articles: fetched) else { return }
+            let batch = filteringReels(added)
             if hideViewedContent {
                 if visibility.extend(from: batch, isEnabled: true) { return }
             } else if !batch.isEmpty {

@@ -2,37 +2,65 @@ import Hanami
 
 /// The loaded prefix of a page's preloaded IDs. Later batches fetch and append
 /// only their own slice so scrolling deeper never re-reads earlier rows.
+/// Fetches happen off the main actor between `begin…` and `apply`; a newer
+/// request makes older ones stale so their results are dropped.
 struct ArticleWindow {
+
+    struct Request {
+        fileprivate let generation: Int
+        fileprivate let entries: [ArticleIDEntry]
+        fileprivate let loadedCount: Int
+        fileprivate let isAppend: Bool
+        let ids: [Int64]
+    }
 
     private(set) var entries: [ArticleIDEntry] = []
     private(set) var articles: [Article] = []
     private(set) var loadedCount = 0
-    private(set) var hasLoaded = false
+    private(set) var isLoadingMore = false
+    private var generation = 0
 
     var hasMore: Bool { loadedCount < entries.count }
 
-    mutating func replaceEntries(
-        _ newEntries: [ArticleIDEntry],
-        resetting: Bool,
-        fetch: ([Int64]) -> [Article]
-    ) {
-        entries = newEntries
+    mutating func beginReplacement(with newEntries: [ArticleIDEntry], resetting: Bool) -> Request {
+        generation += 1
+        isLoadingMore = false
         let target = resetting ? InfiniteScroll.batchSize : max(loadedCount, InfiniteScroll.batchSize)
-        loadedCount = min(target, entries.count)
-        articles = fetch(entries.prefix(loadedCount).map(\.id))
-        hasLoaded = true
+        let count = min(target, newEntries.count)
+        return Request(
+            generation: generation,
+            entries: newEntries,
+            loadedCount: count,
+            isAppend: false,
+            ids: newEntries.prefix(count).map(\.id)
+        )
     }
 
-    mutating func reset(fetch: ([Int64]) -> [Article]) {
-        replaceEntries(entries, resetting: true, fetch: fetch)
-    }
-
-    mutating func loadNextBatch(fetch: ([Int64]) -> [Article]) -> [Article] {
-        guard hasMore else { return [] }
+    mutating func beginNextBatch() -> Request? {
+        guard hasMore, !isLoadingMore else { return nil }
+        isLoadingMore = true
         let end = min(loadedCount + InfiniteScroll.batchSize, entries.count)
-        let batch = fetch(entries[loadedCount..<end].map(\.id))
-        loadedCount = end
-        articles += batch
-        return batch
+        return Request(
+            generation: generation,
+            entries: entries,
+            loadedCount: end,
+            isAppend: true,
+            ids: entries[loadedCount..<end].map(\.id)
+        )
+    }
+
+    /// Returns the articles this request added, or `nil` if it went stale.
+    @discardableResult
+    mutating func apply(_ request: Request, articles fetched: [Article]) -> [Article]? {
+        guard request.generation == generation else { return nil }
+        if request.isAppend {
+            articles += fetched
+            isLoadingMore = false
+        } else {
+            entries = request.entries
+            articles = fetched
+        }
+        loadedCount = request.loadedCount
+        return fetched
     }
 }

@@ -78,6 +78,17 @@ public extension FeedManager {
         return applyContentOverrides(ordered)
     }
 
+    /// `articles(withPreloadedIDs:)` with the database read off the main actor.
+    func articlesAsync(withPreloadedIDs ids: [Int64]) async -> [Article] {
+        guard !ids.isEmpty else { return [] }
+        let database = self.database
+        let fetched = await Task.detached {
+            (try? database.articlesList(withIDs: ids)) ?? []
+        }.value
+        let byID = Dictionary(fetched.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return applyContentOverrides(ids.compactMap { byID[$0] })
+    }
+
     // MARK: - Async Preload (Background)
 
     func preloadedArticleEntriesAsync(requireUnread: Bool = false) async -> [ArticleIDEntry] {
