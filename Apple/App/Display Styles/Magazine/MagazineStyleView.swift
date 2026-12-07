@@ -45,5 +45,6 @@ struct MagazineStyleView: View {
         }
         .trackScrollActivity()
         .loadsMoreNearEnd(onLoadMore)
+        .environment(\.hideScrolledAwayContent, nil)
     }
 }

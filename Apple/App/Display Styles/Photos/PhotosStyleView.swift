@@ -27,5 +27,6 @@ struct PhotosStyleView: View {
         }
         .trackScrollActivity()
         .loadsMoreNearEnd(onLoadMore)
+        .anchorsRemovalsAbove()
     }
 }

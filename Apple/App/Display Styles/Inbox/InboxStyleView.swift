@@ -47,6 +47,7 @@ struct InboxStyleView: View {
         .listStyle(.plain)
         .trackScrollActivity()
         .loadsMoreNearEnd(onLoadMore)
+        .anchorsRemovalsAbove()
         .navigationLinkIndicatorVisibility(.hidden)
     }
 
@@ -74,6 +75,7 @@ struct InboxStyleView: View {
         }
         .trackScrollActivity()
         .loadsMoreNearEnd(onLoadMore)
+        .anchorsRemovalsAbove()
     }
 
     private func articleRow(_ article: Article) -> some View {

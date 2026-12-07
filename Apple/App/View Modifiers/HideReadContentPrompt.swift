@@ -13,12 +13,15 @@ struct HideReadContentPrompt: ViewModifier {
 }
 
 /// Evaluates visibility in its own body so read-state changes redraw the prompt, not the page.
+/// Marking read on scroll hides content as it scrolls away, so the prompt is not needed then.
 private struct HideReadContentPromptInset: View {
     let isVisible: () -> Bool
     let action: () -> Void
 
+    @AppStorage("Display.ScrollMarkAsRead") private var scrollMarkAsRead: Bool = false
+
     var body: some View {
-        let isVisible = isVisible()
+        let isVisible = !scrollMarkAsRead && isVisible()
         ZStack {
             if isVisible {
                 HideReadContentButton(action: action)

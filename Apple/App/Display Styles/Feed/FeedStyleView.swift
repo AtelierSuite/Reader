@@ -59,6 +59,7 @@ struct FeedStyleView: View {
         .listStyle(.plain)
         .trackScrollActivity()
         .loadsMoreNearEnd(onLoadMore)
+        .anchorsRemovalsAbove()
     }
 
     private var stackLayout: some View {
@@ -91,6 +92,7 @@ struct FeedStyleView: View {
         }
         .trackScrollActivity()
         .loadsMoreNearEnd(onLoadMore)
+        .anchorsRemovalsAbove()
     }
 
     private func rowContent(for article: Article) -> some View {

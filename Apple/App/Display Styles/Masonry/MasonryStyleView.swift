@@ -60,5 +60,6 @@ struct MasonryStyleView: View {
         }
         .trackScrollActivity()
         .loadsMoreNearEnd(onLoadMore)
+        .environment(\.hideScrolledAwayContent, nil)
     }
 }

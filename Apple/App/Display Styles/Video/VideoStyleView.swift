@@ -42,5 +42,6 @@ struct VideoStyleView: View {
         }
         .trackScrollActivity()
         .loadsMoreNearEnd(onLoadMore)
+        .anchorsRemovalsAbove()
     }
 }
