@@ -21,15 +21,24 @@ public sealed class IntegrationsPage(EngineClient engine, ScrollViewer body, Fun
             "https://accounts.pixiv.net/login", ["https://www.pixiv.net", "https://accounts.pixiv.net", "https://pixiv.net"]),
         new("substack", "Substack", "Substack.SignIn", "Substack.SignOut", "Substack.Footer",
             "https://substack.com/sign-in?redirect=%2F", ["https://substack.com"]),
+        new("youtube", "YouTube", "YouTubePlayer.SignIn", "YouTubePlayer.SignOut", "YouTubePlayer.Footer",
+            "https://accounts.google.com/ServiceLogin?service=youtube&continue=https://www.youtube.com/",
+            ["https://www.youtube.com", "https://youtube.com", "https://accounts.google.com", "https://www.google.com", "https://google.com"]),
         new("x", "X", "XProfileFeeds.SignIn", "XProfileFeeds.SignOut", "XProfileFeeds.Footer",
             "https://x.com/i/flow/login", ["https://x.com", "https://twitter.com"]),
     ];
 
     static string I(string key) => Loc.T("Integrations", key);
 
+    WebView2? cookieView;
+
     public UIElement Page()
     {
         var page = Forms.Page();
+        cookieView = new WebView2 { Height = 1, Width = 1, Opacity = 0, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        var root = new Grid();
+        root.Children.Add(page);
+        root.Children.Add(cookieView);
         foreach (var service in Services)
         {
             var holder = new StackPanel();
@@ -37,14 +46,29 @@ public sealed class IntegrationsPage(EngineClient engine, ScrollViewer body, Fun
             page.Children.Add(holder);
             _ = Fill(service, holder);
         }
-        return page;
+        return root;
     }
 
     async Task Fill(Service service, StackPanel holder)
     {
-        var result = await engine.Job("integration", new JsonObject { ["service"] = service.Id });
-        var status = result.Ok ? result.Result : default;
-        var signedIn = status.ValueKind == JsonValueKind.Object && status.GetProperty("signedIn").GetBoolean();
+        JsonElement status = default;
+        bool signedIn;
+        if (service.Id == "youtube")
+        {
+            var cookies = await WebCookies(service);
+            signedIn = HasYouTubeSession(cookies);
+            if (signedIn)
+            {
+                var account = await engine.Job("youTubeAccount", new JsonObject { ["cookies"] = cookies });
+                status = JsonDocument.Parse(new JsonObject { ["account"] = account.Ok && account.Result.ValueKind == JsonValueKind.String ? account.Result.GetString() : null }.ToJsonString()).RootElement;
+            }
+        }
+        else
+        {
+            var result = await engine.Job("integration", new JsonObject { ["service"] = service.Id });
+            status = result.Ok ? result.Result : default;
+            signedIn = status.ValueKind == JsonValueKind.Object && status.GetProperty("signedIn").GetBoolean();
+        }
         var rows = new List<UIElement>();
         if (signedIn)
         {
@@ -64,11 +88,17 @@ public sealed class IntegrationsPage(EngineClient engine, ScrollViewer body, Fun
                 };
                 rows.Add(add);
             }
+            if (service.Id == "youtube")
+            {
+                var import = new Button { Content = I("YouTube.ImportSubscriptions") + "…" };
+                import.Click += (_, _) => body.Content = Subscriptions(service);
+                rows.Add(import);
+            }
             var signOut = new Button { Content = I(service.SignOut) };
             signOut.Click += async (_, _) =>
             {
                 signOut.IsEnabled = false;
-                await engine.Job("signOutIntegration", new JsonObject { ["service"] = service.Id });
+                if (service.Id != "youtube") await engine.Job("signOutIntegration", new JsonObject { ["service"] = service.Id });
                 await ClearWebCookies(service);
                 await Fill(service, holder);
             };
@@ -84,7 +114,12 @@ public sealed class IntegrationsPage(EngineClient engine, ScrollViewer body, Fun
         {
             rows.Add(Forms.Row(I("Instagram.HideReels"), Forms.Switch(flag("Instagram.HideReels"), on => set("Instagram.HideReels", on))));
         }
-        var footer = service.Id == "instagram" ? $"{I(service.Footer)}\n{I("Instagram.HideReels.Footer")}" : I(service.Footer);
+        var footer = service.Id switch
+        {
+            "instagram" => $"{I(service.Footer)}\n{I("Instagram.HideReels.Footer")}",
+            "youtube" when signedIn => $"{I(service.Footer)}\n{I("YouTube.ImportSubscriptions.Footer")}",
+            _ => I(service.Footer),
+        };
         holder.Children.Clear();
         holder.Children.Add(Forms.Section(I(service.Title), rows, footer));
     }
@@ -110,20 +145,18 @@ public sealed class IntegrationsPage(EngineClient engine, ScrollViewer body, Fun
         web.NavigationCompleted += async (_, _) =>
         {
             if (done || web.CoreWebView2 == null) return;
-            var cookies = new JsonArray();
-            foreach (var url in service.CookieUrls)
+            var cookies = await Collect(web.CoreWebView2, service);
+            bool signedIn;
+            if (service.Id == "youtube")
             {
-                foreach (var cookie in await web.CoreWebView2.CookieManager.GetCookiesAsync(url))
-                {
-                    cookies.Add(new JsonObject
-                    {
-                        ["name"] = cookie.Name, ["value"] = cookie.Value, ["domain"] = cookie.Domain, ["path"] = cookie.Path,
-                        ["secure"] = cookie.IsSecure, ["expires"] = cookie.IsSession ? 0 : cookie.Expires,
-                    });
-                }
+                signedIn = HasYouTubeSession(cookies) && web.Source?.Host.EndsWith("youtube.com") == true;
             }
-            var saved = await engine.Call("saveIntegrationCookies", new JsonObject { ["service"] = service.Id, ["cookies"] = cookies });
-            if (saved.Ok && saved.Result.ValueKind == JsonValueKind.True && !done && IsSignedInPage(service, web.Source))
+            else
+            {
+                var saved = await engine.Call("saveIntegrationCookies", new JsonObject { ["service"] = service.Id, ["cookies"] = cookies });
+                signedIn = saved.Ok && saved.Result.ValueKind == JsonValueKind.True && IsSignedInPage(service, web.Source);
+            }
+            if (signedIn && !done)
             {
                 done = true;
                 body.Content = Page();
@@ -138,22 +171,136 @@ public sealed class IntegrationsPage(EngineClient engine, ScrollViewer body, Fun
         && !location.AbsolutePath.Contains("login", StringComparison.OrdinalIgnoreCase)
         && !location.AbsolutePath.Contains("sign-in", StringComparison.OrdinalIgnoreCase);
 
-    static async Task ClearWebCookies(Service service)
+    static async Task<JsonArray> Collect(Microsoft.Web.WebView2.Core.CoreWebView2 core, Service service)
     {
-        if (service.CookieUrls.Length == 0) return;
+        var cookies = new JsonArray();
+        var seen = new HashSet<string>();
+        foreach (var url in service.CookieUrls)
+        {
+            foreach (var cookie in await core.CookieManager.GetCookiesAsync(url))
+            {
+                if (!seen.Add($"{cookie.Domain}|{cookie.Path}|{cookie.Name}")) continue;
+                cookies.Add(new JsonObject
+                {
+                    ["name"] = cookie.Name, ["value"] = cookie.Value, ["domain"] = cookie.Domain, ["path"] = cookie.Path,
+                    ["secure"] = cookie.IsSecure, ["expires"] = cookie.IsSession ? 0 : cookie.Expires,
+                });
+            }
+        }
+        return cookies;
+    }
+
+    static bool HasYouTubeSession(JsonArray cookies) => cookies.Any(cookie =>
+        cookie!["domain"]!.GetValue<string>().EndsWith("youtube.com", StringComparison.OrdinalIgnoreCase)
+        && cookie["name"]!.GetValue<string>() is "SID" or "LOGIN_INFO");
+
+    async Task<Microsoft.Web.WebView2.Core.CoreWebView2?> CookieWebView()
+    {
+        if (cookieView == null) return null;
         try
         {
-            var web = new WebView2();
-            await web.EnsureCoreWebView2Async();
-            foreach (var url in service.CookieUrls)
-            {
-                foreach (var cookie in await web.CoreWebView2.CookieManager.GetCookiesAsync(url)) web.CoreWebView2.CookieManager.DeleteCookie(cookie);
-            }
-            web.Close();
+            await cookieView.EnsureCoreWebView2Async();
+            return cookieView.CoreWebView2;
         }
         catch (Exception)
         {
+            return null;
         }
+    }
+
+    async Task<JsonArray> WebCookies(Service service) =>
+        await CookieWebView() is { } core ? await Collect(core, service) : [];
+
+    async Task ClearWebCookies(Service service)
+    {
+        if (service.CookieUrls.Length == 0 || await CookieWebView() is not { } core) return;
+        foreach (var url in service.CookieUrls)
+        {
+            foreach (var cookie in await core.CookieManager.GetCookiesAsync(url)) core.CookieManager.DeleteCookie(cookie);
+        }
+    }
+
+    UIElement Subscriptions(Service service)
+    {
+        var page = SubPage(I("YouTube.ImportSubscriptions.Title"), out var content);
+        var holder = new StackPanel { Spacing = 12 };
+        content.Children.Add(holder);
+        var view = cookieView;
+        if (view != null && view.Parent is Panel old) old.Children.Remove(view);
+        if (view != null) content.Children.Add(view);
+        _ = LoadSubscriptions(service, holder);
+        return page;
+    }
+
+    async Task LoadSubscriptions(Service service, StackPanel holder)
+    {
+        holder.Children.Clear();
+        var loading = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        loading.Children.Add(new ProgressRing { IsActive = true, Width = 16, Height = 16 });
+        loading.Children.Add(Forms.Note(I("YouTube.ImportSubscriptions.Loading")));
+        holder.Children.Add(loading);
+        var result = await engine.Job("youTubeSubscriptions", new JsonObject { ["cookies"] = await WebCookies(service) });
+        holder.Children.Clear();
+        if (!result.Ok)
+        {
+            var retry = new Button { Content = I("YouTube.ImportSubscriptions.Retry") };
+            retry.Click += async (_, _) => await LoadSubscriptions(service, holder);
+            holder.Children.Add(Forms.Section(I("YouTube.ImportSubscriptions.ErrorTitle"), [Forms.Note(I("YouTube.ImportSubscriptions.ErrorDescription")), retry]));
+            return;
+        }
+        var subscriptions = result.Result.EnumerateArray().Select(entry => entry.Clone()).ToList();
+        if (subscriptions.Count == 0)
+        {
+            holder.Children.Add(Forms.Section(I("YouTube.ImportSubscriptions.EmptyTitle"), [Forms.Note(I("YouTube.ImportSubscriptions.EmptyDescription"))]));
+            return;
+        }
+        var boxes = new List<(CheckBox Box, JsonElement Subscription)>();
+        var rows = new List<UIElement>();
+        foreach (var subscription in subscriptions)
+        {
+            var added = subscription.GetProperty("added").GetBoolean();
+            var title = Json.String(subscription, "title") ?? "";
+            var label = new StackPanel();
+            label.Children.Add(new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis });
+            var detail = added ? I("YouTube.ImportSubscriptions.Added") : Json.String(subscription, "handle");
+            if (!string.IsNullOrEmpty(detail)) label.Children.Add(new TextBlock { Text = detail, Foreground = Forms.Secondary, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"] });
+            var box = new CheckBox { Content = label, IsChecked = true, IsEnabled = !added };
+            if (!added) boxes.Add((box, subscription));
+            rows.Add(box);
+        }
+        var import = new Button { Content = I("YouTube.ImportSubscriptions"), Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        var toggle = new Button { Content = I("YouTube.ImportSubscriptions.DeselectAll") };
+        void Update()
+        {
+            var all = boxes.Count > 0 && boxes.All(entry => entry.Box.IsChecked == true);
+            toggle.Content = I(all ? "YouTube.ImportSubscriptions.DeselectAll" : "YouTube.ImportSubscriptions.SelectAll");
+            toggle.IsEnabled = boxes.Count > 0;
+            import.IsEnabled = boxes.Any(entry => entry.Box.IsChecked == true);
+        }
+        foreach (var (box, _) in boxes)
+        {
+            box.Checked += (_, _) => Update();
+            box.Unchecked += (_, _) => Update();
+        }
+        toggle.Click += (_, _) =>
+        {
+            var select = !boxes.All(entry => entry.Box.IsChecked == true);
+            foreach (var (box, _) in boxes) box.IsChecked = select;
+        };
+        import.Click += async (_, _) =>
+        {
+            import.IsEnabled = false;
+            var chosen = new JsonArray(boxes.Where(entry => entry.Box.IsChecked == true)
+                .Select(entry => (JsonNode)JsonNode.Parse(entry.Subscription.GetRawText())!).ToArray());
+            await engine.Call("importYouTubeSubscriptions", new JsonObject { ["subscriptions"] = chosen });
+            body.Content = Page();
+        };
+        Update();
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        actions.Children.Add(import);
+        actions.Children.Add(toggle);
+        holder.Children.Add(actions);
+        holder.Children.Add(Forms.Section(null, rows, I("YouTube.ImportSubscriptions.Footer")));
     }
 
     UIElement BlueskySignIn()

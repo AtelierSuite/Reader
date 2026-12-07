@@ -54,7 +54,14 @@ enum Integrations {
     /// Keeps the service's cookies from the sign-in page; true once they make a session.
     static func saveCookies(_ service: String, _ entries: [[String: Any]]) -> Bool {
         guard let provider = provider(service) else { return false }
-        let cookies = entries.compactMap { entry -> HTTPCookie? in
+        let matching = cookies(entries).filter { provider.cookieDomainMatches($0.domain.lowercased()) }
+        guard !matching.isEmpty else { return provider.hasSession() }
+        provider.cookieStore.save(matching)
+        return provider.hasSession()
+    }
+
+    static func cookies(_ entries: [[String: Any]]) -> [HTTPCookie] {
+        entries.compactMap { entry -> HTTPCookie? in
             guard let name = entry["name"] as? String, let value = entry["value"] as? String,
                   let domain = entry["domain"] as? String else { return nil }
             var properties: [HTTPCookiePropertyKey: Any] = [
@@ -66,10 +73,24 @@ enum Integrations {
             }
             return HTTPCookie(properties: properties)
         }
-        let matching = cookies.filter { provider.cookieDomainMatches($0.domain.lowercased()) }
-        guard !matching.isEmpty else { return provider.hasSession() }
-        provider.cookieStore.save(matching)
-        return provider.hasSession()
+    }
+
+    static func youTubeSubscriptions(_ entries: [[String: Any]], in manager: FeedManager) async throws -> [[String: Any]] {
+        try await YouTubeInnerTube.fetchSubscriptions(cookies: cookies(entries)).map { subscription in
+            [
+                "channelID": subscription.channelID,
+                "title": subscription.title,
+                "handle": subscription.handle ?? NSNull(),
+                "added": manager.hasYouTubeSubscriptionFeed(subscription),
+            ]
+        }
+    }
+
+    static func importYouTubeSubscriptions(_ entries: [[String: Any]], in manager: FeedManager) throws -> Int {
+        try manager.importYouTubeSubscriptions(entries.compactMap { entry in
+            guard let channelID = entry["channelID"] as? String else { return nil }
+            return YouTubeSubscription(channelID: channelID, title: entry["title"] as? String ?? channelID, handle: entry["handle"] as? String)
+        })
     }
 
     static func signOut(_ service: String) async {

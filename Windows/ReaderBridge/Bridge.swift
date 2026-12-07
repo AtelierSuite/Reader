@@ -174,6 +174,15 @@ final class Bridge {
                 _ = try await BlueskyProvider.signIn(identifier: identifier, appPassword: password)
                 return nil
             }, nil)
+        case "youTubeAccount":
+            let cookies = Integrations.cookies(json["cookies"] as? [[String: Any]] ?? [])
+            return (job { await YouTubeInnerTube.fetchAccount(cookies: cookies) }, nil)
+        case "youTubeSubscriptions":
+            let manager = try manager
+            let entries = json["cookies"] as? [[String: Any]] ?? []
+            return (job { try await Integrations.youTubeSubscriptions(entries, in: manager) }, nil)
+        case "importYouTubeSubscriptions":
+            return (try Integrations.importYouTubeSubscriptions(json["subscriptions"] as? [[String: Any]] ?? [], in: try manager), nil)
         case "addFollowingFeed":
             let manager = try manager
             let service = json["service"] as? String
