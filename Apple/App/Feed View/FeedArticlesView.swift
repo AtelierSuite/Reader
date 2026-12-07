@@ -11,7 +11,6 @@ struct FeedArticlesView: View {
     @State private var window = ArticleWindow()
     @AppStorage("Instagram.HideReels") private var hideReels: Bool = false
     @State private var visibility = ArticleVisibilityTracker()
-    @State private var removalAnchor = ScrolledAwayRemovalAnchor()
     @State private var isScopedRefreshActive = false
     @State private var scrollToTopTick: Int = 0
     @State private var effectiveDisplayStyle: FeedDisplayStyle?
@@ -83,21 +82,6 @@ struct FeedArticlesView: View {
         effectiveDisplayStyle?.supportsRichHeader ?? true
     }
 
-    private var scrolledAwayHandler: ((Int64, CGFloat) -> Void)? {
-        guard hideViewedContent else { return nil }
-        return { hideScrolledAway($0, rowHeight: $1) }
-    }
-
-    private func hideScrolledAway(_ articleID: Int64, rowHeight: CGFloat) {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        guard visibility.visibleIDs?.contains(articleID) == true else { return }
-        removalAnchor.compensateRemovalAbove(height: rowHeight)
-        withTransaction(transaction) {
-            _ = visibility.visibleIDs?.remove(articleID)
-        }
-    }
-
     var body: some View {
         let shownArticles = visibility.filter(rawArticles, isEnabled: hideViewedContent)
         ArticlesView(
@@ -128,8 +112,6 @@ struct FeedArticlesView: View {
             ) : nil,
             effectiveStyleBinding: $effectiveDisplayStyle
         )
-        .environment(\.hideScrolledAwayContent, scrolledAwayHandler)
-        .environment(\.scrolledAwayRemovalAnchor, hideViewedContent ? removalAnchor : nil)
         .trackScopedRefreshActivity(scope: scopeKey, isActive: $isScopedRefreshActive)
         .environment(\.feedBackgroundColors, prominentColors)
         .environment(\.currentFeedID, feed.id)

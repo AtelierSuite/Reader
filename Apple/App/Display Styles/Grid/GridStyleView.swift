@@ -56,6 +56,5 @@ struct GridStyleView: View {
         }
         .trackScrollActivity()
         .loadsMoreNearEnd(onLoadMore)
-        .environment(\.hideScrolledAwayContent, nil)
     }
 }

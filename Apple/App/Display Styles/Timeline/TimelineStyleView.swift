@@ -81,7 +81,6 @@ struct TimelineStyleView: View {
         .environment(\.defaultMinListHeaderHeight, 0)
         .trackScrollActivity()
         .loadsMoreNearEnd(onLoadMore)
-        .anchorsRemovalsAbove()
     }
 
     private var stackLayout: some View {
@@ -126,7 +125,6 @@ struct TimelineStyleView: View {
         }
         .trackScrollActivity()
         .loadsMoreNearEnd(onLoadMore)
-        .anchorsRemovalsAbove()
     }
 
     private func sectionHeader(_ title: String) -> some View {

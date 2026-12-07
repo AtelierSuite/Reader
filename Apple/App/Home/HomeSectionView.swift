@@ -64,7 +64,6 @@ struct HomeSectionView: View {
     @State var window = ArticleWindow()
     @AppStorage("Instagram.HideReels") private var hideInstagramReels: Bool = false
     @State var visibility = ArticleVisibilityTracker()
-    @State private var removalAnchor = ScrolledAwayRemovalAnchor()
     @State private var scrollToTopTick: Int = 0
     @State var lastLoadedSource: HomeContentSource?
     @State private var lastLoadedHideViewed: Bool?
@@ -113,21 +112,6 @@ struct HomeSectionView: View {
         }
     }
 
-    private var scrolledAwayHandler: ((Int64, CGFloat) -> Void)? {
-        guard hideViewedContent else { return nil }
-        return { hideScrolledAway($0, rowHeight: $1) }
-    }
-
-    private func hideScrolledAway(_ articleID: Int64, rowHeight: CGFloat) {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        guard visibility.visibleIDs?.contains(articleID) == true else { return }
-        removalAnchor.compensateRemovalAbove(height: rowHeight)
-        withTransaction(transaction) {
-            _ = visibility.visibleIDs?.remove(articleID)
-        }
-    }
-
     var body: some View {
         let shownArticles = visibility.filter(rawArticles, isEnabled: hideViewedContent)
         ArticlesView(
@@ -145,8 +129,6 @@ struct HomeSectionView: View {
             headerView: headerView,
             effectiveStyleBinding: effectiveStyleBinding
         )
-        .environment(\.hideScrolledAwayContent, scrolledAwayHandler)
-        .environment(\.scrolledAwayRemovalAnchor, hideViewedContent ? removalAnchor : nil)
         .refreshable { [source] in
             startRefreshWithoutBlocking(source: source)
         }

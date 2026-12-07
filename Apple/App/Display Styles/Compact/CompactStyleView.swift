@@ -41,7 +41,6 @@ struct CompactStyleView: View {
         .listStyle(.plain)
         .trackScrollActivity()
         .loadsMoreNearEnd(onLoadMore)
-        .anchorsRemovalsAbove()
     }
 
     private var stackLayout: some View {
@@ -68,7 +67,6 @@ struct CompactStyleView: View {
         }
         .trackScrollActivity()
         .loadsMoreNearEnd(onLoadMore)
-        .anchorsRemovalsAbove()
     }
 
     private func articleRow(_ article: Article) -> some View {

@@ -68,6 +68,5 @@ struct PodcastStyleView: View {
         .listStyle(.plain)
         .trackScrollActivity()
         .loadsMoreNearEnd(onLoadMore)
-        .anchorsRemovalsAbove()
     }
 }
