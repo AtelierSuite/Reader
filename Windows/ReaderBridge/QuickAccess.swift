@@ -19,7 +19,7 @@ enum QuickAccess {
         case .bookmarks: "bookmarks"
         case .feedSection(let section): "section:\(section.rawValue)"
         case .list(let id): "list:\(id)"
-        case .following, .topics: nil
+        case .following, .topics, .analytics: nil
         }
     }
 
