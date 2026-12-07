@@ -55,6 +55,7 @@ public sealed partial class MainWindow : Window
         engine.RefreshProgress += ShowRefreshProgress;
 
         Sidebar.ItemsSource = sidebarItems;
+        TrackSidebarExpansion();
         Sidebar.SelectionChanged += (_, e) =>
         {
             if (e.AddedItems.FirstOrDefault() is SidebarItem { IsGroup: false } item) Navigate(item);
@@ -94,6 +95,11 @@ public sealed partial class MainWindow : Window
         NowPlaying.SizeChanged += (_, _) => PlaceTitle();
         BuildMenus();
         LabelToolbar();
+        SetUpBookmarkBar();
+        SetUpShortcuts();
+        SetUpPageNavigation();
+        SetUpBackground();
+        SetUpNotifications();
         _ = Start(openPath);
     }
 
@@ -111,6 +117,9 @@ public sealed partial class MainWindow : Window
         SelectLocation(location);
         await LoadContent();
         await LoadSettings();
+        await ShowWelcomeIfNeeded();
+        await ScheduleNotificationChecks();
+        await DidStart();
         if (openPath != null && File.Exists(openPath)) await ImportOPML(openPath);
         else if (Setting("App.FetchOnStartup", true)) await Refresh("allContent");
         if (Setting("Cleanup.Automatic.Enabled", false))
@@ -120,6 +129,15 @@ public sealed partial class MainWindow : Window
             await LoadSidebar();
             await LoadContent(keepSelection: true);
         }
+    }
+
+    async Task ShowWelcomeIfNeeded()
+    {
+        var seen = await engine.Call("defaults", new JsonObject { ["keys"] = new JsonArray(WelcomeDialog.CompletedKey) });
+        if (!seen.Ok || seen.Result.TryGetProperty(WelcomeDialog.CompletedKey, out var value)
+            && (value.ValueKind == JsonValueKind.True || value.ValueKind == JsonValueKind.Number && value.GetInt32() != 0)) return;
+        await Present(new WelcomeDialog());
+        await engine.Call("setDefault", new JsonObject { ["key"] = WelcomeDialog.CompletedKey, ["value"] = true });
     }
 
     readonly HashSet<string> iconLookups = new();
@@ -144,6 +162,7 @@ public sealed partial class MainWindow : Window
     {
         var result = await engine.Call("defaults", new JsonObject { ["keys"] = new JsonArray(SettingsDialog.Keys.Select(k => (JsonNode)k!).ToArray()) });
         if (result.Ok) settings = result.Result.Clone();
+        UpdateTaskbarBadge();
         refreshTimer ??= DispatcherQueue.CreateTimer();
         refreshTimer.Stop();
         if (!Setting("BackgroundRefresh.Enabled", true)) return;
@@ -165,16 +184,30 @@ public sealed partial class MainWindow : Window
     bool OpensInBrowser(Feed? feed) =>
         (feed?.OpenMode ?? (settings.ValueKind == JsonValueKind.Object && settings.TryGetProperty("Reading.LinkOpenMode", out var mode) && mode.ValueKind == JsonValueKind.String ? mode.GetString() : null)) == "browser";
 
+    int totalUnread;
+
+    void UpdateTaskbarBadge()
+    {
+        var shows = settings.ValueKind == JsonValueKind.Object && settings.TryGetProperty("Display.UnreadBadgeMode", out var mode)
+            && mode.ValueKind == JsonValueKind.String && mode.GetString() == "homeScreenOnly";
+        TaskbarBadge.Show(WinRT.Interop.WindowNative.GetWindowHandle(this), shows ? totalUnread : 0);
+    }
+
+    bool IsExcludedSite(string url) =>
+        ExcludedSites.Contains(ExcludedSites.Domains(settings.ValueKind == JsonValueKind.Object && settings.TryGetProperty(ExcludedSites.StorageKey, out var stored) ? stored : default), url);
+
     async Task OpenSettings()
     {
-        var dialog = new SettingsDialog(engine, PickOPML, ExportOPML)
+        var dialog = new SettingsDialog(engine, PickOPML, ExportOPML, DescribeLocation)
         {
             XamlRoot = Root.XamlRoot,
             RequestedTheme = Root.ActualTheme,
+            Feeds = feeds.Values.ToList(),
         };
         await Present(dialog);
         if (!dialog.Changed) return;
         await LoadSettings();
+        await ScheduleNotificationChecks();
         await LoadSidebar();
         await LoadContent(keepSelection: true);
     }
@@ -188,8 +221,6 @@ public sealed partial class MainWindow : Window
         var root = result.Result;
         feeds = root.GetProperty("feeds").EnumerateArray().Select(Feed.Parse).ToDictionary(feed => feed.Id);
         _ = LookUpIcons();
-        var expanded = sidebarItems.SelectMany(item => item.Children.Prepend(item))
-            .Where(item => !item.IsExpanded).Select(item => item.Location).ToHashSet();
 
         var items = new List<SidebarItem>
         {
@@ -197,11 +228,48 @@ public sealed partial class MainWindow : Window
             new() { Location = "allContent", Title = Loc.T("Browser", "Location.AllContent"), Glyph = "", Unread = root.GetProperty("unread").GetInt32() },
             new() { Location = "bookmarks", Title = Loc.T("Browser", "Location.Bookmarks"), Glyph = "" },
         };
-        lists = root.GetProperty("lists").Clone();
-        if (lists.GetArrayLength() > 0)
+        quickAccessOrder = root.GetProperty("quickAccess").EnumerateArray()
+            .Select(entry => (Location: entry.GetProperty("location").GetString()!, Hidden: entry.GetProperty("hidden").GetBoolean())).ToList();
+        var hiddenLocations = quickAccessOrder.Where(entry => entry.Hidden).Select(entry => entry.Location).ToHashSet();
+        totalUnread = root.GetProperty("unread").GetInt32();
+        UpdateTaskbarBadge();
+        var bookmarksNode = items[2];
+        var bookmarkData = root.GetProperty("bookmarks");
+        foreach (var folder in bookmarkData.GetProperty("folders").EnumerateArray())
         {
-            var group = new SidebarItem { Location = "group:lists", Title = Loc.T("Tabs.Lists"), IsGroup = true };
-            foreach (var list in lists.EnumerateArray())
+            var id = folder.GetProperty("id").GetInt64();
+            var icon = folder.GetProperty("icon").GetString() ?? "";
+            bookmarksNode.Children.Add(new SidebarItem
+            {
+                Location = $"bookmarkFolder:{id}",
+                Title = folder.GetProperty("name").GetString() ?? "",
+                Glyph = Icons.ListGlyph(icon),
+                FolderId = id,
+                FolderIcon = icon,
+                Unread = folder.GetProperty("count").GetInt32(),
+            });
+        }
+        foreach (var tag in bookmarkData.GetProperty("tags").EnumerateArray())
+        {
+            var id = tag.GetProperty("id").GetInt64();
+            bookmarksNode.Children.Add(new SidebarItem
+            {
+                Location = $"bookmarkTag:{id}",
+                Title = tag.GetProperty("name").GetString() ?? "",
+                Glyph = "\uE8EC",
+                TagId = id,
+                Unread = tag.GetProperty("count").GetInt32(),
+            });
+        }
+        bookmarksNode.IsExpanded = IsSidebarExpanded("bookmarks", true);
+        items.RemoveAll(item => hiddenLocations.Contains(item.Location));
+        lists = root.GetProperty("lists").Clone();
+        var visibleLists = lists.EnumerateArray().Where(list => !hiddenLocations.Contains($"list:{list.GetProperty("id").GetInt64()}"))
+            .OrderBy(list => QuickAccessIndex($"list:{list.GetProperty("id").GetInt64()}")).ToList();
+        if (visibleLists.Count > 0)
+        {
+            var group = new SidebarItem { Location = "group:lists", Title = Loc.T("Tabs.Lists"), IsGroup = true, IsExpanded = IsSidebarExpanded("group:lists", true) };
+            foreach (var list in visibleLists)
             {
                 var feedIds = list.GetProperty("feedIDs").EnumerateArray().Select(id => id.GetInt64()).ToArray();
                 var icon = list.GetProperty("icon").GetString() ?? "";
@@ -218,11 +286,12 @@ public sealed partial class MainWindow : Window
             }
             items.Add(group);
         }
-        var sections = root.GetProperty("sections").EnumerateArray().Select(section => section.GetString()!).ToList();
+        var sections = root.GetProperty("sections").EnumerateArray().Select(section => section.GetString()!)
+            .Where(section => !hiddenLocations.Contains($"section:{section}")).ToList();
         if (sections.Count > 0)
         {
-            var following = new SidebarItem { Location = "group:following", Title = Loc.T("Feeds", "Sidebar.Following"), IsGroup = true };
-            foreach (var section in SectionOrder(sections))
+            var following = new SidebarItem { Location = "group:following", Title = Loc.T("Feeds", "Sidebar.Following"), IsGroup = true, IsExpanded = IsSidebarExpanded("group:following", true) };
+            foreach (var section in sections.OrderBy(section => QuickAccessIndex($"section:{section}")))
             {
                 var sectionFeeds = feeds.Values.Where(feed => feed.Section == section)
                     .OrderBy(feed => feed.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -233,7 +302,7 @@ public sealed partial class MainWindow : Window
                     Glyph = SectionGlyph(section),
                     Section = section,
                     Unread = sectionFeeds.Where(feed => !feed.Muted).Sum(feed => feed.Unread),
-                    IsExpanded = !expanded.Contains($"section:{section}") && sectionFeeds.Count <= 30,
+                    IsExpanded = IsSidebarExpanded($"section:{section}", sectionFeeds.Count <= 30),
                 };
                 foreach (var feed in sectionFeeds)
                 {
@@ -251,15 +320,61 @@ public sealed partial class MainWindow : Window
             }
             items.Add(following);
         }
+        rebuildingSidebar = true;
         sidebarItems.Clear();
         foreach (var item in items) sidebarItems.Add(item);
         SelectLocation(location);
+        var generation = ++sidebarGeneration;
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => ApplySidebarExpansion(items, generation));
     }
 
-    static IEnumerable<string> SectionOrder(List<string> sections)
+    readonly Dictionary<string, bool> sidebarExpansion = new();
+    bool rebuildingSidebar;
+
+    int sidebarGeneration;
+
+    void ApplySidebarExpansion(List<SidebarItem> level, int generation)
     {
-        var pinned = new[] { "feeds", "podcasts" }.Where(sections.Contains);
-        return pinned.Concat(sections.Except(pinned).OrderBy(SectionTitle, StringComparer.CurrentCultureIgnoreCase));
+        if (generation != sidebarGeneration) return;
+        var next = new List<SidebarItem>();
+        foreach (var item in level.Where(item => item.Children.Count > 0))
+        {
+            if (Sidebar.ContainerFromItem(item) is TreeViewItem container && container.IsExpanded != item.IsExpanded)
+            {
+                container.IsExpanded = item.IsExpanded;
+            }
+            if (item.IsExpanded) next.AddRange(item.Children);
+        }
+        if (next.Count > 0)
+        {
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => ApplySidebarExpansion(next, generation));
+        }
+        else
+        {
+            rebuildingSidebar = false;
+        }
+    }
+
+    bool IsSidebarExpanded(string location, bool fallback) => sidebarExpansion.TryGetValue(location, out var expanded) ? expanded : fallback;
+
+    void TrackSidebarExpansion()
+    {
+        Sidebar.Expanding += (_, e) =>
+        {
+            if (!rebuildingSidebar && e.Item is SidebarItem item) sidebarExpansion[item.Location] = item.IsExpanded = true;
+        };
+        Sidebar.Collapsed += (_, e) =>
+        {
+            if (!rebuildingSidebar && e.Item is SidebarItem item) sidebarExpansion[item.Location] = item.IsExpanded = false;
+        };
+    }
+
+    List<(string Location, bool Hidden)> quickAccessOrder = [];
+
+    int QuickAccessIndex(string target)
+    {
+        var index = quickAccessOrder.FindIndex(entry => entry.Location == target);
+        return index < 0 ? int.MaxValue : index;
     }
 
     static string SectionTitle(string section)
@@ -277,6 +392,22 @@ public sealed partial class MainWindow : Window
             _ => char.ToUpperInvariant(section[0]) + section[1..],
         };
         return Loc.T("Feeds", $"FeedSection.{name}");
+    }
+
+    (string Title, string Glyph) DescribeLocation(string target)
+    {
+        if (target == "allContent") return (Loc.T("Browser", "Location.AllContent"), "\uE80F");
+        if (target == "bookmarks") return (Loc.T("Browser", "Location.Bookmarks"), "\uE8A4");
+        if (target.StartsWith("section:")) return (SectionTitle(target[8..]), SectionGlyph(target[8..]));
+        if (target.StartsWith("list:") && lists.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var list in lists.EnumerateArray())
+            {
+                if ($"list:{list.GetProperty("id").GetInt64()}" != target) continue;
+                return (list.GetProperty("name").GetString() ?? "", Icons.ListGlyph(list.GetProperty("icon").GetString()));
+            }
+        }
+        return (target, "\uE8FD");
     }
 
     static string SectionGlyph(string section) => section switch
@@ -359,22 +490,31 @@ public sealed partial class MainWindow : Window
         TodayPane.Visibility = Visibility.Collapsed;
         ListPane.Visibility = Visibility.Visible;
         LoadingBar.Visibility = keepSelection ? Visibility.Collapsed : Visibility.Visible;
-        var result = await engine.Job("articles", new JsonObject { ["location"] = location });
+        ShowBookmarkBar(IsBookmarksPage(location));
+        var request = new JsonObject { ["location"] = location };
+        AddBookmarkOptions(request);
+        var result = await engine.Job("articles", request);
         if (generation != listGeneration) return;
         LoadingBar.Visibility = Visibility.Collapsed;
         if (!result.Ok) return;
         var selectedId = keepSelection ? openItem?.Id : null;
         var page = result.Result.GetProperty("page");
         var loaded = result.Result.GetProperty("articles").EnumerateArray().Select(e => ContentItem.Parse(e, feeds)).ToList();
+        UpdateMarkAllRead(page.GetProperty("canMarkAllRead").GetBoolean());
+        bookmarkSort = page.GetProperty("bookmarkSort").GetString() ?? "newest";
         var stored = page.GetProperty("hidesRead");
         pageHidesRead = stored.ValueKind == JsonValueKind.Null ? null : stored.GetBoolean();
-        var hides = pageHidesRead ?? unreadOnly;
+        var hides = !Doomscrolling && (pageHidesRead ?? unreadOnly);
         UnreadButton.IsChecked = hides;
+        UnreadButton.IsEnabled = !Doomscrolling;
+        if (hideReadMenuItem != null) hideReadMenuItem.IsEnabled = !Doomscrolling;
         // As on the Mac, hiding read content keeps what was unread when the page opened.
         if (!hides) shownIds = null;
         else if (!keepSelection || shownIds == null) shownIds = loaded.Where(item => !item.Read).Select(item => item.Id).ToHashSet();
         else shownIds.UnionWith(loaded.Where(item => !item.Read).Select(item => item.Id));
-        var items = shownIds == null ? loaded : loaded.Where(item => shownIds.Contains(item.Id)).ToList();
+        var visible = shownIds == null ? loaded : loaded.Where(item => shownIds.Contains(item.Id)).ToList();
+        if (!keepSelection) BeginBatches(visible);
+        var items = PresentBatches(visible);
         styleSections = page.GetProperty("styles").Clone();
         ApplyStyle(page.GetProperty("style").GetString() ?? "inbox", items);
         if (keepSelection && items.Select(item => item.Id).SequenceEqual(contentItems.Select(item => item.Id)))
@@ -393,6 +533,7 @@ public sealed partial class MainWindow : Window
         }
         EmptyState.Visibility = contentItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = Loc.T("Articles", "Empty.Title");
+        HookScrolling();
         TitleText.Text = pageTitle;
         SubtitleText.Text = "";
     }
@@ -409,9 +550,9 @@ public sealed partial class MainWindow : Window
 
     // MARK: - Reader
 
-    async Task Open(ContentItem item)
+    async Task Open(ContentItem item, bool returning = false)
     {
-        if (OpensInBrowser(feeds.GetValueOrDefault(item.FeedId)))
+        if (OpensInBrowser(feeds.GetValueOrDefault(item.FeedId)) || IsExcludedSite(item.Url))
         {
             OpenLink(item.Url);
             if (!item.Read)
@@ -423,6 +564,7 @@ public sealed partial class MainWindow : Window
         }
         var generation = ++readerGeneration;
         openItem = item;
+        if (!returning) ResetPageHistory();
         ReaderEmpty.Visibility = Visibility.Collapsed;
         ReaderToolbar.Visibility = Visibility.Visible;
         UpdateReaderToolbar();
@@ -458,7 +600,7 @@ public sealed partial class MainWindow : Window
             ReaderContent.Children.Add(new TextBlock { Text = result.Error, Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] });
             return;
         }
-        var blocks = ContentRenderer.Blocks(result.Result.GetProperty("blocks"), OpenLink).ToList();
+        var blocks = ContentRenderer.Blocks(result.Result.GetProperty("blocks"), OpenContentLink).ToList();
         if (blocks.Count == 0) blocks.Add(ContentRenderer.LinkCard("\uE774", Loc.T("Articles", "Article.OpenInBrowser"), item.Url, OpenLink));
         foreach (var element in blocks) ReaderContent.Children.Add(element);
     }
@@ -726,6 +868,15 @@ public sealed partial class MainWindow : Window
 
     MenuFlyoutSubItem? styleSubmenu;
     ToggleMenuFlyoutItem? hideReadMenuItem;
+    MenuFlyoutItem? markAllReadMenuItem;
+    bool canMarkAllRead = true;
+
+    void UpdateMarkAllRead(bool enabled)
+    {
+        canMarkAllRead = enabled;
+        MarkAllReadButton.IsEnabled = enabled;
+        if (markAllReadMenuItem != null) markAllReadMenuItem.IsEnabled = enabled;
+    }
 
     void RebuildStyleMenus()
     {
@@ -767,7 +918,8 @@ public sealed partial class MainWindow : Window
 
     async void OnMarkAllRead(object sender, RoutedEventArgs e)
     {
-        await engine.Call("markAllRead", new JsonObject { ["location"] = LocationForCommands });
+        if (!canMarkAllRead || location == "today") return;
+        await engine.Call("markAllRead", new JsonObject { ["location"] = location });
         foreach (var item in contentItems) item.Read = true;
     }
 
@@ -804,10 +956,13 @@ public sealed partial class MainWindow : Window
 
     async Task ShowToday(int generation)
     {
+        UpdateMarkAllRead(false);
+        ShowBookmarkBar(false);
         var result = await engine.Job("today");
         if (generation != listGeneration || !result.Ok) return;
         var quickAccess = sidebarItems.SelectMany(item => item.IsGroup ? item.Children.AsEnumerable() : [item])
             .Where(item => item.Location != "today" && !item.Location.StartsWith("group:"))
+            .OrderBy(item => QuickAccessIndex(item.Location))
             .Select(item => new TodayView.QuickAccess(item.Location, item.Title, item.Glyph, item.Icon, item.Section));
         TodayPane.Show(result.Result, feeds, quickAccess);
         ListPane.Visibility = Visibility.Collapsed;
@@ -837,13 +992,13 @@ public sealed partial class MainWindow : Window
     {
         if (openItem == null) return;
         var package = new DataPackage();
-        package.SetText(openItem.Url);
+        package.SetText(CurrentReaderUrl);
         Clipboard.SetContent(package);
     }
 
     void OnOpenInBrowser(object sender, RoutedEventArgs e)
     {
-        if (openItem != null) OpenLink(openItem.Url);
+        if (openItem != null) OpenLink(CurrentReaderUrl);
     }
 
     async void OnAddFeed(object sender, RoutedEventArgs e)
@@ -934,6 +1089,13 @@ public sealed partial class MainWindow : Window
         if (item != null && location == item.Location) await LoadContent(keepSelection: true);
     }
 
+    async Task EditListRules(SidebarItem item)
+    {
+        if (item.ListId is not { } listId || await ListRulesDialog.Load(engine, listId) is not { } dialog) return;
+        await Present(dialog);
+        if (dialog.Saved && location == item.Location) await LoadContent(keepSelection: true);
+    }
+
     async Task DeleteList(SidebarItem item)
     {
         var dialog = new ContentDialog
@@ -982,6 +1144,7 @@ public sealed partial class MainWindow : Window
         Root.KeyboardAccelerators.Add(settingsKey);
         file.Items.Add(new MenuFlyoutSeparator());
         file.Items.Add(Item(Loc.T("Mac", "Menu.Close"), Close, null, VirtualKey.W));
+        file.Items.Add(Item(Loc.T("Mac", "Menu.Quit", "Reader"), Quit, null, VirtualKey.Q));
 
         var edit = new MenuBarItem { Title = Loc.T("Mac", "Menu.Edit") };
         edit.Items.Add(Item(Loc.T("Search", "Tab.Search"), () => SearchBox.Focus(FocusState.Keyboard), "\uE721", VirtualKey.F));
@@ -992,7 +1155,8 @@ public sealed partial class MainWindow : Window
         view.Items.Add(Item(Loc.T("Mac", "Menu.ShowSidebar"), () => OnToggleSidebar(this, new RoutedEventArgs()), "", VirtualKey.S, VirtualKeyModifiers.Control | VirtualKeyModifiers.Menu));
         view.Items.Add(new MenuFlyoutSeparator());
         view.Items.Add(Item(Loc.T("Articles", "Scroll.Refresh"), () => OnRefresh(this, new RoutedEventArgs()), "", VirtualKey.R));
-        view.Items.Add(Item(Loc.T("Articles", "MarkAllRead"), () => OnMarkAllRead(this, new RoutedEventArgs()), "", VirtualKey.K, VirtualKeyModifiers.Control | VirtualKeyModifiers.Shift));
+        markAllReadMenuItem = Item(Loc.T("Articles", "MarkAllRead"), () => OnMarkAllRead(this, new RoutedEventArgs()), "", VirtualKey.K, VirtualKeyModifiers.Control | VirtualKeyModifiers.Shift);
+        view.Items.Add(markAllReadMenuItem);
         hideReadMenuItem = new ToggleMenuFlyoutItem { Text = Loc.T("Articles", "HideReadContent") };
         hideReadMenuItem.Click += (_, _) => _ = SetHidesRead(hideReadMenuItem.IsChecked);
         view.Items.Add(hideReadMenuItem);
@@ -1004,7 +1168,14 @@ public sealed partial class MainWindow : Window
         go.Items.Add(Item(Loc.T("Browser", "Location.AllContent"), () => SelectAndNavigate("allContent"), "", VirtualKey.Number1));
         go.Items.Add(Item(Loc.T("Browser", "Location.Bookmarks"), () => SelectAndNavigate("bookmarks"), "", VirtualKey.Number2));
 
-        foreach (var item in new[] { file, edit, view, go }) Menu.Items.Add(item);
+        go.Items.Add(new MenuFlyoutSeparator());
+        go.Items.Add(Item(Loc.T("Browser", "AddressBar.Back"), () => GoBackPage(), "\uE72B", VirtualKey.Left, VirtualKeyModifiers.Menu));
+        go.Items.Add(Item(Loc.T("Mac", "Menu.Forward"), () => GoForwardPage(), "\uE72A", VirtualKey.Right, VirtualKeyModifiers.Menu));
+
+        var help = new MenuBarItem { Title = Loc.T("Mac", "Menu.Help") };
+        help.Items.Add(Item(Loc.T("Mac", "Menu.About", "Reader"), () => _ = Present(new AboutDialog()), "\uE946"));
+
+        foreach (var item in new[] { file, edit, view, go, help }) Menu.Items.Add(item);
     }
 
     void SelectAndNavigate(string target)
@@ -1039,6 +1210,22 @@ public sealed partial class MainWindow : Window
             package.SetText(item.Url);
             Clipboard.SetContent(package);
         }, ""));
+        if (IsBookmarksPage(location) && item.Bookmarked)
+        {
+            menu.Items.Add(new MenuFlyoutSeparator());
+            menu.Items.Add(Item(Loc.T("Articles", "Article.BookmarkDetails"), () => _ = EditBookmarkDetails(item), "\uE70F"));
+            var folders = sidebarItems.FirstOrDefault(node => node.Location == "bookmarks")?.Children.Where(node => node.FolderId != null).ToList() ?? [];
+            if (folders.Count > 0)
+            {
+                var move = new MenuFlyoutSubItem { Text = Loc.T("Articles", "Article.MoveToFolder"), Icon = new FontIcon { Glyph = "\uE8DE" } };
+                foreach (var folder in folders.Where(folder => folder.Location != location))
+                {
+                    var folderId = folder.FolderId;
+                    move.Items.Add(Item(folder.Title, () => _ = engine.Call("moveBookmark", new JsonObject { ["articleID"] = item.Id, ["folderID"] = folderId }), folder.Glyph));
+                }
+                menu.Items.Add(move);
+            }
+        }
         ShowContextMenu(menu, sender, e);
     }
 
@@ -1046,12 +1233,35 @@ public sealed partial class MainWindow : Window
     {
         if ((e.OriginalSource as FrameworkElement)?.DataContext is not SidebarItem item || item.IsGroup) return;
         var menu = new MenuFlyout();
-        menu.Items.Add(Item(Loc.T("Articles", "MarkAllRead"), () => _ = engine.Call("markAllRead", new JsonObject { ["location"] = item.Location }), ""));
-        menu.Items.Add(Item(Loc.T("Articles", "Scroll.Refresh"), () => _ = engine.Job("refresh", new JsonObject { ["location"] = item.Location }), ""));
+        var isBookmarksPage = IsBookmarksPage(item.Location);
+        if (item.Location != "today" && !isBookmarksPage)
+            menu.Items.Add(Item(Loc.T("Articles", "MarkAllRead"), () => _ = engine.Call("markAllRead", new JsonObject { ["location"] = item.Location }), ""));
+        if (!isBookmarksPage)
+            menu.Items.Add(Item(Loc.T("Articles", "Scroll.Refresh"), () => _ = Refresh(item.Location == "today" ? "allContent" : item.Location), ""));
+        if (item.Location == "bookmarks")
+        {
+            menu.Items.Add(Item(Loc.T("Articles", "Folders.New"), () => _ = EditBookmarkFolder(null), "\uE8F4"));
+        }
+        if (item.FolderId != null)
+        {
+            menu.Items.Add(Item(Loc.T("Articles", "FolderHeader.Edit"), () => _ = EditBookmarkFolder(item), "\uE70F"));
+            menu.Items.Add(Item(Loc.T("Articles", "FolderMenu.Delete"), () => _ = DeleteBookmarkFolder(item), "\uE74D"));
+        }
+        if (item.TagId is { } tagId)
+        {
+            menu.Items.Add(Item(Loc.T("Articles", "TagMenu.Rename"), () => _ = RenameBookmarkTag(item), "\uE70F"));
+            menu.Items.Add(Item(Loc.T("Articles", "TagMenu.Delete"), async () =>
+            {
+                await engine.Call("deleteBookmarkTag", new JsonObject { ["id"] = tagId });
+                await LeaveIfRemoved(item.Location);
+            }, "\uE74D"));
+        }
+        if (menu.Items.Count == 0) return;
         if (item.ListId != null)
         {
             menu.Items.Add(new MenuFlyoutSeparator());
             menu.Items.Add(Item(Loc.T("Lists", "ListMenu.Edit"), () => _ = EditList(item), "\uE70F"));
+            menu.Items.Add(Item(Loc.T("Lists", "ListMenu.Rules"), () => _ = EditListRules(item), "\uE71C"));
             menu.Items.Add(Item(Loc.T("Lists", "ListMenu.Delete"), () => _ = DeleteList(item), "\uE74D"));
         }
         if (item.Feed is { } feed)
@@ -1060,6 +1270,7 @@ public sealed partial class MainWindow : Window
             menu.Items.Add(Item(Loc.T("Feeds", "FeedMenu.Edit"), () => _ = EditFeed(feed, EditFeedDialog.Tab.About), "\uE70F"));
             menu.Items.Add(Item(Loc.T("Feeds", "FeedMenu.Rules"), () => _ = EditFeed(feed, EditFeedDialog.Tab.Rules), "\uE71C"));
             menu.Items.Add(Item(Loc.T("Feeds", "FeedMenu.AddToList"), () => _ = EditFeed(feed, EditFeedDialog.Tab.Lists), "\uE8F4"));
+            menu.Items.Add(Item(Loc.T("Feeds", feed.Notifies ? "FeedHeader.Notify.Off" : "FeedHeader.Notify.On"), () => _ = SetNotifies(feed, !feed.Notifies), feed.Notifies ? "\uE7ED" : "\uEA8F"));
             menu.Items.Add(Item(Loc.T("Feeds", feed.Muted ? "FeedMenu.Unmute" : "FeedMenu.Mute"), () => _ = SetMuted(feed, !feed.Muted), feed.Muted ? "\uE767" : "\uE74F"));
             menu.Items.Add(Item(Loc.T("Articles", "Article.OpenInBrowser"), () => OpenLink(feed.SiteUrl), "\uE774"));
             menu.Items.Add(Item(Loc.T("Articles", "Article.CopyLink"), () =>

@@ -33,10 +33,9 @@ struct ScrollStyleView: View {
                                 .frame(width: pageSize.width, height: pageSize.height)
                                 .id(ScrollPageID.article(article.id))
                             }
-                            if !articles.isEmpty {
+                            if !articles.isEmpty, onLoadMore == nil {
                                 ScrollEndOfFeedPage(
                                     pageSize: pageSize,
-                                    onLoadMore: onLoadMore,
                                     onBackToTop: scrollToTop
                                 )
                                 .frame(width: pageSize.width, height: pageSize.height)
@@ -48,20 +47,12 @@ struct ScrollStyleView: View {
                     .scrollTargetBehavior(.paging)
                     .scrollPosition(id: $currentID, anchor: .center)
                     .scrollDisabled(expandedArticleID != nil)
-                    .onChange(of: currentID) { oldValue, _ in
+                    .onChange(of: currentID) { oldValue, newValue in
                         if case .article(let id) = oldValue,
                            let prev = articles.first(where: { $0.id == id }) {
                             feedManager.markReadOnScroll(prev)
                         }
-                    }
-                    .onChange(of: articles.count) { oldValue, newValue in
-                        guard newValue > oldValue,
-                              currentID == .endOfFeed,
-                              oldValue < articles.count else { return }
-                        let firstNew = articles[oldValue]
-                        withAnimation(.smooth.speed(2.0)) {
-                            currentID = .article(firstNew.id)
-                        }
+                        loadMoreIfNearEnd(at: newValue)
                     }
                 }
                 .ignoresSafeArea(.container, edges: .vertical)
@@ -98,6 +89,15 @@ struct ScrollStyleView: View {
         }
     }
 
+    private func loadMoreIfNearEnd(at pageID: ScrollPageID?) {
+        guard let onLoadMore, case .article(let id) = pageID,
+              let index = articles.firstIndex(where: { $0.id == id }),
+              index >= articles.count - Self.prefetchPages else { return }
+        onLoadMore()
+    }
+
+    private static let prefetchPages = 3
+
     private func scrollToTop() {
         guard let firstArticle = articles.first else { return }
         withAnimation(.smooth.speed(2.0)) {
@@ -111,7 +111,7 @@ struct ScrollStyleView: View {
             expandedArticleID = nil
             if idx + 1 < articles.count {
                 currentID = .article(articles[idx + 1].id)
-            } else {
+            } else if onLoadMore == nil {
                 currentID = .endOfFeed
             }
         }

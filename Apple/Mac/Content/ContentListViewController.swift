@@ -35,6 +35,7 @@ final class ContentListViewController: NSViewController {
     private var readStateObserver: ChangeObserver?
     private var pendingDataReload: DispatchWorkItem?
     private var articleLoad: Task<Void, Never>?
+    private var isLoadingQueryPage = false
     private var needsDataUpdate = false
     private var needsReadStateUpdate = false
     private let emptyStateView = NSHostingView(rootView: ContentEmptyStateView())
@@ -197,10 +198,27 @@ final class ContentListViewController: NSViewController {
     /// also starts its Browsing settings over.
     func reloadArticles(keepingSelection: Bool) {
         guard let location else { return }
+        if !keepingSelection {
+            ContentQuery.resetLimit(for: location)
+            isLoadingQueryPage = false
+        }
         pendingDataReload?.cancel()
         needsDataUpdate = false
         loadArticles(for: location) { [weak self] reloaded in
             self?.applyReloadedArticles(reloaded, at: location, keepingSelection: keepingSelection)
+        }
+    }
+
+    /// Everything loaded is showing, so the next page of the query is fetched.
+    func loadNextQueryPageIfFilled() {
+        guard let location, !isLoadingQueryPage,
+              ContentQuery.raiseLimitIfFilled(for: location, loadedCount: allArticles.count) else { return }
+        isLoadingQueryPage = true
+        loadArticles(for: location) { [weak self] reloaded in
+            guard let self else { return }
+            applyUpdatedArticles(reloaded, at: location)
+            isLoadingQueryPage = false
+            loadMoreIfAvailable()
         }
     }
 

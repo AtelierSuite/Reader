@@ -63,10 +63,8 @@ extension BrowserWindowController: BrowserActions, NSMenuItemValidation, NSToolb
         }
     }
 
-    /// Doomscrolling Mode always shows read content, so there's nothing to toggle.
     private var currentHideReadContentPageKey: String? {
-        guard !DoomscrollingMode.isEnabled else { return nil }
-        return history.current.pageKey(in: feedManager)
+        history.current.pageKey(in: feedManager)
     }
 
     private var appDelegate: AppDelegate? {

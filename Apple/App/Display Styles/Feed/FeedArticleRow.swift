@@ -20,6 +20,7 @@ struct FeedArticleRow: View {
     @State private var feed: Feed?
     @State private var imageAspectRatio: CGFloat?
     @State private var loadedImage: UIImage?
+    @State private var isImageUndisplayable = false
 
     private static let imageMaxPixelSize: CGFloat = 1200
 
@@ -113,15 +114,20 @@ struct FeedArticleRow: View {
                         }
                     }
                     .padding(.top, 4)
-                } else if let loadedImage {
+                } else if loadedImage != nil || reservesImageSpace {
                     Color.clear
                         .frame(maxWidth: imageAspectRatio ?? 0 > 1 ? nil : .infinity)
                         .frame(height: imageHeight)
                         .overlay(alignment: imageOverlayAlignment) {
-                            Image(uiImage: loadedImage)
-                                .resizable()
-                                .scaledToFill()
-                                .debugLayout()
+                            if let loadedImage {
+                                Image(uiImage: loadedImage)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .debugLayout()
+                            } else {
+                                Rectangle()
+                                    .fill(.secondary.opacity(0.1))
+                            }
                         }
                         .clipped()
                         .clipShape(.rect(cornerRadius: 12))
@@ -209,6 +215,15 @@ struct FeedArticleRow: View {
                 .foregroundStyle(.secondary)
             }
         }
+        .onAppear {
+            guard loadedImage == nil, let imageURL = article.imageURL else { return }
+            loadedImage = CachedAsyncImage<EmptyView>.cachedImage(
+                for: URL(string: imageURL), maxPixelSize: Self.imageMaxPixelSize
+            )
+        }
+        .onDisappear {
+            loadedImage = nil
+        }
         .task {
             if let loadedFeed = feedManager.feed(forArticle: article) {
                 let isVideoFeed = loadedFeed.isVideoFeed
@@ -247,7 +262,11 @@ struct FeedArticleRow: View {
             let image = await CachedAsyncImage<EmptyView>.loadImage(
                 from: url, maxPixelSize: Self.imageMaxPixelSize
             )
-            guard !Task.isCancelled, let image, Self.isDisplayableSize(image) else { return }
+            guard !Task.isCancelled, let image else { return }
+            guard Self.isDisplayableSize(image) else {
+                isImageUndisplayable = true
+                return
+            }
             let aspect = image.size.height / image.size.width
             if imageAspectRatio != aspect {
                 imageAspectRatio = aspect
@@ -260,6 +279,10 @@ struct FeedArticleRow: View {
 }
 
 private extension FeedArticleRow {
+
+    var reservesImageSpace: Bool {
+        article.imageURL != nil && imageAspectRatio != nil && !isImageUndisplayable
+    }
 
     static func isDisplayableSize(_ image: UIImage) -> Bool {
         let pixelWidth = image.size.width * image.scale

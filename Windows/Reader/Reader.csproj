@@ -20,11 +20,16 @@
     <LangVersion>latest</LangVersion>
     <!-- Where build.ps1 puts ReaderCore.dll and the Swift runtime for the architecture being built. -->
     <EngineDir Condition="'$(EngineDir)' == ''">$(MSBuildProjectDirectory)\..\build\engine\$(Platform)</EngineDir>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <StringsDir Condition="'$(StringsDir)' == ''">$(MSBuildProjectDirectory)\..\build\strings</StringsDir>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.*" />
+    <!-- The parts of the Windows App SDK the app uses; the whole SDK adds 40 MB of AI and Widgets runtimes. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="1.8.*" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.DWrite" Version="1.8.*" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.*" />
+    <PackageReference Include="System.Drawing.Common" Version="10.*" />
   </ItemGroup>
   <ItemGroup>
     <Manifest Include="$(ApplicationManifest)" />
@@ -36,4 +41,9 @@
     <Content Include="$(EngineDir)\*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(StringsDir)\*.json" Link="Strings\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="RemoveDebuggingFilesFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('Microsoft.DiaSymReader.Native')) Or '%(Filename)%(Extension)' == 'createdump.exe'" />
+    </ItemGroup>
+  </Target>
 </Project>

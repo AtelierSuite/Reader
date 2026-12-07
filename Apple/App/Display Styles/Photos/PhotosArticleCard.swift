@@ -96,6 +96,16 @@ struct PhotosArticleCard: View {
                 icon = await BookmarkSite.icon(for: article)
             }
         }
+        .onAppear {
+            guard photoImage == nil, feedManager.carouselImageURLs(for: article).count <= 1,
+                  let imageURL = article.imageURL else { return }
+            photoImage = CachedAsyncImage<EmptyView>.cachedImage(
+                for: URL(string: imageURL), maxPixelSize: Self.imageMaxPixelSize
+            )
+        }
+        .onDisappear {
+            photoImage = nil
+        }
         .task(id: article.imageURL) {
             guard feedManager.carouselImageURLs(for: article).count <= 1,
                   let imageURL = article.imageURL,
@@ -103,8 +113,11 @@ struct PhotosArticleCard: View {
             let loaded = await CachedAsyncImage<EmptyView>.loadImage(
                 from: url, maxPixelSize: Self.imageMaxPixelSize
             )
-            guard !Task.isCancelled, let loaded, loaded.size.height > 0,
-                  Self.isDisplayableSize(loaded) else { return }
+            guard !Task.isCancelled, let loaded, loaded.size.height > 0 else { return }
+            guard Self.isDisplayableSize(loaded) else {
+                imageAspectRatio = nil
+                return
+            }
             let aspect = loaded.size.width / loaded.size.height
             if imageAspectRatio != aspect {
                 imageAspectRatio = aspect

@@ -13,6 +13,7 @@ final class Bridge {
     private var nextJobID = 1
     private var observedRevision = -1
     private var observedRefresh: (Int, Int, Bool) = (0, 0, false)
+    private var lastAnnouncementDrain = Date.distantPast
 
     func handle(_ request: Data, payload: Data?) -> (Data, Data?) {
         do {
@@ -42,7 +43,22 @@ final class Bridge {
             }
         }
         #if !canImport(Darwin)
-        if feedManager != nil { PortableDefaults.saveIfChanged() }
+        if feedManager != nil {
+            PortableDefaults.saveIfChanged()
+        }
+        if feedManager != nil, Date().timeIntervalSince(lastAnnouncementDrain) > 1 {
+            lastAnnouncementDrain = Date()
+            Task { @MainActor in
+                let (announcements, silenced) = await NewContentNotifier.shared.drain()
+                for announcement in announcements {
+                    self.events.append([
+                        "type": "notify", "id": announcement.articleID, "feedID": announcement.feedID,
+                        "title": announcement.title, "subtitle": announcement.subtitle ?? NSNull(), "body": announcement.body,
+                    ])
+                }
+                for feedID in silenced { self.events.append(["type": "silence", "feedID": feedID]) }
+            }
+        }
         #endif
         let drained = events
         events.removeAll()
@@ -65,15 +81,24 @@ final class Bridge {
             }
             if feedManager == nil { PortableDefaults.load() }
             #endif
-            if feedManager == nil { feedManager = FeedManager() }
+            if feedManager == nil {
+                feedManager = FeedManager()
+                #if !canImport(Darwin)
+                PortableDefaults.saveIfChanged()
+                #endif
+            }
             return (["storage": AppGroup.storageURL.path], nil)
         case "sidebar":
-            return (Encoding.sidebar(try manager), nil)
+            let manager = try manager
+            return (Encoding.sidebar(manager).merging([
+                "bookmarks": Bookmarks.sidebar(manager),
+                "quickAccess": QuickAccess.json(in: manager),
+            ]) { $1 }, nil)
         case "articles":
             let location = try Location(json["location"])
             let unreadOnly = json["unreadOnly"] as? Bool ?? false
             return (job { [manager = try self.manager] in
-                var articles = await location.articles(in: manager)
+                var articles = await Bookmarks.browse(await location.articles(in: manager), location: location, json: json, in: manager)
                 let options = PageOptions(
                     location: location, manager: manager,
                     hasImages: articles.contains { $0.imageURL != nil },
@@ -102,6 +127,17 @@ final class Bridge {
                 let text = [result.text, article.content, article.summary].compactMap { $0 }.first { !$0.isEmpty } ?? ""
                 return Encoding.content(text: text, result: result, article: article)
             }, nil)
+        case "pageContent":
+            guard let url = json["url"] as? String else { throw BridgeError.missing("url") }
+            let article = Article.ephemeral(url: url, title: json["title"] as? String ?? "")
+            return (job {
+                let result = await ContentResolver(article: article).extract()
+                var content = Encoding.content(text: result.text ?? "", result: result, article: article)
+                content["title"] = result.metadata.pageTitle ?? NSNull()
+                content["imageURL"] = result.metadata.leadImageURL ?? NSNull()
+                content["published"] = result.metadata.publishedDate.map { $0.timeIntervalSince1970 } ?? NSNull()
+                return content
+            }, nil)
         case "youTubePlayer":
             return (YouTube.player(for: try article(json)), nil)
         case "podcastEpisode":
@@ -116,6 +152,52 @@ final class Bridge {
         case "setPodcastDownload":
             guard let id = Self.int64(json["id"]) else { throw BridgeError.missing("id") }
             try Podcast.setDownloadPath(json["path"] as? String, for: id)
+            return (nil, nil)
+        case "integration":
+            guard let service = json["service"] as? String else { throw BridgeError.missing("service") }
+            let manager = try manager
+            return (job { await Integrations.status(service, in: manager) }, nil)
+        case "saveIntegrationCookies":
+            guard let service = json["service"] as? String else { throw BridgeError.missing("service") }
+            return (Integrations.saveCookies(service, json["cookies"] as? [[String: Any]] ?? []), nil)
+        case "signOutIntegration":
+            guard let service = json["service"] as? String else { throw BridgeError.missing("service") }
+            return (job {
+                await Integrations.signOut(service)
+                return nil
+            }, nil)
+        case "signInBluesky":
+            guard let identifier = json["identifier"] as? String, let password = json["password"] as? String else {
+                throw BridgeError.missing("identifier")
+            }
+            return (job {
+                _ = try await BlueskyProvider.signIn(identifier: identifier, appPassword: password)
+                return nil
+            }, nil)
+        case "youTubeAccount":
+            let cookies = Integrations.cookies(json["cookies"] as? [[String: Any]] ?? [])
+            return (job { await YouTubeInnerTube.fetchAccount(cookies: cookies) }, nil)
+        case "youTubeSubscriptions":
+            let manager = try manager
+            let entries = json["cookies"] as? [[String: Any]] ?? []
+            return (job { try await Integrations.youTubeSubscriptions(entries, in: manager) }, nil)
+        case "importYouTubeSubscriptions":
+            return (try Integrations.importYouTubeSubscriptions(json["subscriptions"] as? [[String: Any]] ?? [], in: try manager), nil)
+        case "addFollowingFeed":
+            let manager = try manager
+            let service = json["service"] as? String
+            return (job {
+                if service == "bluesky" { try await manager.addBlueskyFollowingFeed() } else { try await manager.addPixivFollowingFeed() }
+                return nil
+            }, nil)
+        case "removeSurplusAutoDownloads":
+            PodcastDownloadManager.shared.removeSurplusAutoDownloads()
+            return (nil, nil)
+        case "podcastStorage":
+            return (["bytes": Podcast.storageUsed()], nil)
+        case "deleteAllPodcastDownloads":
+            try Podcast.deleteAllDownloads()
+            try manager.bumpDataRevision()
             return (nil, nil)
         case "saveYouTubePosition":
             guard let url = json["url"] as? String else { throw BridgeError.missing("url") }
@@ -153,7 +235,7 @@ final class Bridge {
             let manager = try manager
             let article = try article(json)
             let read = json["read"] as? Bool ?? true
-            if read { manager.markRead(article) } else if manager.isRead(article) { manager.toggleRead(article) }
+            if read, json["onScroll"] as? Bool == true { manager.markReadOnScroll(article) } else if read { manager.markRead(article) } else if manager.isRead(article) { manager.toggleRead(article) }
             return (nil, nil)
         case "toggleBookmark":
             try manager.toggleBookmark(article(json))
@@ -168,6 +250,16 @@ final class Bridge {
                 await location.refresh(in: manager)
                 return nil
             }, nil)
+        case "article":
+            return (Encoding.article(try article(json), in: try manager), nil)
+        case "refreshNotifying":
+            let manager = try manager
+            return (job {
+                await manager.refreshFeeds(scope: "Notifications", feeds: manager.notifyingFeeds)
+                return nil
+            }, nil)
+        case "notificationCheckInterval":
+            return (NewContentNotifications.activeCheckIntervalMinutes() ?? 0, nil)
         case "discover":
             guard let input = json["url"] as? String else { throw BridgeError.missing("url") }
             return (job { await Discovery.feeds(for: input).map(Encoding.discovered) }, nil)
@@ -207,6 +299,26 @@ final class Bridge {
                 throw BridgeError.missing("id")
             }
             return (Editing.listDetails(list, in: manager), nil)
+        case "listRules":
+            let manager = try manager
+            guard let id = Self.int64(json["id"]), let list = manager.lists.first(where: { $0.id == id }) else {
+                throw BridgeError.missing("id")
+            }
+            return ([
+                "allowedKeywords": manager.allowedKeywords(for: list),
+                "mutedKeywords": manager.mutedKeywords(for: list),
+                "mutedAuthors": manager.mutedAuthors(for: list),
+                "authors": Array(manager.uniqueAuthorsInList(list).prefix(30)),
+            ], nil)
+        case "saveListRules":
+            let manager = try manager
+            guard let id = Self.int64(json["id"]), let list = manager.lists.first(where: { $0.id == id }) else {
+                throw BridgeError.missing("id")
+            }
+            if let words = json["allowedKeywords"] as? [String] { manager.saveAllowedKeywords(words, for: list) }
+            if let words = json["mutedKeywords"] as? [String] { manager.saveMutedKeywords(words, for: list) }
+            if let words = json["mutedAuthors"] as? [String] { manager.saveMutedAuthors(words, for: list) }
+            return (nil, nil)
         case "saveList":
             return (try Editing.saveList(json, in: manager), nil)
         case "deleteList":
@@ -246,7 +358,11 @@ final class Bridge {
         case "exportOPML":
             return (nil, Data(try manager.exportOPML().utf8))
         default:
-            throw BridgeError.unknownCommand(command)
+            let quickAccess = QuickAccess.perform(command, json, in: try manager)
+            if quickAccess.handled { return (quickAccess.result, nil) }
+            let outcome = try Bookmarks.perform(command, json, in: manager)
+            guard outcome.handled else { throw BridgeError.unknownCommand(command) }
+            return (outcome.result, outcome.output)
         }
     }
 

@@ -33,13 +33,14 @@ struct CompactStyleView: View {
                     .listRowSeparator(.visible, edges: .bottom)
             }
             if let onLoadMore {
-                LoadPreviousArticlesButton(action: onLoadMore, articleCount: articles.count)
+                LoadMoreFooter(action: onLoadMore)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
         }
         .listStyle(.plain)
         .trackScrollActivity()
+        .loadsMoreNearEnd(onLoadMore)
     }
 
     private var stackLayout: some View {
@@ -60,11 +61,12 @@ struct CompactStyleView: View {
                         .padding(.horizontal, 16)
                 }
                 if let onLoadMore {
-                    LoadPreviousArticlesButton(action: onLoadMore, articleCount: articles.count)
+                    LoadMoreFooter(action: onLoadMore)
                 }
             }
         }
         .trackScrollActivity()
+        .loadsMoreNearEnd(onLoadMore)
     }
 
     private func articleRow(_ article: Article) -> some View {

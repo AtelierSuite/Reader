@@ -100,6 +100,7 @@ extension CloudSyncEngine: CKSyncEngineDelegate {
         syncEngine: CKSyncEngine
     ) {
         archiveSystemFields(of: sent.savedRecords)
+        forgetFailedSaves(sent.savedRecords.map(\.recordID.recordName))
         let deletedSyncIDs = sent.deletedRecordIDs.map(\.recordName)
         database.removeSyncTombstones(syncIDs: deletedSyncIDs)
         database.removeSyncEngineStateData(forKeys: deletedSyncIDs.map { Self.archivedRecordKeyPrefix + $0 })
@@ -140,6 +141,7 @@ extension CloudSyncEngine: CKSyncEngineDelegate {
             syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
         default:
             log("CloudSyncEngine", "Failed to save record \(recordID.recordName): \(failedSave.error.localizedDescription)")
+            rememberFailedSaves([recordID.recordName])
         }
     }
 

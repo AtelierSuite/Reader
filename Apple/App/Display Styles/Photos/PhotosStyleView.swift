@@ -19,12 +19,13 @@ struct PhotosStyleView: View {
                         .markReadOnScroll(article: article)
                 }
                 if let onLoadMore {
-                    LoadPreviousArticlesButton(action: onLoadMore, articleCount: articles.count)
+                    LoadMoreFooter(action: onLoadMore)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 20)
                 }
             }
         }
         .trackScrollActivity()
+        .loadsMoreNearEnd(onLoadMore)
     }
 }

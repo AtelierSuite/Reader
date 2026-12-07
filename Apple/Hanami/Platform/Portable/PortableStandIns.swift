@@ -84,19 +84,6 @@ public final class WebViewExtractor {
     }
 }
 
-public final class NewContentNotifier {
-    public static let shared = NewContentNotifier()
-    public func postNotificationsForNewContent() async {}
-    public func removeDeliveredNotificationsForReadContent() async {}
-    public func removeDeliveredNotifications(forFeedID feedID: Int64) async {}
-}
-
-public nonisolated enum NewContentNotifications {
-    public static let enabledKey = "Notifications.Enabled"
-    public static func startTrackingIfNeeded(database: DatabaseManager = .shared) {}
-    public static func postDidChange() {}
-}
-
 public nonisolated enum NetworkMonitor {
     public static func currentPathIsExpensive(timeout: TimeInterval = 1.0) async -> Bool? { nil }
 }

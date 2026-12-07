@@ -31,7 +31,7 @@ struct PhotosArticleCardMedia: View {
     var body: some View {
         if carouselImageURLs.count > 1 {
             carouselView
-        } else if let photoImage, article.imageURL != nil {
+        } else if article.imageURL != nil, photoImage != nil || imageAspectRatio != nil {
             singleImageView(photoImage)
         }
     }
@@ -78,14 +78,19 @@ struct PhotosArticleCardMedia: View {
         }
     }
 
-    private func singleImageView(_ image: UIImage) -> some View {
+    private func singleImageView(_ image: UIImage?) -> some View {
         Color.clear
             .aspectRatio(effectiveAspectRatio, contentMode: .fit)
             .overlay {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .debugLayout()
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .debugLayout()
+                } else {
+                    Rectangle()
+                        .fill(.secondary.opacity(0.1))
+                }
             }
             .frame(maxWidth: .infinity)
             .clipped()

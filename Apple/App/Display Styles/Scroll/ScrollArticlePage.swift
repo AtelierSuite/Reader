@@ -85,6 +85,15 @@ struct ScrollArticlePage: View {
             guard !Task.isCancelled else { return }
             expandedArticle = loaded ?? article
         }
+        .onAppear {
+            guard backgroundImage == nil, let urlString = article.imageURL else { return }
+            backgroundImage = CachedAsyncImage<EmptyView>.cachedImage(
+                for: URL(string: urlString), maxPixelSize: CachedAsyncImage<EmptyView>.maxDisplayPixelSize
+            )
+        }
+        .onDisappear {
+            backgroundImage = nil
+        }
         .task(id: article.imageURL) {
             guard let urlString = article.imageURL, let url = URL(string: urlString) else { return }
             let image = await CachedAsyncImage<EmptyView>.loadImage(from: url)

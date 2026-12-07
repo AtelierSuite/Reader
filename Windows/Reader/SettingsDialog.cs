@@ -14,6 +14,9 @@ public sealed class SettingsDialog : ContentDialog
         "App.FetchOnStartup", "FeedRefresh.PreloadArticleImagesMode", "BackgroundRefresh.Cooldown",
         "BackgroundRefresh.Enabled", "BackgroundRefresh.Interval", "Reading.LinkOpenMode",
         "Cleanup.Automatic.Enabled", "Cleanup.Automatic.Cutoff", "Cleanup.Automatic.IncludeBookmarks",
+        "Display.UnreadBadgeMode", "Articles.BatchingMode", "Display.ScrollMarkAsRead", "Articles.DoomscrollingMode",
+        ExcludedSites.StorageKey, "Instagram.HideReels", "Notifications.Enabled", "Notifications.CheckInterval",
+        "Podcast.AutoDownload.Enabled", "Podcast.AutoDownload.KeepCount",
     ];
 
     readonly EngineClient engine;
@@ -21,20 +24,24 @@ public sealed class SettingsDialog : ContentDialog
     readonly ScrollViewer body = new() { Height = 440, Padding = new Thickness(0, 0, 14, 0) };
     readonly Func<Task> importOPML;
     readonly Func<Task> exportOPML;
+    readonly Func<string, (string Title, string Glyph)> describe;
     JsonElement values;
 
     public bool Changed { get; private set; }
 
-    public SettingsDialog(EngineClient engine, Func<Task> importOPML, Func<Task> exportOPML)
+    public IReadOnlyCollection<Feed> Feeds { get; init; } = [];
+
+    public SettingsDialog(EngineClient engine, Func<Task> importOPML, Func<Task> exportOPML, Func<string, (string Title, string Glyph)> describe)
     {
         this.engine = engine;
+        this.describe = describe;
         this.importOPML = importOPML;
         this.exportOPML = exportOPML;
         Title = Loc.T("Tabs.Settings");
         CloseButtonText = Loc.T("Shared.Done");
         DefaultButton = ContentDialogButton.Close;
         Resources["ContentDialogMaxWidth"] = 640.0;
-        foreach (var key in new[] { "Refreshing", "Browsing", "Data" })
+        foreach (var key in new[] { "Refreshing", "Notifications", "Browsing", "Sidebar", "Integrations", "Data" })
         {
             tabs.Items.Add(new SelectorBarItem { Text = S($"Section.{key}"), Tag = key, IsSelected = key == "Refreshing" });
         }
@@ -80,6 +87,9 @@ public sealed class SettingsDialog : ContentDialog
         {
             "Browsing" => Browsing(),
             "Data" => Data(),
+            "Sidebar" => Sidebar(),
+            "Notifications" => Notifications(),
+            "Integrations" => new IntegrationsPage(engine, body, key => Bool(key, false), Set).Page(),
             _ => Refreshing(),
         };
     }
@@ -111,15 +121,173 @@ public sealed class SettingsDialog : ContentDialog
         return page;
     }
 
+    UIElement Notifications()
+    {
+        var page = Forms.Page();
+        var enabled = Bool("Notifications.Enabled", true);
+        var interval = Forms.Choice([("30", S("Refresh.30min")), ("60", S("Refresh.1hour"))],
+            Number("Notifications.CheckInterval", 60) == 30 ? "30" : "60", id => Set("Notifications.CheckInterval", int.Parse(id)));
+        interval.IsEnabled = enabled;
+        var feedList = new StackPanel { Spacing = 2 };
+        foreach (var feed in Feeds.OrderBy(feed => feed.Title, StringComparer.CurrentCultureIgnoreCase))
+        {
+            var label = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            label.Children.Add(new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(4), Child = new Image { Source = FeedIcons.For(feed) } });
+            label.Children.Add(new TextBlock { Text = feed.Title, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
+            var toggle = new CheckBox { Content = label, IsChecked = feed.Notifies };
+            toggle.Click += (_, _) =>
+            {
+                feed.Notifies = toggle.IsChecked == true;
+                Changed = true;
+                _ = engine.Call("updateFeed", new JsonObject { ["id"] = feed.Id, ["notifies"] = feed.Notifies });
+            };
+            feedList.Children.Add(toggle);
+        }
+        feedList.IsHitTestVisible = enabled;
+        feedList.Opacity = enabled ? 1 : 0.5;
+        page.Children.Add(Forms.Section(S("Section.Notifications"), [
+            Forms.Row(S("Notifications.Enabled"), Forms.Switch(enabled, on =>
+            {
+                interval.IsEnabled = on;
+                feedList.IsHitTestVisible = on;
+                feedList.Opacity = on ? 1 : 0.5;
+                Set("Notifications.Enabled", on);
+            })),
+            Forms.Row(S("Notifications.CheckInterval"), interval),
+        ]));
+        page.Children.Add(Forms.Section(S("Notifications.Feeds"), [feedList]));
+        return page;
+    }
+
     UIElement Browsing()
     {
         var page = Forms.Page();
+        page.Children.Add(Forms.Section(null, [
+            Forms.Row(S("UnreadBadgeMode"), Forms.Switch(Text("Display.UnreadBadgeMode", "none") == "homeScreenOnly",
+                on => Set("Display.UnreadBadgeMode", on ? "homeScreenOnly" : "none"))),
+        ]));
+
+        var doomscrolling = Bool("Articles.DoomscrollingMode", false);
+        var batching = Forms.Choice(new[] { "day1", "day3", "week1", "items25", "items50", "items100", "off" }
+            .Select(id => (id, S($"Batching.{BatchingName(id)}"))), Text("Articles.BatchingMode", "items25"), id => Set("Articles.BatchingMode", id));
+        batching.IsEnabled = !doomscrolling;
+        page.Children.Add(Forms.Section(null, [Forms.Row(S("BatchingMode"), batching)], S("Batching.Footer")));
+
+        var scrollMarks = Forms.Switch(Bool("Display.ScrollMarkAsRead", false), on => Set("Display.ScrollMarkAsRead", on));
+        scrollMarks.IsEnabled = !doomscrolling;
+        page.Children.Add(Forms.Section(S("Section.Scrolling"), [Forms.Row(S("ScrollMarkAsRead"), scrollMarks)]));
+        page.Children.Add(Forms.Section(S("Section.Doomscrolling"), [
+            Forms.Row(S("Doomscrolling.Enable"), Forms.Switch(doomscrolling, on =>
+            {
+                batching.IsEnabled = !on;
+                scrollMarks.IsEnabled = !on;
+                Set("Articles.DoomscrollingMode", on);
+            })),
+        ]));
+
         var modes = new[] { ("inAppViewer", S("LinkOpenMode.InAppViewer")), ("browser", S("LinkOpenMode.Browser")) };
+        var excluded = new Button { Content = S("ExcludedSites.Edit") + "…" };
+        excluded.IsEnabled = Text("Reading.LinkOpenMode", "inAppViewer") != "browser";
+        excluded.Click += async (_, _) =>
+        {
+            var editor = new ExcludedSitesEditor(values.GetProperty(ExcludedSites.StorageKey));
+            body.Content = editor.Page(domains =>
+            {
+                Set(ExcludedSites.StorageKey, domains == null ? null : new JsonArray(domains.Select(domain => (JsonNode)domain!).ToArray()));
+            }, async () =>
+            {
+                var result = await engine.Call("defaults", new JsonObject { ["keys"] = new JsonArray(Keys.Select(k => (JsonNode)k!).ToArray()) });
+                if (result.Ok) values = result.Result.Clone();
+                Show();
+            });
+            await Task.CompletedTask;
+        };
         page.Children.Add(Forms.Section(S("Section.Browsing"), [
-            Forms.Row(S("ContentOpenMode"), Forms.Choice(modes, Text("Reading.LinkOpenMode", "inAppViewer"), id => Set("Reading.LinkOpenMode", id))),
+            Forms.Row(S("ContentOpenMode"), Forms.Choice(modes, Text("Reading.LinkOpenMode", "inAppViewer"), id =>
+            {
+                excluded.IsEnabled = id != "browser";
+                Set("Reading.LinkOpenMode", id);
+            })),
+            Forms.Row(S("ExcludedSites"), excluded),
         ], S("LinkOpenMode.Footer")));
         return page;
     }
+
+    UIElement Sidebar()
+    {
+        var page = Forms.Page();
+        var rows = new System.Collections.ObjectModel.ObservableCollection<UIElement>();
+        var list = new ListView
+        {
+            ItemsSource = rows,
+            CanReorderItems = true,
+            AllowDrop = true,
+            SelectionMode = ListViewSelectionMode.None,
+            MaxHeight = 300,
+            BorderThickness = new Thickness(1),
+            BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
+            CornerRadius = new CornerRadius(6),
+        };
+        var reset = new Button { Content = Loc.T("Home", "Today.QuickAccess.Reset") };
+        async Task Load()
+        {
+            var result = await engine.Call("quickAccess");
+            if (!result.Ok) return;
+            rows.Clear();
+            foreach (var entry in result.Result.GetProperty("items").EnumerateArray())
+            {
+                var id = entry.GetProperty("id").GetString()!;
+                var (title, glyph) = describe(entry.GetProperty("location").GetString()!);
+                var label = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                label.Children.Add(new FontIcon { Glyph = glyph, FontSize = 14 });
+                label.Children.Add(new TextBlock { Text = title });
+                var check = new CheckBox { Content = label, IsChecked = !entry.GetProperty("hidden").GetBoolean(), Tag = id };
+                check.Click += (_, _) =>
+                {
+                    Changed = true;
+                    reset.IsEnabled = true;
+                    _ = engine.Call("setQuickAccessHidden", new JsonObject { ["id"] = id, ["hidden"] = check.IsChecked != true });
+                };
+                rows.Add(check);
+            }
+            reset.IsEnabled = result.Result.GetProperty("customized").GetBoolean();
+        }
+        list.DragItemsCompleted += (_, _) =>
+        {
+            Changed = true;
+            reset.IsEnabled = true;
+            var ids = rows.OfType<CheckBox>().Select(check => (JsonNode)(string)check.Tag!).ToArray();
+            _ = engine.Call("saveQuickAccessOrder", new JsonObject { ["ids"] = new JsonArray(ids) });
+        };
+        reset.Click += async (_, _) =>
+        {
+            Changed = true;
+            await engine.Call("resetQuickAccess");
+            await Load();
+        };
+        _ = Load();
+        page.Children.Add(Forms.Section(Loc.T("Home", "Today.QuickAccess.Title"), [list, reset], Loc.T("Home", "Today.QuickAccess.Footer")));
+        return page;
+    }
+
+    static string FormatBytes(long bytes)
+    {
+        string[] units = ["bytes", "KB", "MB", "GB", "TB"];
+        double value = bytes;
+        var unit = 0;
+        while (value >= 1000 && unit < units.Length - 1)
+        {
+            value /= 1000;
+            unit++;
+        }
+        return unit == 0 ? $"{bytes} {units[0]}" : $"{value:0.#} {units[unit]}";
+    }
+
+    static string BatchingName(string id) => id switch
+    {
+        "day1" => "Day1", "day3" => "Day3", "week1" => "Week1",
+        "items25" => "Items25", "items50" => "Items50", "items100" => "Items100", _ => "Off",
+    };
 
     UIElement Data()
     {
@@ -169,6 +337,50 @@ public sealed class SettingsDialog : ContentDialog
         opml.Children.Add(import);
         opml.Children.Add(export);
         page.Children.Add(Forms.Section(D("Section.OPML"), [opml], D("OPML.Footer")));
+
+        var storageText = new TextBlock { Foreground = Forms.Secondary, VerticalAlignment = VerticalAlignment.Center };
+        var deleteDownloads = new Button { Content = Loc.T("Podcast", "Downloads.DeleteAll") + "…", IsEnabled = false };
+        async Task LoadStorage()
+        {
+            var result = await engine.Call("podcastStorage");
+            var bytes = result.Ok ? result.Result.GetProperty("bytes").GetInt64() : 0;
+            storageText.Text = FormatBytes(bytes);
+            deleteDownloads.IsEnabled = bytes > 0;
+        }
+        var confirm = new Button { Content = Loc.T("Podcast", "Downloads.DeleteAll.Confirm") };
+        var confirmPanel = new StackPanel { Spacing = 10, MaxWidth = 300 };
+        confirmPanel.Children.Add(new TextBlock { Text = Loc.T("Podcast", "Downloads.DeleteAll.ConfirmTitle"), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+        confirmPanel.Children.Add(new TextBlock { Text = Loc.T("Podcast", "Downloads.DeleteAll.ConfirmMessage"), TextWrapping = TextWrapping.Wrap });
+        confirmPanel.Children.Add(confirm);
+        var confirmFlyout = new Flyout { Content = confirmPanel };
+        deleteDownloads.Flyout = confirmFlyout;
+        confirm.Click += async (_, _) =>
+        {
+            confirmFlyout.Hide();
+            await engine.Call("deleteAllPodcastDownloads");
+            PodcastDownloads.Shared.ForgetAll();
+            await LoadStorage();
+        };
+        _ = LoadStorage();
+        var keepCount = Forms.Choice(new[] { 1, 2, 3, 5, 0 }.Select(count => (count.ToString(), count == 0 ? Loc.T("Podcast", "Downloads.Auto.Keep.All") : count.ToString())),
+            Number("Podcast.AutoDownload.KeepCount", 3).ToString(), async id =>
+            {
+                Set("Podcast.AutoDownload.KeepCount", int.Parse(id));
+                await engine.Call("removeSurplusAutoDownloads");
+                await LoadStorage();
+            });
+        var keepRow = Forms.Row(Loc.T("Podcast", "Downloads.Auto.Keep"), keepCount);
+        keepRow.Visibility = Bool("Podcast.AutoDownload.Enabled", false) ? Visibility.Visible : Visibility.Collapsed;
+        page.Children.Add(Forms.Section(Loc.T("Podcast", "Downloads.Title"), [
+            Forms.Row(Loc.T("Podcast", "Downloads.StorageUsed"), storageText),
+            deleteDownloads,
+            Forms.Row(Loc.T("Podcast", "Downloads.Auto"), Forms.Switch(Bool("Podcast.AutoDownload.Enabled", false), on =>
+            {
+                keepRow.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+                Set("Podcast.AutoDownload.Enabled", on);
+            })),
+            keepRow,
+        ]));
 
         var logs = new Button { Content = S("Section.Logs") + "…" };
         logs.Click += async (_, _) =>

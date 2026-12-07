@@ -51,7 +51,7 @@ struct DisplayStyleContentView: View {
             TimelineStyleView(articles: articles, onLoadMore: onLoadMore, headerView: headerView,
                               usesStackLayout: usesStackLayout)
         case .cards:
-            CardsStyleView(articles: articles, onRefresh: onRefresh)
+            CardsStyleView(articles: articles, onLoadMore: onLoadMore, onRefresh: onRefresh)
         case .grid:
             GridStyleView(articles: articles, onLoadMore: onLoadMore, headerView: headerView)
         case .scroll:

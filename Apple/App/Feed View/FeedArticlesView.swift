@@ -7,28 +7,17 @@ struct FeedArticlesView: View {
     @Environment(\.dismiss) var dismiss
     let feed: Feed
 
-    @AppStorage("Articles.BatchingMode") private var storedBatchingMode: BatchingMode = .items25
-    @AppStorage(DoomscrollingMode.storageKey) private var doomscrollingMode: Bool = false
-    @State private var loadedSinceDate: Date = Date(timeIntervalSince1970: 0)
-    @State private var loadedCount: Int = BatchingMode.current().initialCount()
-    @State private var hasInitializedSinceDate = false
-    @State private var preloadedEntries: [ArticleIDEntry] = []
+    @State private var hasInitializedWindow = false
+    @State private var window = ArticleWindow()
     @AppStorage("Instagram.HideReels") private var hideReels: Bool = false
     @State private var visibility = ArticleVisibilityTracker()
     @State private var isScopedRefreshActive = false
     @State private var scrollToTopTick: Int = 0
     @State private var effectiveDisplayStyle: FeedDisplayStyle?
     @State private var prominentColors: [Color] = []
-    @State private var fetchedArticles: [Article] = []
     @State private var undatedTail: [Article] = []
-    @State private var hasLoadedWindow = false
-    @State private var loadMoreTarget: LoadMoreTarget?
     @State private var lastLoadedFeedID: Int64?
     @State private var lastLoadedHideViewed: Bool?
-
-    private var batchingMode: BatchingMode {
-        DoomscrollingMode.effectiveBatchingMode(storedBatchingMode)
-    }
 
     private var pageKey: String {
         feedManager.pageKey(for: currentFeed)
@@ -52,76 +41,37 @@ struct FeedArticlesView: View {
         feedManager.scopedRefreshes[scopeKey] ?? ScopedRefreshState()
     }
 
-    private var batcher: ArticleIDBatcher {
-        ArticleIDBatcher(entries: preloadedEntries)
-    }
-
     private var loadMoreAction: (() -> Void)? {
-        if hideViewedContent && visibility.hasReachedEnd { return nil }
-        switch loadMoreTarget {
-        case .sinceDate(let date): return { loadedSinceDate = date }
-        case .count(let count): return { loadedCount = count }
-        case nil: return nil
-        }
+        window.hasMore ? { loadNextBatch() } : nil
     }
 
-    private func refreshLoadMoreTarget() {
-        let batcher = self.batcher
-        if let days = batchingMode.chunkDays {
-            loadMoreTarget = batcher
-                .nextChunkStart(before: loadedSinceDate, chunkDays: days)
-                .map(LoadMoreTarget.sinceDate)
-        } else if let batch = batchingMode.batchSize {
-            loadMoreTarget = batcher
-                .nextLoadedCount(after: loadedCount, batchSize: batch)
-                .map(LoadMoreTarget.count)
-        } else {
-            loadMoreTarget = nil
-        }
+    private func filteringReels(_ articles: [Article]) -> [Article] {
+        guard hideReels && feed.isInstagramFeed else { return articles }
+        return articles.filter { !$0.url.contains("/reel/") }
     }
 
-    private var slicedIDs: [Int64] {
-        let batcher = self.batcher
-        if batchingMode.isCountBased {
-            return batcher.ids(limit: loadedCount)
-        } else if batchingMode.isDateBased {
-            return batcher.ids(since: loadedSinceDate)
-        } else {
-            return preloadedEntries.map(\.id)
-        }
-    }
-
-    private func assembleArticles(windowed: [Article], undated: [Article]) -> [Article] {
-        var articles = windowed
-        if loadMoreAction == nil {
-            articles += undated
-        }
-        if hideReels && feed.isInstagramFeed {
-            articles = articles.filter { !$0.url.contains("/reel/") }
-        }
-        return articles
-    }
-
-    /// Live assembly that performs the database fetches; used for the initial
-    /// frame and the visibility-capture sites that need a current snapshot.
-    private func currentRawArticles() -> [Article] {
-        assembleArticles(
-            windowed: feedManager.articles(withPreloadedIDs: slicedIDs),
-            undated: feedManager.undatedArticles(for: feed)
-        )
-    }
-
-    /// Cached assembly read by `body` and the visibility trackers, so
-    /// scroll-driven re-evaluations don't hit the database.
     private var rawArticles: [Article] {
-        guard hasLoadedWindow else { return currentRawArticles() }
-        return assembleArticles(windowed: fetchedArticles, undated: undatedTail)
+        filteringReels(window.hasMore ? window.articles : window.articles + undatedTail)
     }
 
-    private func refreshWindowedArticles() {
-        refreshLoadMoreTarget()
-        fetchedArticles = feedManager.articles(withPreloadedIDs: slicedIDs)
-        hasLoadedWindow = true
+    private func loadNextBatch() {
+        Task { await loadBatchesUntilSomethingShows() }
+    }
+
+    private func loadBatchesUntilSomethingShows() async {
+        while let request = window.beginNextBatch() {
+            let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
+            guard let added = window.apply(request, articles: fetched) else { return }
+            let batch = filteringReels(added)
+            if hideViewedContent {
+                if visibility.extend(from: batch, isEnabled: true, isRead: feedManager.isRead) { return }
+            } else if !batch.isEmpty {
+                return
+            }
+        }
+        if hideViewedContent, !window.hasMore, !window.isLoadingMore {
+            visibility.extend(from: filteringReels(undatedTail), isEnabled: true, isRead: feedManager.isRead)
+        }
     }
 
     private func refreshUndatedTail() {
@@ -173,8 +123,6 @@ struct FeedArticlesView: View {
         .trackArticleVisibility(
             $visibility,
             hideViewedContent: hideViewedContent,
-            loadedSinceDate: loadedSinceDate,
-            loadedCount: loadedCount,
             rawArticles: { rawArticles }
         )
         .trackBackgroundRefresh(
@@ -206,36 +154,15 @@ struct FeedArticlesView: View {
         )) {
             let feedChanged = lastLoadedFeedID != feed.id
             let hideViewedChanged = lastLoadedHideViewed != hideViewedContent
-            let isFreshLoad = feedChanged || hideViewedChanged || !hasInitializedSinceDate
-            await reloadPreloadedEntries(keepingShownContent: !isFreshLoad)
+            let isFreshLoad = feedChanged || hideViewedChanged || !hasInitializedWindow
+            await reloadPreloadedEntries(keepingShownContent: !isFreshLoad, resettingWindow: isFreshLoad)
             if Task.isCancelled { return }
             if isFreshLoad {
-                loadedSinceDate = batchingMode.initialSinceDate(
-                    latestArticleDate: latestArticleDateForFeed()
-                )
-                loadedCount = batchingMode.initialCount()
-                visibility.capture(from: currentRawArticles(), isEnabled: hideViewedContent)
-                hasInitializedSinceDate = true
+                visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
+                hasInitializedWindow = true
             }
             lastLoadedFeedID = feed.id
             lastLoadedHideViewed = hideViewedContent
-        }
-        .onChange(of: loadedCount) { _, _ in
-            refreshWindowedArticles()
-        }
-        .onChange(of: loadedSinceDate) { _, _ in
-            refreshWindowedArticles()
-        }
-        .onChange(of: batchingMode) { _, newMode in
-            loadedSinceDate = newMode.initialSinceDate(
-                latestArticleDate: latestArticleDateForFeed()
-            )
-            loadedCount = newMode.initialCount()
-            refreshWindowedArticles()
-            visibility.capture(from: currentRawArticles(), isEnabled: hideViewedContent)
-        }
-        .onChange(of: doomscrollingMode) { _, _ in
-            visibility.capture(from: currentRawArticles(), isEnabled: hideViewedContent)
         }
         .onChange(of: feedExists) { _, exists in
             if !exists { dismiss() }
@@ -246,22 +173,24 @@ struct FeedArticlesView: View {
 
 extension FeedArticlesView {
 
-    func reloadPreloadedEntries(keepingShownContent: Bool = false) async {
+    func reloadPreloadedEntries(keepingShownContent: Bool = false, resettingWindow: Bool = false) async {
         let entries = await feedManager.preloadedArticleEntriesAsync(
             for: feed,
             requireUnread: hideViewedContent
         )
         if Task.isCancelled { return }
-        if entries.isEmpty, !preloadedEntries.isEmpty, lastLoadedFeedID == feed.id {
+        if entries.isEmpty, !window.entries.isEmpty, lastLoadedFeedID == feed.id {
             return
         }
-        preloadedEntries = keepingShownContent
-            ? visibility.keepingShownEntries(of: preloadedEntries, in: entries)
-            : entries
-        refreshWindowedArticles()
         refreshUndatedTail()
-        if hideViewedContent, visibility.visibleIDs == nil, !preloadedEntries.isEmpty {
-            visibility.capture(from: currentRawArticles(), isEnabled: hideViewedContent)
+        let request = window.beginReplacement(
+            with: keepingShownContent ? visibility.keepingShownEntries(of: window.entries, in: entries) : entries,
+            resetting: resettingWindow
+        )
+        let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
+        guard window.apply(request, articles: fetched) != nil else { return }
+        if hideViewedContent, visibility.visibleIDs == nil, !window.entries.isEmpty {
+            visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
         }
     }
 
@@ -274,7 +203,8 @@ extension FeedArticlesView {
             visibility.beginRefresh(
                 from: rawArticles,
                 isEnabled: hideViewedContent,
-                recaptureVisible: true
+                recaptureVisible: true,
+                isRead: feedManager.isRead
             )
         }
         await feedManager.refreshFeeds(
@@ -299,18 +229,11 @@ extension FeedArticlesView {
 
     func hideShownReadContent() async {
         feedManager.flushDebouncedReads()
-        await reloadPreloadedEntries()
-        loadedSinceDate = batchingMode.initialSinceDate(latestArticleDate: latestArticleDateForFeed())
-        loadedCount = batchingMode.initialCount()
-        refreshWindowedArticles()
+        await reloadPreloadedEntries(resettingWindow: true)
         withAnimation(.smooth.speed(2.0)) {
-            visibility.capture(from: currentRawArticles(), isEnabled: hideViewedContent, isRead: feedManager.isRead)
+            visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
         }
         scrollToTopTick &+= 1
-    }
-
-    func latestArticleDateForFeed() -> Date? {
-        feedManager.latestPublishedDate(forFeedIDs: [feed.id])
     }
 
     func loadProminentColors() async {
