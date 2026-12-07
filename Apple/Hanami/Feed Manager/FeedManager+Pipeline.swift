@@ -233,13 +233,15 @@ public extension FeedManager {
         }
     }
 
-    /// Probes the feed's host for Fediverse `.well-known` endpoints once and
-    /// persists the result. Skips feeds whose source is already known to live
-    /// outside the Fediverse and feeds that have already been classified.
+    nonisolated private static let fediverseProbeLimiter = AsyncLimiter(capacity: 2)
+
     nonisolated static func scheduleFediverseProbeIfNeeded(
         for feed: Feed,
         database: DatabaseManager
     ) {
+        guard DeviceConditions.allowsAutomaticHeavyWork else {
+            return
+        }
         if feed.isFediverse != nil {
             return
         }
@@ -253,12 +255,15 @@ public extension FeedManager {
         }
         log("FediverseDetector", "schedule id=\(feed.id) domain=\(feed.domain)")
         Task.detached(priority: .background) {
-            guard let result = await FediverseDetector.detect(for: feed) else { return }
-            do {
-                try database.updateFeedIsFediverse(id: feed.id, isFediverse: result)
-                log("FediverseDetector", "persist id=\(feed.id) isFediverse=\(result)")
-            } catch {
-                log("FediverseDetector", "persist failed id=\(feed.id) error=\(error.localizedDescription)")
+            await fediverseProbeLimiter.run {
+                guard DeviceConditions.allowsAutomaticHeavyWork,
+                      let result = await FediverseDetector.detect(for: feed) else { return }
+                do {
+                    try database.updateFeedIsFediverse(id: feed.id, isFediverse: result)
+                    log("FediverseDetector", "persist id=\(feed.id) isFediverse=\(result)")
+                } catch {
+                    log("FediverseDetector", "persist failed id=\(feed.id) error=\(error.localizedDescription)")
+                }
             }
         }
     }

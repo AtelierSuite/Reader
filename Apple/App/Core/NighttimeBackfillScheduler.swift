@@ -41,6 +41,10 @@ nonisolated enum NighttimeBackfillScheduler {
     }
 
     static func runImageBackfill() async {
+        guard DeviceConditions.allowsAutomaticHeavyWork else {
+            log("NighttimeBackfill", "image backfill skipped: constrained device conditions")
+            return
+        }
         await FeedManager.shrinkOversizedCachedImages()
         DatabaseManager.shared.trimImageCacheToLimit()
         let modeRaw = UserDefaults.standard.string(forKey: "FeedRefresh.PreloadArticleImagesMode")

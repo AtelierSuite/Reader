@@ -128,7 +128,7 @@ extension YouTubePlayerScripts {
             // the advertiser URL when the DOM updates.
             var adSendScheduled = false;
             var sub = new MutationObserver(function() {
-                if (adSendScheduled) return;
+                if (!p.classList.contains('ad-showing') || adSendScheduled) return;
                 adSendScheduled = true;
                 setTimeout(function() {
                     adSendScheduled = false;

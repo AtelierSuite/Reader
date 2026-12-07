@@ -1,3 +1,4 @@
+import Combine
 import CoreSpotlight
 import SwiftUI
 import BackgroundTasks
@@ -67,9 +68,11 @@ struct SakuraRSSApp: App {
                     PodcastTranscriptionQueue.shared.resumeQueuedWork()
                     // Off the launch path: the lookups are network round trips,
                     // and only previews that were found are worth a refresh.
-                    Task(priority: .utility) { [feedManager] in
-                        if await BookmarkPreviewResolver.backfillPendingPreviews() > 0 {
-                            feedManager.bumpDataRevision()
+                    if DeviceConditions.allowsAutomaticHeavyWork {
+                        Task(priority: .utility) { [feedManager] in
+                            if await BookmarkPreviewResolver.backfillPendingPreviews() > 0 {
+                                feedManager.bumpDataRevision()
+                            }
                         }
                     }
                 }
@@ -88,8 +91,29 @@ struct SakuraRSSApp: App {
                 .onReceive(
                     NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
                 ) { _ in
+                    ImagePreloadQueue.shared.cancelAll()
                     AppSuspensionCoordinator.shared.appDidEnterBackground { [feedManager] in
                         feedManager.isLoading || !feedManager.scopedRefreshes.isEmpty
+                    }
+                }
+                .onReceive(
+                    NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
+                        .receive(on: DispatchQueue.main)
+                ) { _ in
+                    if DeviceConditions.allowsAutomaticHeavyWork {
+                        PodcastTranscriptionQueue.shared.resumeQueuedWork()
+                    } else {
+                        ImagePreloadQueue.shared.cancelAll()
+                    }
+                }
+                .onReceive(
+                    NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)
+                        .receive(on: DispatchQueue.main)
+                ) { _ in
+                    if DeviceConditions.allowsAutomaticHeavyWork {
+                        PodcastTranscriptionQueue.shared.resumeQueuedWork()
+                    } else {
+                        ImagePreloadQueue.shared.cancelAll()
                     }
                 }
                 .onReceive(

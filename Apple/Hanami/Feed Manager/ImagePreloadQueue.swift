@@ -15,7 +15,7 @@ public nonisolated final class ImagePreloadQueue: @unchecked Sendable {
     private init() {}
 
     func enqueue(_ urls: [String]) {
-        guard !urls.isEmpty else { return }
+        guard !urls.isEmpty, DeviceConditions.allowsAutomaticHeavyWork else { return }
         lock.withLock {
             pendingURLs.append(contentsOf: urls)
             if drainTask == nil {
@@ -49,10 +49,10 @@ public nonisolated final class ImagePreloadQueue: @unchecked Sendable {
 
     private func makeDrainTask(generation: Int) -> Task<Void, Never> {
         Task.detached(priority: .utility) {
-            try? await withBackgroundActivity(reason: "Image preload") {
-                while !Task.isCancelled, let batch = self.takePendingURLs(generation: generation) {
-                    await FeedManager.preloadImages(urls: batch)
-                }
+            while !Task.isCancelled,
+                  DeviceConditions.allowsAutomaticHeavyWork,
+                  let batch = self.takePendingURLs(generation: generation) {
+                await FeedManager.preloadImages(urls: batch)
             }
             self.finishDrain(generation: generation)
         }
@@ -72,7 +72,8 @@ public nonisolated final class ImagePreloadQueue: @unchecked Sendable {
     private func finishDrain(generation: Int) {
         lock.withLock {
             guard generation == drainGeneration else { return }
-            if pendingURLs.isEmpty || Task.isCancelled {
+            if pendingURLs.isEmpty || Task.isCancelled || !DeviceConditions.allowsAutomaticHeavyWork {
+                pendingURLs.removeAll()
                 drainTask = nil
             } else {
                 drainGeneration += 1
