@@ -148,9 +148,16 @@ struct TimelineStyleView: View {
         var groups: [(key: String, articles: [Article])] = []
         var currentKey: String?
         var currentArticles: [Article] = []
+        var currentDay: DateInterval?
 
         for article in articles {
-            let key = daySectionTitle(for: article.publishedDate, calendar: calendar)
+            let key: String
+            if let date = article.publishedDate, let currentDay, let currentKey, currentDay.contains(date) {
+                key = currentKey
+            } else {
+                key = daySectionTitle(for: article.publishedDate, calendar: calendar)
+                currentDay = article.publishedDate.flatMap { calendar.dateInterval(of: .day, for: $0) }
+            }
             if key == currentKey {
                 currentArticles.append(article)
             } else {
