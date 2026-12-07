@@ -24,7 +24,8 @@ struct BrowserArticleDestinations: ViewModifier {
                 .browserPage(
                     title: destination.article.title,
                     subtitle: URL(string: destination.article.url)?.host,
-                    symbolName: "doc.text"
+                    symbolName: "doc.text",
+                    siteURL: destination.article.url
                 )
                 .environment(\.browserPathToken, .ephemeralArticle(url: destination.article.url))
             }
@@ -45,7 +46,8 @@ struct BrowserArticleDestinations: ViewModifier {
                     : article.displayTitle,
                 contentTitle: article.displayTitle,
                 symbolName: "doc.text",
-                feedID: feed?.id
+                feedID: feed?.id,
+                siteURL: feed == nil ? article.url : nil
             )
     }
 }

@@ -13,6 +13,7 @@ struct BrowserPageIdentity: @MainActor TabPageIdentity {
     var contentTitle: String?
     var symbolName: String
     var feedID: Int64?
+    var siteURL: String?
     var feedSection: FeedSection?
     /// Set by a search page, so tapping the bar reopens with the same term
     /// rather than an empty field.
@@ -79,6 +80,7 @@ extension View {
         contentTitle: String? = nil,
         symbolName: String,
         feedID: Int64? = nil,
+        siteURL: String? = nil,
         feedSection: FeedSection? = nil,
         searchQuery: String? = nil
     ) -> some View {
@@ -88,6 +90,7 @@ extension View {
             contentTitle: contentTitle,
             symbolName: symbolName,
             feedID: feedID,
+            siteURL: siteURL,
             feedSection: feedSection,
             searchQuery: searchQuery
         )))
