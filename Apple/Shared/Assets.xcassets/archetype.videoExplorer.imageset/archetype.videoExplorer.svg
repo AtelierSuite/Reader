@@ -1,0 +1,15 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="screenGrad" x1="7" y1="14" x2="57" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF5858"/>
+      <stop offset="100%" stop-color="#F09819"/>
+    </linearGradient>
+    <linearGradient id="screenSheen" x1="32" y1="14" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="7" y="14" width="50" height="36" rx="11" fill="url(#screenGrad)"/>
+  <rect x="7" y="14" width="50" height="18" rx="11" fill="url(#screenSheen)"/>
+  <path d="M26 24.7C26 23.2 27.6 22.3 28.9 23L41 30.3C42.3 31 42.3 33 41 33.7L28.9 41C27.6 41.7 26 40.8 26 39.3V24.7Z" fill="#FFFFFF"/>
+</svg>

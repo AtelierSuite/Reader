@@ -38,6 +38,7 @@ extension BrowserLocation {
         case .allContent: String(localized: "Location.AllContent", table: "Browser")
         case .bookmarks: String(localized: "Location.Bookmarks", table: "Browser")
         case .topics: String(localized: "Location.Topics", table: "Browser")
+        case .analytics: String(localized: "Location.Analytics", table: "Browser")
         default: nil
         }
     }
@@ -66,6 +67,7 @@ extension BrowserLocation {
         case .bookmarkTag: "tag"
         case .person: "person"
         case .webPage: "globe"
+        case .analytics: "chart.bar.xaxis"
         default: "number"
         }
     }

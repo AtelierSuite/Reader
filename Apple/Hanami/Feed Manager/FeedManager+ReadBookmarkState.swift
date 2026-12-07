@@ -29,6 +29,15 @@ public extension FeedManager {
         updateBadgeCount()
     }
 
+    func recordOpen(_ article: Article) {
+        let articleID = article.id
+        writeArticleState(for: articleID) { databaseManager in
+            try? databaseManager.updateLastAccessed(articleID: articleID)
+        } completion: { [weak self] in
+            self?.recentsRevision += 1
+        }
+    }
+
     func toggleRead(_ article: Article) {
         let articleID = article.id
         let newState = !isRead(article)

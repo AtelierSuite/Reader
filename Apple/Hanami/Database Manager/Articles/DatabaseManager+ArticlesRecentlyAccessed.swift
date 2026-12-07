@@ -4,15 +4,39 @@ import Foundation
 public nonisolated extension DatabaseManager {
 
     func updateLastAccessed(articleID id: Int64) throws {
-        let target = articles.filter(articleID == id)
-        try database.run(target.update(articleLastAccessed <- Date().timeIntervalSince1970))
+        let now = Date().timeIntervalSince1970
+        let deduplicationCutoff = now - 300
+        try database.run(
+            """
+            UPDATE articles
+            SET last_accessed = ?,
+                first_opened_at = COALESCE(first_opened_at, ?),
+                open_count = COALESCE(open_count, 0) + 1
+            WHERE id = ?
+            """,
+            now, now, id
+        )
+        try database.run(
+            """
+            INSERT INTO reading_events (article_id, feed_id, opened_at)
+            SELECT id, feed_id, ?
+            FROM articles
+            WHERE id = ?
+              AND NOT EXISTS (
+                  SELECT 1 FROM reading_events
+                  WHERE article_id = ? AND opened_at >= ?
+              )
+            """,
+            now, id, id, deduplicationCutoff
+        )
     }
 
     /// Batched counterpart of `updateLastAccessed(articleID:)`.
     func updateLastAccessed(articleIDs ids: [Int64]) throws {
         guard !ids.isEmpty else { return }
+        let now = Date().timeIntervalSince1970
         let target = articles.filter(ids.contains(articleID))
-        try database.run(target.update(articleLastAccessed <- Date().timeIntervalSince1970))
+        try database.run(target.update(articleLastAccessed <- now))
     }
 
     func recentlyAccessedArticles(limit: Int = 20) throws -> [Article] {

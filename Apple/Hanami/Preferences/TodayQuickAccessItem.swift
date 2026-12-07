@@ -5,6 +5,7 @@ public nonisolated enum TodayQuickAccessItem: Hashable, Sendable, Identifiable {
     case allContent
     case bookmarks
     case topics
+    case analytics
     case feedSection(FeedSection)
     case list(Int64)
 
@@ -14,6 +15,7 @@ public nonisolated enum TodayQuickAccessItem: Hashable, Sendable, Identifiable {
         case .allContent: "allContent"
         case .bookmarks: "bookmarks"
         case .topics: "topics"
+        case .analytics: "analytics"
         case .feedSection(let section): "section.\(section.rawValue)"
         case .list(let listID): "list.\(listID)"
         }

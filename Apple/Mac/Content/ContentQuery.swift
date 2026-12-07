@@ -104,7 +104,7 @@ struct ContentQuery {
             return await Task.detached(priority: .userInitiated) {
                 request.articles(in: database)
             }.value
-        case .article, .topics, .webPage:
+        case .article, .topics, .analytics, .webPage:
             return []
         }
     }
@@ -121,7 +121,7 @@ struct ContentQuery {
             bookmarkArticles(for: location)
         case .search, .topic, .person:
             matchingArticles(for: location)
-        case .article, .topics, .webPage:
+        case .article, .topics, .analytics, .webPage:
             []
         }
     }

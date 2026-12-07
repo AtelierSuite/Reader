@@ -52,6 +52,8 @@ public nonisolated extension DatabaseManager {
     var articleEntitiesProcessed: SQLite.Expression<Bool> { SQLite.Expression<Bool>("entities_processed") }
     var articleSimilarComputed: SQLite.Expression<Bool> { SQLite.Expression<Bool>("similar_computed") }
     var articleLastAccessed: SQLite.Expression<Double?> { SQLite.Expression<Double?>("last_accessed") }
+    var articleFirstOpenedAt: SQLite.Expression<Double?> { SQLite.Expression<Double?>("first_opened_at") }
+    var articleOpenCount: SQLite.Expression<Int> { SQLite.Expression<Int>("open_count") }
     var articleDownloadPath: SQLite.Expression<String?> { SQLite.Expression<String?>("download_path") }
     var articleTranscriptJSON: SQLite.Expression<String?> { SQLite.Expression<String?>("transcript_json") }
     var articleCommentsFetchedAt: SQLite.Expression<Double?> { SQLite.Expression<Double?>("comments_fetched_at") }
@@ -212,6 +214,14 @@ public nonisolated extension DatabaseManager {
     var metricAverageDurationMs: SQLite.Expression<Double> { SQLite.Expression<Double>("avg_duration_ms") }
     var metricSampleCount: SQLite.Expression<Int> { SQLite.Expression<Int>("sample_count") }
     var metricLastRecordedAt: SQLite.Expression<Double> { SQLite.Expression<Double>("last_recorded_at") }
+
+    // MARK: - Reading Events
+
+    var readingEvents: Table { Table("reading_events") }
+    var readingEventID: SQLite.Expression<Int64> { SQLite.Expression<Int64>("id") }
+    var readingEventArticleID: SQLite.Expression<Int64> { SQLite.Expression<Int64>("article_id") }
+    var readingEventFeedID: SQLite.Expression<Int64> { SQLite.Expression<Int64>("feed_id") }
+    var readingEventOpenedAt: SQLite.Expression<Double> { SQLite.Expression<Double>("opened_at") }
 
     // MARK: - Feed HTTP Validators
 

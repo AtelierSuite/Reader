@@ -15,6 +15,7 @@ enum BrowserLocation: Hashable {
     case bookmarkFolder(Int64)
     case bookmarkTag(Int64)
     case topics
+    case analytics
     case topic(String)
     case person(String)
     /// A page that isn't content Sakura has saved, as `sakura://open` and
@@ -37,6 +38,7 @@ extension BrowserLocation {
         case .bookmarkFolder(let folderID): "bookmarkFolder:\(folderID)"
         case .bookmarkTag(let tagID): "bookmarkTag:\(tagID)"
         case .topics: "topics"
+        case .analytics: "analytics"
         case .topic(let name): "topic:\(name)"
         case .person(let name): "person:\(name)"
         case .webPage(let url, let mode, let textMode): "webPage:\(mode.rawValue),\(textMode.rawValue)|\(url)"
@@ -49,6 +51,7 @@ extension BrowserLocation {
         case "allContent": self = .allContent
         case "bookmarks": self = .bookmarks
         case "topics": self = .topics
+        case "analytics": self = .analytics
         default:
             let parts = token.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
             guard parts.count == 2 else { return nil }

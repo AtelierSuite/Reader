@@ -15,7 +15,7 @@ extension BrowserLocation {
             feedManager.lists.first { $0.id == listID }.map(feedManager.pageKey(for:))
         case .topic(let name):
             ContentPageKey.topic(name)
-        case .bookmarks, .search, .article, .bookmarkFolder, .bookmarkTag, .topics, .person, .webPage:
+        case .bookmarks, .search, .article, .bookmarkFolder, .bookmarkTag, .topics, .analytics, .person, .webPage:
             nil
         }
     }

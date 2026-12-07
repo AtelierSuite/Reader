@@ -15,6 +15,7 @@ nonisolated extension DatabaseManager {
         try createPodcastTranscriptsTable()
         try createPodcastAutoDownloadsTable()
         migrateNotificationColumns()
+        migrateReadingTracking()
     }
 
     private func createCoreTables() throws {
@@ -83,6 +84,8 @@ nonisolated extension DatabaseManager {
             table.column(articleCustomTitle)
             table.column(articlePreviewFetchState, defaultValue: 0)
             table.column(articlePreviewFetchedAt)
+            table.column(articleFirstOpenedAt)
+            table.column(articleOpenCount, defaultValue: 0)
         })
     }
 
@@ -217,6 +220,14 @@ nonisolated extension DatabaseManager {
             table.column(validatorLastModified)
             table.column(validatorBodyHash)
         })
+        try database.run(readingEvents.create(ifNotExists: true) { table in
+            table.column(readingEventID, primaryKey: .autoincrement)
+            table.column(readingEventArticleID)
+            table.column(readingEventFeedID)
+            table.column(readingEventOpenedAt)
+        })
+        try database.run(readingEvents.createIndex(readingEventOpenedAt, ifNotExists: true))
+        try database.run(readingEvents.createIndex(readingEventArticleID, readingEventOpenedAt, ifNotExists: true))
     }
 
     private func createNLPTables() throws {

@@ -1,0 +1,23 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="backCard" x1="12" y1="12" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="frontCard" x1="14" y1="14" x2="50" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+    <linearGradient id="silkRibbon" x1="34" y1="10" x2="46" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF5E7E"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="14" width="36" height="42" rx="7" transform="rotate(-7 10 14)" fill="url(#backCard)"/>
+  <rect x="16" y="12" width="36" height="42" rx="7" fill="url(#frontCard)" stroke="#F59E0B" stroke-width="1.8"/>
+  <path d="M35 12H45V34.2C45 35.1 43.9 35.6 43.2 35L40 32.3L36.8 35C36.1 35.6 35 35.1 35 34.2V12Z" fill="url(#silkRibbon)"/>
+  <line x1="22" y1="24" x2="31" y2="24" stroke="#D97706" stroke-width="2.6" stroke-linecap="round"/>
+  <line x1="22" y1="31" x2="31" y2="31" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round"/>
+  <line x1="22" y1="41" x2="45" y2="41" stroke="#D97706" stroke-width="2.6" stroke-linecap="round"/>
+  <line x1="22" y1="47" x2="38" y2="47" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

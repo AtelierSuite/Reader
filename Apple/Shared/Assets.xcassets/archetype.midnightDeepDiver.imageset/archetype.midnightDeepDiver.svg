@@ -1,0 +1,23 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="moonGrad" x1="20" y1="6" x2="44" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="bookLeft" x1="10" y1="35" x2="32" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#4338CA"/>
+    </linearGradient>
+    <linearGradient id="bookRight" x1="32" y1="35" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+  </defs>
+  <path d="M35.5 7.5A12 12 0 1 0 43.2 26.7A9.6 9.6 0 1 1 35.5 7.5Z" fill="url(#moonGrad)"/>
+  <path d="M10 38C10 35.8 11.8 34 14 34H26C29.3 34 32 36.7 32 40V55C32 52.8 29.8 51 27 51H14C11.8 51 10 49.2 10 47V38Z" fill="url(#bookLeft)"/>
+  <path d="M54 38C54 35.8 52.2 34 50 34H38C34.7 34 32 36.7 32 40V55C32 52.8 34.2 51 37 51H50C52.2 51 54 49.2 54 47V38Z" fill="url(#bookRight)"/>
+  <line x1="15" y1="40" x2="26" y2="40" stroke="#E0E7FF" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="15" y1="45" x2="24" y2="45" stroke="#C7D2FE" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="38" y1="40" x2="49" y2="40" stroke="#F3E8FF" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="38" y1="45" x2="47" y2="45" stroke="#DDD6FE" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

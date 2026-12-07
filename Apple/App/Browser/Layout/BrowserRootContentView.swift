@@ -53,6 +53,12 @@ struct BrowserRootContentView: View {
                     title: String(localized: "Location.Topics", table: "Browser"),
                     symbolName: "number"
                 )
+        case .analytics:
+            AnalyticsPageView()
+                .browserPage(
+                    title: String(localized: "Location.Analytics", table: "Browser"),
+                    symbolName: "chart.bar.xaxis"
+                )
         case .search(let query):
             BrowserSearchResultsView(query: query)
                 .browserPage(
