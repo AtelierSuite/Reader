@@ -76,8 +76,11 @@ extension ContentListViewController {
         }
     }
 
-    private func loadMoreIfAvailable() {
-        guard presentation.canLoadMore(allArticles) else { return }
+    func loadMoreIfAvailable() {
+        guard presentation.canLoadMore(allArticles) else {
+            loadNextQueryPageIfFilled()
+            return
+        }
         presentation.loadMore(of: allArticles)
         applyRowChanges(to: presentation.present(allArticles))
         reloadVisibleRows()

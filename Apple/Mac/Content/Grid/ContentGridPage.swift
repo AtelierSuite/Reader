@@ -14,6 +14,8 @@ struct ContentGridPage: View {
     @State private var allArticles: [Article] = []
     @State private var presentation = ContentPresentation()
     @State private var presentedLocation: BrowserLocation?
+    @State private var queryLimit = ContentQuery.pageSize
+    @State private var revealsNextBatchAfterLoad = false
 
     var body: some View {
         Group {
@@ -32,7 +34,10 @@ struct ContentGridPage: View {
             }
         }
         .environment(feedManager)
-        .task(id: "\(location.persistenceToken)|\(revisions.dataRevision)") {
+        .task(id: "\(location.persistenceToken)|\(revisions.dataRevision)|\(queryLimit)") {
+            if presentedLocation != location {
+                ContentQuery.resetLimit(for: location)
+            }
             let loaded = await ContentQuery(feedManager: feedManager).loadArticles(for: location)
             guard !Task.isCancelled else { return }
             if presentedLocation == location {
@@ -43,6 +48,12 @@ struct ContentGridPage: View {
             }
             allArticles = loaded
             articles = presentation.present(loaded)
+            queryLimit = ContentQuery.limit(for: location)
+            if revealsNextBatchAfterLoad, presentation.canLoadMore(loaded) {
+                presentation.loadMore(of: loaded)
+                articles = presentation.present(loaded)
+            }
+            revealsNextBatchAfterLoad = false
         }
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
             restartIfSettingsChanged()
@@ -65,8 +76,14 @@ struct ContentGridPage: View {
     }
 
     private func loadMoreIfNearEnd(_ article: Article) {
-        guard articles.suffix(Self.prefetchItems).contains(where: { $0.id == article.id }),
-              presentation.canLoadMore(allArticles) else { return }
+        guard articles.suffix(Self.prefetchItems).contains(where: { $0.id == article.id }) else { return }
+        guard presentation.canLoadMore(allArticles) else {
+            if ContentQuery.raiseLimitIfFilled(for: location, loadedCount: allArticles.count) {
+                revealsNextBatchAfterLoad = true
+                queryLimit = ContentQuery.limit(for: location)
+            }
+            return
+        }
         presentation.loadMore(of: allArticles)
         articles = presentation.present(allArticles)
     }
