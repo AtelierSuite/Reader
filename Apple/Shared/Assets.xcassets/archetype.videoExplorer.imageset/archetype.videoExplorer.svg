@@ -1,0 +1,16 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="screenGrad" x1="8" y1="14" x2="56" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF5858"/>
+      <stop offset="100%" stop-color="#F09819"/>
+    </linearGradient>
+    <linearGradient id="badgeGrad" x1="40" y1="6" x2="58" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+  </defs>
+  <rect x="7" y="16" width="50" height="36" rx="11" fill="url(#screenGrad)"/>
+  <path d="M27 26.5C27 25.1 28.5 24.2 29.7 24.9L41.5 31.9C42.7 32.6 42.7 34.4 41.5 35.1L29.7 42.1C28.5 42.8 27 41.9 27 40.5V26.5Z" fill="#FFFFFF"/>
+  <path d="M51 8L52.6 12.4L57 14L52.6 15.6L51 20L49.4 15.6L45 14L49.4 12.4L51 8Z" fill="url(#badgeGrad)"/>
+  <circle cx="13" cy="11" r="2.8" fill="#FBBF24"/>
+</svg>

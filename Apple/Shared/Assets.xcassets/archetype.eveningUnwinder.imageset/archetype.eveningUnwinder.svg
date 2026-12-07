@@ -1,0 +1,20 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sunsetDisc" x1="32" y1="8" x2="32" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF9A9E"/>
+      <stop offset="100%" stop-color="#FECFEF"/>
+    </linearGradient>
+    <linearGradient id="cupBody" x1="14" y1="28" x2="46" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EC4899"/>
+      <stop offset="100%" stop-color="#9333EA"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="24" r="14" fill="url(#sunsetDisc)"/>
+  <path d="M24 14C24 11.5 26 10.5 26 8" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M32 13C32 10.5 34 9.5 34 7" stroke="#EC4899" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M40 14C40 11.5 42 10.5 42 8" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M44 33H49C52.3 33 55 35.7 55 39C55 42.3 52.3 45 49 45H44" stroke="#A855F7" stroke-width="4" stroke-linecap="round"/>
+  <path d="M14 29H46V42C46 49.2 40.2 55 33 55H27C19.8 55 14 49.2 14 42V29Z" fill="url(#cupBody)"/>
+  <ellipse cx="30" cy="29" rx="16" ry="3.5" fill="#FDE68A"/>
+  <rect x="11" y="54" width="38" height="4" rx="2" fill="#F472B6"/>
+</svg>

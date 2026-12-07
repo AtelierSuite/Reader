@@ -40,10 +40,11 @@ struct AnalyticsMacRecapPosterView: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Image(systemName: analytics.archetype.symbolName)
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(.white)
+                HStack(spacing: 10) {
+                    Image(analytics.archetype.assetName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 38, height: 38)
                     Text(archetypeTitle)
                         .font(.title2.weight(.heavy))
                         .foregroundStyle(.white)

@@ -1,0 +1,17 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="flameOuter" x1="32" y1="6" x2="32" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF4B6E"/>
+      <stop offset="55%" stop-color="#FF7A2F"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="flameInner" x1="32" y1="24" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF07C"/>
+      <stop offset="100%" stop-color="#F97316"/>
+    </linearGradient>
+  </defs>
+  <path d="M34.5 7C34.5 7 46 16.5 46 30.5C46 33.2 45.4 35.8 44.3 38.1C46.5 36.1 48 33.1 48 29.5C51.2 33.4 52 37.8 52 41C52 50.4 43.3 57 32 57C20.7 57 12 50.2 12 40.2C12 31.5 18.2 24.5 22.8 19.8C22.2 23.4 23.8 26.8 26.2 28.2C25.2 20.5 28.6 12.2 34.5 7Z" fill="url(#flameOuter)"/>
+  <path d="M33.2 25C33.2 25 41 31.8 41 40.8C41 47.4 37.1 52 32 52C26.9 52 23 47.4 23 41.2C23 36.2 26.2 32.3 28.8 29.8C28.5 32.1 29.6 34.2 31.2 35C30.8 31.2 31.4 27.6 33.2 25Z" fill="url(#flameInner)"/>
+  <path d="M13 12L14.4 15.6L18 17L14.4 18.4L13 22L11.6 18.4L8 17L11.6 15.6L13 12Z" fill="#FBBF24"/>
+  <circle cx="52" cy="18" r="2.5" fill="#FB7185"/>
+</svg>

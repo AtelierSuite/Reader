@@ -173,6 +173,10 @@ public nonisolated enum ReaderArchetype: String, Equatable, Sendable {
         }
     }
 
+    public var assetName: String {
+        "archetype.\(rawValue)"
+    }
+
     public static func resolve(
         persona: ReadingPersona?,
         currentStreak: Int,

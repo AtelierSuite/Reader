@@ -22,10 +22,11 @@ struct AnalyticsHeroCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: analytics.archetype.symbolName)
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(archetypeColor)
+            HStack(alignment: .center, spacing: 14) {
+                Image(analytics.archetype.assetName)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 48, height: 48)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(archetypeTitle)

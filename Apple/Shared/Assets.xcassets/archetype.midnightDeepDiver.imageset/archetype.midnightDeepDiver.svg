@@ -1,0 +1,26 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="moonGrad" x1="18" y1="8" x2="46" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE680"/>
+      <stop offset="100%" stop-color="#FFA94D"/>
+    </linearGradient>
+    <linearGradient id="bookLeft" x1="10" y1="34" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7B61FF"/>
+      <stop offset="100%" stop-color="#4B32C3"/>
+    </linearGradient>
+    <linearGradient id="bookRight" x1="32" y1="34" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#6D4AFF"/>
+    </linearGradient>
+  </defs>
+  <path d="M35.5 9C27.5 10.2 21.5 17.1 21.5 25.4C21.5 34.6 28.9 42 38.1 42C42.5 42 46.5 40.3 49.5 37.5C46.9 38.4 44.1 38.6 41.3 37.9C33.8 36 29.3 28.4 31.2 20.9C32.1 17.2 34.4 14.1 37.4 12.1C36.8 11 36.1 9.9 35.5 9Z" fill="url(#moonGrad)"/>
+  <path d="M46 11L47.3 14.7L51 16L47.3 17.3L46 21L44.7 17.3L41 16L44.7 14.7L46 11Z" fill="#FFD452"/>
+  <circle cx="15" cy="18" r="2.2" fill="#C4B5FD"/>
+  <circle cx="53" cy="26" r="1.8" fill="#FDE68A"/>
+  <path d="M10 38C10 35.8 11.8 34 14 34H26C29.3 34 32 36.7 32 40V55C32 52.8 29.8 51 27 51H14C11.8 51 10 49.2 10 47V38Z" fill="url(#bookLeft)"/>
+  <path d="M54 38C54 35.8 52.2 34 50 34H38C34.7 34 32 36.7 32 40V55C32 52.8 34.2 51 37 51H50C52.2 51 54 49.2 54 47V38Z" fill="url(#bookRight)"/>
+  <line x1="15" y1="40" x2="26" y2="40" stroke="#DDD6FE" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="15" y1="45" x2="24" y2="45" stroke="#C4B5FD" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="38" y1="40" x2="49" y2="40" stroke="#EDE9FE" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="38" y1="45" x2="47" y2="45" stroke="#DDD6FE" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

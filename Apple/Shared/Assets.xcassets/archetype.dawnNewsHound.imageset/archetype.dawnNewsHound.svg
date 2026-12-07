@@ -1,0 +1,29 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sunGrad" x1="32" y1="14" x2="32" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFD452"/>
+      <stop offset="100%" stop-color="#FF6B35"/>
+    </linearGradient>
+    <linearGradient id="paperGrad" x1="12" y1="36" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF5EB"/>
+      <stop offset="100%" stop-color="#FFD8BE"/>
+    </linearGradient>
+    <linearGradient id="accentWave" x1="8" y1="38" x2="56" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF5E7E"/>
+      <stop offset="100%" stop-color="#FF9F43"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#FFB830" stroke-width="3.2" stroke-linecap="round">
+    <line x1="32" y1="7" x2="32" y2="12"/>
+    <line x1="15" y1="14" x2="18.5" y2="17.5"/>
+    <line x1="49" y1="14" x2="45.5" y2="17.5"/>
+    <line x1="8" y1="29" x2="13" y2="29"/>
+    <line x1="56" y1="29" x2="51" y2="29"/>
+  </g>
+  <path d="M18 35C18 27.268 24.268 21 32 21C39.732 21 46 27.268 46 35H18Z" fill="url(#sunGrad)"/>
+  <rect x="11" y="34" width="42" height="21" rx="5" fill="url(#paperGrad)" stroke="#F4A261" stroke-width="2"/>
+  <path d="M11 39C11 36.2386 13.2386 34 16 34H48C50.7614 34 53 36.2386 53 39V40H11V39Z" fill="url(#accentWave)"/>
+  <rect x="16" y="44" width="12" height="7" rx="2" fill="#FF7B54"/>
+  <rect x="32" y="44" width="16" height="2.6" rx="1.3" fill="#D98254"/>
+  <rect x="32" y="48.5" width="12" height="2.6" rx="1.3" fill="#E8A582"/>
+</svg>
