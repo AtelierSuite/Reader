@@ -1,6 +1,6 @@
 <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="screenGrad" x1="7" y1="14" x2="57" y2="52" gradientUnits="userSpaceOnUse">
+    <linearGradient id="screenGrad" x1="7" y1="14" x2="57" y2="50" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#FF5858"/>
       <stop offset="100%" stop-color="#F09819"/>
     </linearGradient>
@@ -11,5 +11,5 @@
   </defs>
   <rect x="7" y="14" width="50" height="36" rx="11" fill="url(#screenGrad)"/>
   <rect x="7" y="14" width="50" height="18" rx="11" fill="url(#screenSheen)"/>
-  <path d="M26.5 24.8C26.5 23.3 28.1 22.4 29.4 23.1L42 30.3C43.3 31 43.3 33 42 33.7L29.4 40.9C28.1 41.6 26.5 40.7 26.5 39.2V24.8Z" fill="#FFFFFF"/>
+  <path d="M26 24.7C26 23.2 27.6 22.3 28.9 23L41 30.3C42.3 31 42.3 33 41 33.7L28.9 41C27.6 41.7 26 40.8 26 39.3V24.7Z" fill="#FFFFFF"/>
 </svg>
