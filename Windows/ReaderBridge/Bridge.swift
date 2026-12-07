@@ -13,6 +13,7 @@ final class Bridge {
     private var nextJobID = 1
     private var observedRevision = -1
     private var observedRefresh: (Int, Int, Bool) = (0, 0, false)
+    private var lastAnnouncementDrain = Date.distantPast
 
     func handle(_ request: Data, payload: Data?) -> (Data, Data?) {
         do {
@@ -42,7 +43,22 @@ final class Bridge {
             }
         }
         #if !canImport(Darwin)
-        if feedManager != nil { PortableDefaults.saveIfChanged() }
+        if feedManager != nil {
+            PortableDefaults.saveIfChanged()
+        }
+        if feedManager != nil, Date().timeIntervalSince(lastAnnouncementDrain) > 1 {
+            lastAnnouncementDrain = Date()
+            Task { @MainActor in
+                let (announcements, silenced) = await NewContentNotifier.shared.drain()
+                for announcement in announcements {
+                    self.events.append([
+                        "type": "notify", "id": announcement.articleID, "feedID": announcement.feedID,
+                        "title": announcement.title, "subtitle": announcement.subtitle ?? NSNull(), "body": announcement.body,
+                    ])
+                }
+                for feedID in silenced { self.events.append(["type": "silence", "feedID": feedID]) }
+            }
+        }
         #endif
         let drained = events
         events.removeAll()
@@ -194,6 +210,16 @@ final class Bridge {
                 await location.refresh(in: manager)
                 return nil
             }, nil)
+        case "article":
+            return (Encoding.article(try article(json), in: try manager), nil)
+        case "refreshNotifying":
+            let manager = try manager
+            return (job {
+                await manager.refreshFeeds(scope: "Notifications", feeds: manager.notifyingFeeds)
+                return nil
+            }, nil)
+        case "notificationCheckInterval":
+            return (NewContentNotifications.activeCheckIntervalMinutes() ?? 0, nil)
         case "discover":
             guard let input = json["url"] as? String else { throw BridgeError.missing("url") }
             return (job { await Discovery.feeds(for: input).map(Encoding.discovered) }, nil)

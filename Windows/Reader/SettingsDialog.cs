@@ -15,7 +15,7 @@ public sealed class SettingsDialog : ContentDialog
         "BackgroundRefresh.Enabled", "BackgroundRefresh.Interval", "Reading.LinkOpenMode",
         "Cleanup.Automatic.Enabled", "Cleanup.Automatic.Cutoff", "Cleanup.Automatic.IncludeBookmarks",
         "Display.UnreadBadgeMode", "Articles.BatchingMode", "Display.ScrollMarkAsRead", "Articles.DoomscrollingMode",
-        ExcludedSites.StorageKey,
+        ExcludedSites.StorageKey, "Notifications.Enabled", "Notifications.CheckInterval",
     ];
 
     readonly EngineClient engine;
@@ -28,6 +28,8 @@ public sealed class SettingsDialog : ContentDialog
 
     public bool Changed { get; private set; }
 
+    public IReadOnlyCollection<Feed> Feeds { get; init; } = [];
+
     public SettingsDialog(EngineClient engine, Func<Task> importOPML, Func<Task> exportOPML, Func<string, (string Title, string Glyph)> describe)
     {
         this.engine = engine;
@@ -38,7 +40,7 @@ public sealed class SettingsDialog : ContentDialog
         CloseButtonText = Loc.T("Shared.Done");
         DefaultButton = ContentDialogButton.Close;
         Resources["ContentDialogMaxWidth"] = 640.0;
-        foreach (var key in new[] { "Refreshing", "Browsing", "Sidebar", "Data" })
+        foreach (var key in new[] { "Refreshing", "Notifications", "Browsing", "Sidebar", "Data" })
         {
             tabs.Items.Add(new SelectorBarItem { Text = S($"Section.{key}"), Tag = key, IsSelected = key == "Refreshing" });
         }
@@ -85,6 +87,7 @@ public sealed class SettingsDialog : ContentDialog
             "Browsing" => Browsing(),
             "Data" => Data(),
             "Sidebar" => Sidebar(),
+            "Notifications" => Notifications(),
             _ => Refreshing(),
         };
     }
@@ -113,6 +116,44 @@ public sealed class SettingsDialog : ContentDialog
             })),
             Forms.Row(S("FetchInterval"), interval),
         ]));
+        return page;
+    }
+
+    UIElement Notifications()
+    {
+        var page = Forms.Page();
+        var enabled = Bool("Notifications.Enabled", true);
+        var interval = Forms.Choice([("30", S("Refresh.30min")), ("60", S("Refresh.1hour"))],
+            Number("Notifications.CheckInterval", 60) == 30 ? "30" : "60", id => Set("Notifications.CheckInterval", int.Parse(id)));
+        interval.IsEnabled = enabled;
+        var feedList = new StackPanel { Spacing = 2 };
+        foreach (var feed in Feeds.OrderBy(feed => feed.Title, StringComparer.CurrentCultureIgnoreCase))
+        {
+            var label = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            label.Children.Add(new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(4), Child = new Image { Source = FeedIcons.For(feed) } });
+            label.Children.Add(new TextBlock { Text = feed.Title, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
+            var toggle = new CheckBox { Content = label, IsChecked = feed.Notifies };
+            toggle.Click += (_, _) =>
+            {
+                feed.Notifies = toggle.IsChecked == true;
+                Changed = true;
+                _ = engine.Call("updateFeed", new JsonObject { ["id"] = feed.Id, ["notifies"] = feed.Notifies });
+            };
+            feedList.Children.Add(toggle);
+        }
+        feedList.IsHitTestVisible = enabled;
+        feedList.Opacity = enabled ? 1 : 0.5;
+        page.Children.Add(Forms.Section(S("Section.Notifications"), [
+            Forms.Row(S("Notifications.Enabled"), Forms.Switch(enabled, on =>
+            {
+                interval.IsEnabled = on;
+                feedList.IsHitTestVisible = on;
+                feedList.Opacity = on ? 1 : 0.5;
+                Set("Notifications.Enabled", on);
+            })),
+            Forms.Row(S("Notifications.CheckInterval"), interval),
+        ]));
+        page.Children.Add(Forms.Section(S("Notifications.Feeds"), [feedList]));
         return page;
     }
 

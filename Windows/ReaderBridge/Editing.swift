@@ -72,6 +72,9 @@ enum Editing {
         if let muted = json["muted"] as? Bool, muted != feed.isMuted {
             manager.toggleMuted(feed)
         }
+        if let notifies = json["notifies"] as? Bool, notifies != feed.notifiesNewContent {
+            manager.setNotifiesNewContent(notifies, for: feed)
+        }
         if let openMode = json["openMode"] as? String {
             manager.setFeedSetting(openMode, forKey: FeedSyncedSettings.openModeKey(feedID: feed.id), feedID: feed.id)
         }

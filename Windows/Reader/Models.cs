@@ -18,6 +18,7 @@ public sealed class Feed
     public string? IconUrl;
     public string Section = "feeds";
     public bool Muted;
+    public bool Notifies;
     public int Unread;
     public string? OpenMode;
     public bool NeedsIconLookup;
@@ -34,6 +35,7 @@ public sealed class Feed
         IconUrl = e.GetProperty("iconURL").ValueKind == JsonValueKind.String ? e.GetProperty("iconURL").GetString() : null,
         Section = e.GetProperty("section").GetString() ?? "feeds",
         Muted = e.GetProperty("muted").GetBoolean(),
+        Notifies = e.TryGetProperty("notifies", out var notifies) && notifies.ValueKind == JsonValueKind.True,
         Unread = e.GetProperty("unread").GetInt32(),
         OpenMode = Json.String(e, "openMode"),
         NeedsIconLookup = e.TryGetProperty("needsIconLookup", out var lookup) && lookup.ValueKind == JsonValueKind.True,

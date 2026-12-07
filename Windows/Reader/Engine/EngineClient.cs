@@ -37,6 +37,8 @@ public sealed unsafe class EngineClient
     public event Action? Changed;
     /// Refresh progress: completed, total, still loading.
     public event Action<int, int, bool>? RefreshProgress;
+    /// New content in a feed with notifications on, or a feed whose notifications were turned off.
+    public event Action<JsonElement>? Notification;
 
     public EngineClient(DispatcherQueue ui)
     {
@@ -83,6 +85,11 @@ public sealed unsafe class EngineClient
             else if (type == "changed")
             {
                 ui.TryEnqueue(() => Changed?.Invoke());
+            }
+            else if (type is "notify" or "silence")
+            {
+                var notification = e.Clone();
+                ui.TryEnqueue(() => Notification?.Invoke(notification));
             }
             else if (type == "refresh")
             {

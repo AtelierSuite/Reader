@@ -41,7 +41,8 @@ public partial class App : Application
         var arguments = Environment.GetCommandLineArgs();
         var mainWindow = new MainWindow(arguments.Skip(1).FirstOrDefault(argument => !argument.StartsWith("--")));
         window = mainWindow;
-        instance.Activated += (_, _) => mainWindow.DispatcherQueue.TryEnqueue(mainWindow.ShowFromTray);
+        instance.Activated += (_, activation) => mainWindow.DispatcherQueue.TryEnqueue(() => mainWindow.HandleActivation(activation));
         window.Activate();
+        if (instance.GetActivatedEventArgs() is { Kind: ExtendedActivationKind.AppNotification } launch) mainWindow.HandleActivation(launch);
     }
 }

@@ -98,6 +98,7 @@ public sealed partial class MainWindow : Window
         SetUpShortcuts();
         SetUpPageNavigation();
         SetUpBackground();
+        SetUpNotifications();
         _ = Start(openPath);
     }
 
@@ -115,6 +116,8 @@ public sealed partial class MainWindow : Window
         SelectLocation(location);
         await LoadContent();
         await LoadSettings();
+        await ScheduleNotificationChecks();
+        await DidStart();
         if (openPath != null && File.Exists(openPath)) await ImportOPML(openPath);
         else if (Setting("App.FetchOnStartup", true)) await Refresh("allContent");
         if (Setting("Cleanup.Automatic.Enabled", false))
@@ -188,10 +191,12 @@ public sealed partial class MainWindow : Window
         {
             XamlRoot = Root.XamlRoot,
             RequestedTheme = Root.ActualTheme,
+            Feeds = feeds.Values.ToList(),
         };
         await Present(dialog);
         if (!dialog.Changed) return;
         await LoadSettings();
+        await ScheduleNotificationChecks();
         await LoadSidebar();
         await LoadContent(keepSelection: true);
     }
@@ -1212,6 +1217,7 @@ public sealed partial class MainWindow : Window
             menu.Items.Add(Item(Loc.T("Feeds", "FeedMenu.Edit"), () => _ = EditFeed(feed, EditFeedDialog.Tab.About), "\uE70F"));
             menu.Items.Add(Item(Loc.T("Feeds", "FeedMenu.Rules"), () => _ = EditFeed(feed, EditFeedDialog.Tab.Rules), "\uE71C"));
             menu.Items.Add(Item(Loc.T("Feeds", "FeedMenu.AddToList"), () => _ = EditFeed(feed, EditFeedDialog.Tab.Lists), "\uE8F4"));
+            menu.Items.Add(Item(Loc.T("Feeds", feed.Notifies ? "FeedHeader.Notify.Off" : "FeedHeader.Notify.On"), () => _ = SetNotifies(feed, !feed.Notifies), feed.Notifies ? "\uE7ED" : "\uEA8F"));
             menu.Items.Add(Item(Loc.T("Feeds", feed.Muted ? "FeedMenu.Unmute" : "FeedMenu.Mute"), () => _ = SetMuted(feed, !feed.Muted), feed.Muted ? "\uE767" : "\uE74F"));
             menu.Items.Add(Item(Loc.T("Articles", "Article.OpenInBrowser"), () => OpenLink(feed.SiteUrl), "\uE774"));
             menu.Items.Add(Item(Loc.T("Articles", "Article.CopyLink"), () =>
