@@ -297,7 +297,6 @@
 				Settings/Dependency.swift,
 				"Settings/Dependency+AdblockResources.swift",
 				"Settings/Dependency+BraveMediaBackgrounding.swift",
-				Settings/Focus/FocusSettingsView.swift,
 				Settings/Integrations/ArchivePh/ArchivePhAddress.swift,
 				Settings/Integrations/Bluesky/BlueskyLoginView.swift,
 				Settings/Integrations/Bluesky/BlueskySavedFeedsSheet.swift,
