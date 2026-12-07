@@ -89,6 +89,14 @@ public sealed class PodcastDownloads
         Changed?.Invoke(id);
     }
 
+    public void ForgetAll()
+    {
+        foreach (var cancellation in running.Values) cancellation.Cancel();
+        var ids = completed.Keys.ToList();
+        completed.Clear();
+        foreach (var id in ids) Changed?.Invoke(id);
+    }
+
     public void Cancel(long id)
     {
         if (running.TryGetValue(id, out var cancellation)) cancellation.Cancel();

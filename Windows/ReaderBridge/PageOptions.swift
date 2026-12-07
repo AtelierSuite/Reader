@@ -52,6 +52,8 @@ struct PageOptions {
     var json: [String: Any] {
         [
             "hidesRead": hidesRead.map { $0 as Any } ?? NSNull(),
+            "canMarkAllRead": location.canMarkAllRead,
+            "bookmarkSort": Bookmarks.sortOrder.rawValue,
             "style": effectiveStyle.rawValue,
             "styles": FeedDisplayStyleSection.allCases.compactMap { section -> [String: Any]? in
                 let styles = section.styles.filter(isAvailable)

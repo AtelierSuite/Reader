@@ -7,7 +7,7 @@ namespace Reader;
 /// The grouped-form pieces the Mac's sheets are built from: titled cards of rows with an optional footer.
 public static class Forms
 {
-    static Brush Secondary => (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
+    public static Brush Secondary => (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
 
     public static StackPanel Page() => new() { Spacing = 18, Padding = new Thickness(2, 4, 2, 8) };
 

@@ -29,6 +29,7 @@
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="1.8.*" />
     <PackageReference Include="Microsoft.WindowsAppSDK.DWrite" Version="1.8.*" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.*" />
+    <PackageReference Include="System.Drawing.Common" Version="10.*" />
   </ItemGroup>
   <ItemGroup>
     <Manifest Include="$(ApplicationManifest)" />
