@@ -1,18 +1,23 @@
 <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="ribbonGrad" x1="16" y1="8" x2="48" y2="56" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FBBF24"/>
-      <stop offset="55%" stop-color="#F59E0B"/>
-      <stop offset="100%" stop-color="#EC4899"/>
+    <linearGradient id="backCard" x1="12" y1="12" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#6366F1"/>
     </linearGradient>
-    <linearGradient id="gemGrad" x1="22" y1="18" x2="42" y2="38" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#60A5FA"/>
-      <stop offset="100%" stop-color="#8B5CF6"/>
+    <linearGradient id="frontCard" x1="14" y1="14" x2="50" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+    <linearGradient id="silkRibbon" x1="34" y1="10" x2="46" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF5E7E"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
     </linearGradient>
   </defs>
-  <path d="M16 14C16 10.6863 18.6863 8 22 8H42C45.3137 8 48 10.6863 48 14V53.5C48 55.2 46.1 56.2 44.7 55.2L32 46.2L19.3 55.2C17.9 56.2 16 55.2 16 53.5V14Z" fill="url(#ribbonGrad)"/>
-  <polygon points="32,17 41,25 32,37 23,25" fill="url(#gemGrad)"/>
-  <polygon points="32,17 36.5,25 32,37 27.5,25" fill="#BFDBFE" fill-opacity="0.45"/>
-  <path d="M53 10L54.4 13.6L58 15L54.4 16.4L53 20L51.6 16.4L48 15L51.6 13.6L53 10Z" fill="#FDE047"/>
-  <circle cx="10" cy="22" r="2.4" fill="#F472B6"/>
+  <rect x="10" y="14" width="36" height="42" rx="7" transform="rotate(-7 10 14)" fill="url(#backCard)"/>
+  <rect x="16" y="12" width="36" height="42" rx="7" fill="url(#frontCard)" stroke="#F59E0B" stroke-width="1.8"/>
+  <path d="M35 12H45V34.2C45 35.1 43.9 35.6 43.2 35L40 32.3L36.8 35C36.1 35.6 35 35.1 35 34.2V12Z" fill="url(#silkRibbon)"/>
+  <line x1="22" y1="24" x2="31" y2="24" stroke="#D97706" stroke-width="2.6" stroke-linecap="round"/>
+  <line x1="22" y1="31" x2="31" y2="31" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round"/>
+  <line x1="22" y1="41" x2="45" y2="41" stroke="#D97706" stroke-width="2.6" stroke-linecap="round"/>
+  <line x1="22" y1="47" x2="38" y2="47" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round"/>
 </svg>

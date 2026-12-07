@@ -1,20 +1,25 @@
 <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="sunsetDisc" x1="32" y1="8" x2="32" y2="38" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FF9A9E"/>
-      <stop offset="100%" stop-color="#FECFEF"/>
+    <linearGradient id="mugGrad" x1="12" y1="26" x2="46" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F472B6"/>
+      <stop offset="55%" stop-color="#EC4899"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
     </linearGradient>
-    <linearGradient id="cupBody" x1="14" y1="28" x2="46" y2="54" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#EC4899"/>
-      <stop offset="100%" stop-color="#9333EA"/>
+    <linearGradient id="saucerGrad" x1="10" y1="53" x2="50" y2="53" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <linearGradient id="steamGrad" x1="28" y1="9" x2="28" y2="23" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.95"/>
     </linearGradient>
   </defs>
-  <circle cx="32" cy="24" r="14" fill="url(#sunsetDisc)"/>
-  <path d="M24 14C24 11.5 26 10.5 26 8" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M32 13C32 10.5 34 9.5 34 7" stroke="#EC4899" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M40 14C40 11.5 42 10.5 42 8" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M44 33H49C52.3 33 55 35.7 55 39C55 42.3 52.3 45 49 45H44" stroke="#A855F7" stroke-width="4" stroke-linecap="round"/>
-  <path d="M14 29H46V42C46 49.2 40.2 55 33 55H27C19.8 55 14 49.2 14 42V29Z" fill="url(#cupBody)"/>
-  <ellipse cx="30" cy="29" rx="16" ry="3.5" fill="#FDE68A"/>
-  <rect x="11" y="54" width="38" height="4" rx="2" fill="#F472B6"/>
+  <path d="M22 22C22 18.8 25 18.2 25 15C25 12.6 23 11.4 22.5 10" stroke="url(#steamGrad)" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M30 21C30 17.5 33 16.8 33 13.5C33 11 31 9.6 30.5 8" stroke="url(#steamGrad)" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M38 22C38 18.8 41 18.2 41 15C41 12.6 39 11.4 38.5 10" stroke="url(#steamGrad)" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M44 31H48.5C52.1 31 55 33.9 55 37.5C55 41.1 52.1 44 48.5 44H43.5" stroke="#A855F7" stroke-width="4" stroke-linecap="round"/>
+  <path d="M13 28C13 26.9 13.9 26 15 26H43C44.1 26 45 26.9 45 28V39C45 46.2 39.2 52 32 52H26C18.8 52 13 46.2 13 39V28Z" fill="url(#mugGrad)"/>
+  <path d="M18 32V39C18 42.3 20.2 45.2 23.2 46.2" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="2.8" stroke-linecap="round"/>
+  <ellipse cx="29" cy="27.5" rx="14" ry="2.6" fill="#FDE68A"/>
+  <rect x="9" y="53" width="40" height="4.2" rx="2.1" fill="url(#saucerGrad)"/>
 </svg>
