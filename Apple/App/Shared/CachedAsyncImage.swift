@@ -80,6 +80,17 @@ struct CachedAsyncImage<Placeholder: View>: View {
             transaction.animation = nil
             transaction.disablesAnimations = true
         }
+        // Lazy stacks keep scrolled-past views alive, so let go of the decoded
+        // image and pick it back up from the memory cache when it returns.
+        .onAppear {
+            guard image == nil else { return }
+            image = Self.cachedImage(for: url, maxPixelSize: maxPixelSize)
+            loadedURL = image == nil ? nil : url
+        }
+        .onDisappear {
+            image = nil
+            loadedURL = nil
+        }
         .task(id: url, priority: .utility) {
             // State persists across url changes when the view's identity is
             // reused (e.g. lazy containers), so drop the previous url's image.
@@ -106,7 +117,7 @@ struct CachedAsyncImage<Placeholder: View>: View {
         }
     }
 
-    nonisolated private static func cachedImage(for url: URL?, maxPixelSize: CGFloat) -> UIImage? {
+    nonisolated static func cachedImage(for url: URL?, maxPixelSize: CGFloat) -> UIImage? {
         guard let url, !url.absoluteString.hasPrefix("data:") else { return nil }
         return ImageMemoryCache.shared.image(forKey: cacheKey(url, maxPixelSize))
     }
