@@ -48,7 +48,10 @@ foreach ($architecture in $Architecture) {
         $scratch = Join-Path $build "swift-$architecture"
         Invoke-Checked "swift" @(
             "build", "--package-path", $root, "--scratch-path", $scratch, "--build-system", "native",
-            "-c", "release", "--triple", $triple, "--product", "ReaderCore"
+            "-c", "release", "--triple", $triple, "--product", "ReaderCore",
+            # MSVC 14.52's STL rejects the toolchain's bundled Clang 21.
+            "-Xcc", "-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH",
+            "-Xcxx", "-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"
         )
         if (Test-Path $engine) { Remove-Item -Recurse -Force $engine }
         New-Item -ItemType Directory -Force $engine | Out-Null

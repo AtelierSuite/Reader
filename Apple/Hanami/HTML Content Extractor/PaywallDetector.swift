@@ -35,7 +35,7 @@ public nonisolated enum PaywallDetector {
             return true
         }
         guard let extractedText else { return false }
-        let lowered = String(extractedText.prefix(2000)).lowercased()
+        let lowered = (extractedText.prefix(2000) + "\n" + extractedText.suffix(2000)).lowercased()
         return textPatterns.contains(where: lowered.contains)
     }
 
@@ -46,6 +46,10 @@ public nonisolated enum PaywallDetector {
         "id=\"paywall\"",
         "data-paywall="
     ].map { Array($0.utf8) }
+
+    @concurrent public static func htmlSuggestsPaywallOffMainActor(_ html: String) async -> Bool {
+        htmlSuggestsPaywall(html)
+    }
 
     public static func htmlSuggestsPaywall(_ html: String) -> Bool {
         var htmlCopy = html

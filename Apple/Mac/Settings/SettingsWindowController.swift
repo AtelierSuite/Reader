@@ -18,7 +18,6 @@ final class SettingsWindowController: NSWindowController {
             },
             SettingsTab("Section.Browsing", "book") { BrowsingSettingsPane() },
             SettingsTab("Section.Sidebar", "sidebar.left") { SidebarSettingsPane(feedManager: feedManager) },
-            SettingsTab("Section.Focus", "moon") { FocusSettingsPane(feedManager: feedManager) },
             SettingsTab("Section.InsightsAndIntelligence", "sparkles") {
                 IntelligenceSettingsPane(feedManager: feedManager)
             },

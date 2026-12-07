@@ -135,7 +135,9 @@ public extension ContentResolver {
             return false
         }
         result.text = text
-        persistCachedContent(text)
+        if !result.paywalled {
+            persistCachedContent(text)
+        }
         return true
     }
 }

@@ -10,6 +10,11 @@ struct BrowserLocationDescription: Equatable {
     let symbolName: String
     let feed: Feed?
     var feedSection: FeedSection?
+    var siteURL: String?
+
+    var siteHost: String? {
+        siteURL.flatMap { URL(string: $0)?.host() }
+    }
 
     @MainActor
     static func describe(_ location: BrowserLocation, feedManager: FeedManager) -> BrowserLocationDescription {
@@ -123,7 +128,8 @@ struct BrowserLocationDescription: Equatable {
             subtitle: identity.subtitle,
             symbolName: identity.symbolName,
             feed: identity.feedID.flatMap { feedManager.feedsByID[$0] },
-            feedSection: identity.feedSection
+            feedSection: identity.feedSection,
+            siteURL: identity.siteURL
         )
     }
 }
