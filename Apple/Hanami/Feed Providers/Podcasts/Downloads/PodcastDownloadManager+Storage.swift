@@ -8,9 +8,13 @@ public extension PodcastDownloadManager {
 
     nonisolated static var sharedDownloadsDirectory: URL? {
         let fileManager = FileManager.default
+        #if canImport(Darwin)
         guard let container = fileManager.containerURL(
             forSecurityApplicationGroupIdentifier: AppGroup.identifier
         ) else { return nil }
+        #else
+        let container = AppGroup.storageURL
+        #endif
         let dir = container.appendingPathComponent("PodcastDownloads", isDirectory: true)
         if !fileManager.fileExists(atPath: dir.path) {
             try? fileManager.createDirectory(at: dir, withIntermediateDirectories: true)

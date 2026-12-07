@@ -153,6 +153,9 @@ final class Bridge {
             guard let id = Self.int64(json["id"]) else { throw BridgeError.missing("id") }
             try Podcast.setDownloadPath(json["path"] as? String, for: id)
             return (nil, nil)
+        case "removeSurplusAutoDownloads":
+            PodcastDownloadManager.shared.removeSurplusAutoDownloads()
+            return (nil, nil)
         case "podcastStorage":
             return (["bytes": Podcast.storageUsed()], nil)
         case "deleteAllPodcastDownloads":

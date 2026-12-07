@@ -16,6 +16,7 @@ public sealed class SettingsDialog : ContentDialog
         "Cleanup.Automatic.Enabled", "Cleanup.Automatic.Cutoff", "Cleanup.Automatic.IncludeBookmarks",
         "Display.UnreadBadgeMode", "Articles.BatchingMode", "Display.ScrollMarkAsRead", "Articles.DoomscrollingMode",
         ExcludedSites.StorageKey, "Notifications.Enabled", "Notifications.CheckInterval",
+        "Podcast.AutoDownload.Enabled", "Podcast.AutoDownload.KeepCount",
     ];
 
     readonly EngineClient engine;
@@ -360,9 +361,24 @@ public sealed class SettingsDialog : ContentDialog
             await LoadStorage();
         };
         _ = LoadStorage();
+        var keepCount = Forms.Choice(new[] { 1, 2, 3, 5, 0 }.Select(count => (count.ToString(), count == 0 ? Loc.T("Podcast", "Downloads.Auto.Keep.All") : count.ToString())),
+            Number("Podcast.AutoDownload.KeepCount", 3).ToString(), async id =>
+            {
+                Set("Podcast.AutoDownload.KeepCount", int.Parse(id));
+                await engine.Call("removeSurplusAutoDownloads");
+                await LoadStorage();
+            });
+        var keepRow = Forms.Row(Loc.T("Podcast", "Downloads.Auto.Keep"), keepCount);
+        keepRow.Visibility = Bool("Podcast.AutoDownload.Enabled", false) ? Visibility.Visible : Visibility.Collapsed;
         page.Children.Add(Forms.Section(Loc.T("Podcast", "Downloads.Title"), [
             Forms.Row(Loc.T("Podcast", "Downloads.StorageUsed"), storageText),
             deleteDownloads,
+            Forms.Row(Loc.T("Podcast", "Downloads.Auto"), Forms.Switch(Bool("Podcast.AutoDownload.Enabled", false), on =>
+            {
+                keepRow.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+                Set("Podcast.AutoDownload.Enabled", on);
+            })),
+            keepRow,
         ]));
 
         var logs = new Button { Content = S("Section.Logs") + "…" };
