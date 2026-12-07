@@ -14,10 +14,14 @@ public nonisolated struct KeychainCookieStore: Sendable {
     public func save(_ cookies: [HTTPCookie]) {
         let data: Data
         do {
+            #if canImport(Darwin)
             data = try NSKeyedArchiver.archivedData(
                 withRootObject: cookies,
                 requiringSecureCoding: true
             )
+            #else
+            data = try PortableCookieCoding.encode(cookies)
+            #endif
         } catch {
             log("KeychainCookieStore:\(service)", "archive failed: \(error)")
             return
@@ -70,11 +74,15 @@ public nonisolated struct KeychainCookieStore: Sendable {
         }
 
         do {
+            #if canImport(Darwin)
             let unarchived = try NSKeyedUnarchiver.unarchivedObject(
                 ofClasses: [NSArray.self, HTTPCookie.self],
                 from: data
             )
             return unarchived as? [HTTPCookie]
+            #else
+            return try PortableCookieCoding.decode(data)
+            #endif
         } catch {
             log("KeychainCookieStore:\(service)", "unarchive failed: \(error)")
             return nil
