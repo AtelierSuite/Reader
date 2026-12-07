@@ -124,6 +124,8 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         enqueuePagePreferencesNeedingSync()
         catchUpListsIfNeeded(startedFresh: stateSerialization == nil)
         catchUpPagePreferencesIfNeeded(startedFresh: stateSerialization == nil)
+        requeueFeedsAfterSchemaFixIfNeeded(on: newEngine, startedFresh: stateSerialization == nil)
+        retryFailedSaves(on: newEngine)
         migrateItemStatusesIfNeeded()
         enqueueDirtyItemStatuses()
         enqueueItemStatusDeletions()
@@ -275,8 +277,13 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
 
     public func syncNow() async throws {
         guard let engine else { return }
-        try await engine.sendChanges()
-        try await engine.fetchChanges()
+        do {
+            try await engine.sendChanges()
+            try await engine.fetchChanges()
+        } catch {
+            log("CloudSyncEngine", "Sync Now failed: \(error)")
+            throw error
+        }
     }
 
     public func accountStatus() async -> CKAccountStatus {
