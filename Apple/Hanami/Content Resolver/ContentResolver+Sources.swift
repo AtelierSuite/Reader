@@ -103,6 +103,10 @@ public extension ContentResolver {
             fromHTML: content, baseURL: baseURL, excludeTitle: article.title
         )
         if let text, !text.isEmpty {
+            if Self.feedTextAddsNothingToSummary(text, summary: article.summary) {
+                log("Extract", "Feed content adds nothing to the summary, fetching full URL: \(article.url)")
+                return false
+            }
             let paragraphCount = text.components(separatedBy: "\n\n").count
             let looksWellStructured = paragraphCount > 1 || text.count < 500
             log("Extract", "Feed content: \(paragraphCount) paragraphs, \(text.count) chars, wellStructured=\(looksWellStructured): \(article.url)")
@@ -114,5 +118,20 @@ public extension ContentResolver {
         }
         log("Extract", "Feed content unsuitable, falling through to URL fetch: \(article.url)")
         return false
+    }
+
+    static func feedTextAddsNothingToSummary(_ text: String, summary: String?) -> Bool {
+        guard let summary else { return false }
+        let textWithoutImages = text
+            .components(separatedBy: "\n\n")
+            .filter { !$0.contains("{{IMG") }
+            .joined(separator: " ")
+        let normalizedSummary = comparableLetters(in: summary)
+        let normalizedText = comparableLetters(in: textWithoutImages)
+        return !normalizedSummary.isEmpty && (normalizedText.isEmpty || normalizedText == normalizedSummary)
+    }
+
+    private static func comparableLetters(in text: String) -> String {
+        String(text.lowercased().unicodeScalars.filter(CharacterSet.alphanumerics.contains).map(Character.init))
     }
 }
