@@ -16,10 +16,11 @@ public final class WebViewExtractor: NSObject, WKNavigationDelegate {
         public var text: String?
         public var pageTitle: String?
         public var challenged: Bool
+        public var paywalled: Bool = false
     }
 
     private enum RenderedPage {
-        case html(String)
+        case html(String, paywalled: Bool)
         case challenged
         case failed
     }
@@ -44,14 +45,16 @@ public final class WebViewExtractor: NSObject, WKNavigationDelegate {
         from url: URL, excludeTitle: String? = nil
     ) async -> Extraction {
         switch await loadRenderedHTML(from: url) {
-        case .html(let html) where !html.isEmpty:
+        case .html(let html, let rawPaywalled) where !html.isEmpty:
             let extracted = await HTMLContentExtractor.extractArticle(
                 offMainActorFromHTML: html, baseURL: url, excludeTitle: excludeTitle
             )
             return Extraction(
                 text: extracted.text,
                 pageTitle: extracted.metadata.pageTitle,
-                challenged: false
+                challenged: false,
+                paywalled: rawPaywalled || extracted.paywalled
+                    || PaywallDetector.detect(response: nil, extractedText: extracted.text)
             )
         case .challenged:
             return Extraction(text: nil, pageTitle: nil, challenged: true)
@@ -156,8 +159,10 @@ public final class WebViewExtractor: NSObject, WKNavigationDelegate {
                 return
             }
             if await !BotChallengeDetector.looksLikeChallengeOffMainActor(html) {
+                // Paywall overlays are dialogs the cleanup script removes, so check the raw page.
+                let paywalled = await PaywallDetector.htmlSuggestsPaywallOffMainActor(html)
                 let cleanedHTML = await evaluate(Self.cleanupScript)
-                finish(returning: cleanedHTML.map(RenderedPage.html) ?? .failed)
+                finish(returning: cleanedHTML.map { .html($0, paywalled: paywalled) } ?? .failed)
                 return
             }
             guard ContinuousClock.now < deadline else {

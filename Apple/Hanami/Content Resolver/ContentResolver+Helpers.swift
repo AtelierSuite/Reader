@@ -31,6 +31,9 @@ public extension ContentResolver {
         if extraction.challenged {
             result.challenged = true
         }
+        if extraction.paywalled {
+            result.paywalled = true
+        }
         mergeMetadata(ArticleMetadata(pageTitle: extraction.pageTitle))
         return extraction.text
     }

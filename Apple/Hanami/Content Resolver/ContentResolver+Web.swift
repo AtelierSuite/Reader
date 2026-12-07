@@ -33,6 +33,7 @@ public extension ContentResolver {
                !HTMLContentExtractor.isWeakExtraction(webText) || extraction.text == nil {
                 extraction.text = webText
             }
+            extraction.paywalled = extraction.paywalled || result.paywalled
         }
 
         if !extraction.paywalled, !extraction.nextPageURLs.isEmpty,
@@ -63,7 +64,7 @@ public extension ContentResolver {
         } ?? false
         if isChallenge {
             let webText = await extractViaWebView(from: url, excludeTitle: article.title)
-            return ExtractionResult(text: webText)
+            return ExtractionResult(text: webText, paywalled: result.paywalled)
         }
         if let rawHTML {
             var extracted = HTMLContentExtractor.extractArticle(

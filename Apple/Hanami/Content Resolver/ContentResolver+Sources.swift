@@ -39,7 +39,7 @@ public extension ContentResolver {
         let (html, response) = await fetchHTML(from: url)
         if let html, BotChallengeDetector.looksLikeChallenge(html, response: response) {
             result.text = await extractViaWebView(from: url, excludeTitle: article.title)
-            if let text = result.text, !text.isEmpty {
+            if !result.paywalled, let text = result.text, !text.isEmpty {
                 persistCachedContent(text)
             }
         } else if let html {
@@ -62,7 +62,7 @@ public extension ContentResolver {
         let url = await HTMLContentExtractor.resolveOneCushionedURL(initialURL)
         let text = await extractViaWebView(from: url, excludeTitle: article.title)
         result.text = text
-        if let text, !text.isEmpty {
+        if !result.paywalled, let text, !text.isEmpty {
             persistCachedContent(text)
         }
         if article.isEphemeral, result.metadata.pageTitle == nil {
