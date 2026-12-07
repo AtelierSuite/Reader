@@ -72,6 +72,7 @@ public final class WebViewExtractor {
         public var text: String?
         public var pageTitle: String?
         public var challenged: Bool
+        public var paywalled: Bool = false
     }
 
     public nonisolated static func requiresWebView(for url: URL) -> Bool { false }
