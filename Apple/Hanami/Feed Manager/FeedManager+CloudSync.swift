@@ -6,12 +6,18 @@ public extension FeedManager {
         let engine = CloudSyncEngine.shared
         engine.onRemoteChangesApplied = { [weak self] insertedNewFeeds in
             Task { @MainActor [weak self] in
-                await self?.handleRemoteSyncChanges(insertedNewFeeds: insertedNewFeeds)
+                guard let self else { return }
+                await withBackgroundActivity(reason: "Apply iCloud sync changes") {
+                    await self.handleRemoteSyncChanges(insertedNewFeeds: insertedNewFeeds)
+                }
             }
         }
         engine.onRemoteFeedDeleted = { [weak self] feed in
             Task { @MainActor [weak self] in
-                self?.applyRemoteFeedDeletion(feed)
+                guard let self else { return }
+                await withBackgroundActivity(reason: "Apply iCloud feed deletion") {
+                    await self.applyRemoteFeedDeletion(feed)
+                }
             }
         }
         engine.startIfEnabled()
@@ -45,7 +51,7 @@ public extension FeedManager {
         CloudSyncEngine.shared.noteListDeleted(syncID: syncID)
     }
 
-    private static var remoteFeedRefreshConcurrency: Int { 4 }
+    private nonisolated static var remoteFeedRefreshConcurrency: Int { 4 }
 
     /// Writes a per-feed setting kept in UserDefaults and syncs the feed when it changed.
     func setFeedSetting(_ value: Any?, forKey key: String, feedID: Int64) {
@@ -84,34 +90,40 @@ public extension FeedManager {
         guard !newFeeds.isEmpty else { return }
         notifyIconChange()
         Task { [weak self] in
-            await self?.refreshIcons(for: newFeeds)
+            guard let self else { return }
+            await withBackgroundActivity(reason: "Refresh synced feed icons") {
+                await self.refreshIcons(for: newFeeds)
+            }
         }
         Task { [weak self] in
-            await withTaskGroup(of: Void.self) { group in
-                var remaining = newFeeds.makeIterator()
-                var running = 0
-                while let feed = remaining.next() {
-                    if running == Self.remoteFeedRefreshConcurrency {
-                        await group.next()
-                        running -= 1
+            guard let self else { return }
+            await withBackgroundActivity(reason: "Refresh synced feeds") {
+                await withTaskGroup(of: Void.self) { group in
+                    var remaining = newFeeds.makeIterator()
+                    var running = 0
+                    while let feed = remaining.next() {
+                        if running == Self.remoteFeedRefreshConcurrency {
+                            await group.next()
+                            running -= 1
+                        }
+                        group.addTask {
+                            try? await self.refreshFeed(feed, reloadData: false)
+                        }
+                        running += 1
                     }
-                    group.addTask { [weak self] in
-                        try? await self?.refreshFeed(feed, reloadData: false)
-                    }
-                    running += 1
                 }
+                await self.loadFromDatabaseInBackground(animated: true)
             }
-            await self?.loadFromDatabaseInBackground(animated: true)
         }
     }
 
     /// Mirrors `deleteFeed(_:)` minus the tombstone: the deletion originated
     /// remotely, so queueing it again would echo it back to CloudKit.
-    private func applyRemoteFeedDeletion(_ feed: Feed) {
+    private func applyRemoteFeedDeletion(_ feed: Feed) async {
         let articleIDs = (try? database.articleIDs(forFeedID: feed.id)) ?? []
         try? database.deleteFeed(id: feed.id)
         PodcastDownloadManager.cleanupOrphanedDownloads()
         SpotlightIndexer.removeArticles(feedID: feed.id, articleIDs: articleIDs)
-        Task { await loadFromDatabaseInBackground() }
+        await loadFromDatabaseInBackground()
     }
 }

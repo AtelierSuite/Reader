@@ -89,7 +89,10 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         isStarting = true
         engineLock.unlock()
         Task.detached(priority: .utility) { [weak self] in
-            self?.createAndStartEngine()
+            guard let self else { return }
+            await withBackgroundActivity(reason: "iCloud sync startup") {
+                self.createAndStartEngine()
+            }
         }
     }
 
@@ -202,7 +205,10 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         engineLock.unlock()
         Task.detached { [weak self] in
             try? await Task.sleep(for: .seconds(2))
-            self?.enqueueDirtyItemStatuses()
+            guard let self else { return }
+            await withBackgroundActivity(reason: "iCloud sync status enqueue") {
+                self.enqueueDirtyItemStatuses()
+            }
         }
     }
 
@@ -230,11 +236,13 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         guard engine != nil, !syncIDs.isEmpty else { return }
         Task.detached(priority: .utility) { [weak self] in
             guard let self else { return }
-            self.database.removeSyncEngineStateData(
-                forKeys: syncIDs.map { Self.archivedRecordKeyPrefix + $0 }
-            )
-            self.database.insertSyncTombstones(syncIDs: syncIDs)
-            self.enqueueItemStatusDeletions()
+            await withBackgroundActivity(reason: "iCloud sync status deletions") {
+                self.database.removeSyncEngineStateData(
+                    forKeys: syncIDs.map { Self.archivedRecordKeyPrefix + $0 }
+                )
+                self.database.insertSyncTombstones(syncIDs: syncIDs)
+                self.enqueueItemStatusDeletions()
+            }
         }
     }
 

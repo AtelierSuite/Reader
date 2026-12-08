@@ -1,33 +1,35 @@
 import CloudKit
 import Foundation
 
-extension CloudSyncEngine: CKSyncEngineDelegate {
+nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
 
     public func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) async {
-        switch event {
-        case .stateUpdate(let stateUpdate):
-            persistEngineState(stateUpdate.stateSerialization)
-        case .accountChange(let accountChange):
-            handleAccountChange(accountChange, syncEngine: syncEngine)
-        case .fetchedDatabaseChanges(let changes):
-            handleFetchedDatabaseChanges(changes, syncEngine: syncEngine)
-        case .fetchedRecordZoneChanges(let changes):
-            applyFetchedRecordZoneChanges(changes)
-        case .sentRecordZoneChanges(let sent):
-            handleSentRecordZoneChanges(sent, syncEngine: syncEngine)
-        case .didFetchChanges:
-            markSynced()
-        case .didSendChanges:
-            markSynced()
-            // Drains the next chunk of any dirty-status backlog that was
-            // held back by maxItemStatusEnqueuePerPass.
-            noteItemStatusChanged()
-            enqueueItemStatusDeletions()
-        case .sentDatabaseChanges, .willFetchChanges, .willFetchRecordZoneChanges,
-             .didFetchRecordZoneChanges, .willSendChanges:
-            break
-        @unknown default:
-            break
+        await withBackgroundActivity(reason: "iCloud sync event") {
+            switch event {
+            case .stateUpdate(let stateUpdate):
+                self.persistEngineState(stateUpdate.stateSerialization)
+            case .accountChange(let accountChange):
+                self.handleAccountChange(accountChange, syncEngine: syncEngine)
+            case .fetchedDatabaseChanges(let changes):
+                self.handleFetchedDatabaseChanges(changes, syncEngine: syncEngine)
+            case .fetchedRecordZoneChanges(let changes):
+                self.applyFetchedRecordZoneChanges(changes)
+            case .sentRecordZoneChanges(let sent):
+                self.handleSentRecordZoneChanges(sent, syncEngine: syncEngine)
+            case .didFetchChanges:
+                self.markSynced()
+            case .didSendChanges:
+                self.markSynced()
+                // Drains the next chunk of any dirty-status backlog that was
+                // held back by maxItemStatusEnqueuePerPass.
+                self.noteItemStatusChanged()
+                self.enqueueItemStatusDeletions()
+            case .sentDatabaseChanges, .willFetchChanges, .willFetchRecordZoneChanges,
+                 .didFetchRecordZoneChanges, .willSendChanges:
+                break
+            @unknown default:
+                break
+            }
         }
     }
 
@@ -35,27 +37,29 @@ extension CloudSyncEngine: CKSyncEngineDelegate {
         _ context: CKSyncEngine.SendChangesContext,
         syncEngine: CKSyncEngine
     ) async -> CKSyncEngine.RecordZoneChangeBatch? {
-        let scope = context.options.scope
-        let pendingChanges = syncEngine.state.pendingRecordZoneChanges.filter { scope.contains($0) }
-        let prefetched = prefetchItemStatuses(for: pendingChanges)
-        return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pendingChanges) { recordID in
-            let record: CKRecord?
-            if Self.isItemStatusID(recordID.recordName) {
-                record = self.record(forItemStatusSyncID: recordID.recordName, prefetched: prefetched)
-            } else if Self.isListID(recordID.recordName) {
-                record = self.record(forListSyncID: recordID.recordName)
-            } else if Self.isPagePreferenceID(recordID.recordName) {
-                record = self.record(forPagePreferenceSyncID: recordID.recordName)
-            } else if let feed = try? self.database.feed(bySyncID: recordID.recordName) {
-                record = self.record(for: feed)
-            } else {
-                record = nil
+        await withBackgroundActivity(reason: "iCloud sync batch") {
+            let scope = context.options.scope
+            let pendingChanges = syncEngine.state.pendingRecordZoneChanges.filter { scope.contains($0) }
+            let prefetched = self.prefetchItemStatuses(for: pendingChanges)
+            return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pendingChanges) { recordID in
+                let record: CKRecord?
+                if Self.isItemStatusID(recordID.recordName) {
+                    record = self.record(forItemStatusSyncID: recordID.recordName, prefetched: prefetched)
+                } else if Self.isListID(recordID.recordName) {
+                    record = self.record(forListSyncID: recordID.recordName)
+                } else if Self.isPagePreferenceID(recordID.recordName) {
+                    record = self.record(forPagePreferenceSyncID: recordID.recordName)
+                } else if let feed = try? self.database.feed(bySyncID: recordID.recordName) {
+                    record = self.record(for: feed)
+                } else {
+                    record = nil
+                }
+                guard let record else {
+                    syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
+                    return nil
+                }
+                return record
             }
-            guard let record else {
-                syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
-                return nil
-            }
-            return record
         }
     }
 

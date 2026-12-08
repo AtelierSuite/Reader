@@ -149,6 +149,7 @@ nonisolated extension CloudSyncEngine {
         archiveSystemFields(of: changes.modifications.map(\.record))
         let tombstoneIDs = Set((try? database.allSyncTombstoneIDs()) ?? [])
         for chunk in changes.modifications.chunked(into: Self.applyChunkSize) {
+            guard !Task.isCancelled else { break }
             try? database.writeBatch {
                 for modification in chunk {
                     switch modification.record.recordType {
@@ -173,6 +174,7 @@ nonisolated extension CloudSyncEngine {
             }
         }
         for chunk in changes.deletions.chunked(into: Self.applyChunkSize) {
+            guard !Task.isCancelled else { break }
             try? database.writeBatch {
                 for deletion in chunk {
                     applyRemoteDeletion(recordID: deletion.recordID)
@@ -180,7 +182,7 @@ nonisolated extension CloudSyncEngine {
                 }
             }
         }
-        if appliedAnything {
+        if appliedAnything, !Task.isCancelled {
             // Lists can arrive before the feeds they contain, in this batch or an earlier one.
             try? database.resolvePendingListMembers()
             database.prunePendingItemStatuses()
