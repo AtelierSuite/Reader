@@ -32,6 +32,12 @@ extension InstagramProvider {
                 nextRequestAllowedAt = deadline
                 throw InstagramFetchError.rateLimited(until: deadline)
             }
+            if isChallengeRedirect(response.url) {
+                let deadline = Date().addingTimeInterval(30 * 60)
+                nextRequestAllowedAt = deadline
+                log("InstagramProvider", "Challenge redirect path=\(response.url?.path ?? "")")
+                throw InstagramFetchError.challengeRequired(until: deadline)
+            }
             guard response.statusCode == 200 else {
                 throw InstagramFetchError.httpStatus(response.statusCode)
             }
@@ -50,6 +56,12 @@ extension InstagramProvider {
         } onCancel: {
             task.cancel()
         }
+    }
+
+    static func isChallengeRedirect(_ url: URL?) -> Bool {
+        guard let path = url?.path.lowercased() else { return false }
+        return ["/challenge", "/accounts/suspended", "/auth_platform", "/captcha"]
+            .contains { path.hasPrefix($0) }
     }
 
     static func retryDeadline(response: HTTPURLResponse, now: Date) -> Date {

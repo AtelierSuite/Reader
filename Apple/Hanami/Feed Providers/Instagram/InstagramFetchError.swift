@@ -5,4 +5,5 @@ public enum InstagramFetchError: Error, Sendable {
     case invalidResponse
     case httpStatus(Int)
     case rateLimited(until: Date)
+    case challengeRequired(until: Date)
 }
