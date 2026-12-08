@@ -320,12 +320,38 @@ public sealed partial class MainWindow : Window
             }
             items.Add(following);
         }
+        if (SameSidebarShape(sidebarItems, items))
+        {
+            UpdateSidebarInPlace(sidebarItems, items);
+            return;
+        }
         rebuildingSidebar = true;
         sidebarItems.Clear();
         foreach (var item in items) sidebarItems.Add(item);
         SelectLocation(location);
         var generation = ++sidebarGeneration;
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => ApplySidebarExpansion(items, generation));
+    }
+
+    // Rebuilding the TreeView loses its expansion state, so count-only changes such as marking read update in place.
+    static bool SameSidebarShape(IList<SidebarItem> current, IList<SidebarItem> next) =>
+        current.Count == next.Count && current.Zip(next).All(pair =>
+            pair.First.Location == pair.Second.Location && pair.First.Title == pair.Second.Title &&
+            pair.First.Glyph == pair.Second.Glyph && pair.First.Section == pair.Second.Section &&
+            ReferenceEquals(pair.First.Icon, pair.Second.Icon) &&
+            SameSidebarShape(pair.First.Children, pair.Second.Children));
+
+    static void UpdateSidebarInPlace(IList<SidebarItem> current, IList<SidebarItem> next)
+    {
+        foreach (var (item, fresh) in current.Zip(next))
+        {
+            item.Unread = fresh.Unread;
+            item.Feed = fresh.Feed;
+            item.ListIcon = fresh.ListIcon;
+            item.ListFeedIds = fresh.ListFeedIds;
+            item.FolderIcon = fresh.FolderIcon;
+            UpdateSidebarInPlace(item.Children, fresh.Children);
+        }
     }
 
     readonly Dictionary<string, bool> sidebarExpansion = new();
