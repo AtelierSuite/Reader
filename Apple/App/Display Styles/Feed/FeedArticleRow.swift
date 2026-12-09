@@ -9,20 +9,45 @@ struct FeedArticleRow: View {
     let article: Article
     let imageLayout: FeedImageLayout
     @State private var icon: UIImage?
-    @State private var feedName: String?
-    @State private var acronymIcon: UIImage?
-    @State private var skipIconInset = false
-    @State private var isCircleIcon = false
-    @State private var allowsUnlimitedTitleLines = false
-    @State private var showsPlayBadge = false
-    @State private var isLinkFeed = false
-    @State private var shouldCenterImage = false
-    @State private var feed: Feed?
     @State private var imageAspectRatio: CGFloat?
     @State private var loadedImage: UIImage?
     @State private var isImageUndisplayable = false
 
     private static let imageMaxPixelSize: CGFloat = 1200
+
+    // Read straight from the feed so the row is complete on its first layout.
+    private var feed: Feed? { feedManager.feed(forArticle: article) }
+    private var contentAuthor: ContentAuthor? { feed?.contentAuthor(of: article) }
+    private var feedName: String? {
+        if let contentAuthor { return contentAuthor.name }
+        if let feed { return feed.title }
+        return article.isExternalBookmark ? BookmarkSite.name(of: article) : nil
+    }
+    private var acronymIcon: UIImage? {
+        guard let feed, contentAuthor == nil else { return nil }
+        return AcronymIconCache.shared.icon(for: feed)
+    }
+    private var skipIconInset: Bool {
+        guard let feed else { return false }
+        return feed.isVideoFeed || feed.isXFeed || feed.isInstagramFeed
+    }
+    private var isCircleIcon: Bool { feed?.isCircleIcon ?? false }
+    private var showsPlayBadge: Bool {
+        guard let feed else { return false }
+        return feed.isVideoFeed || feed.isPodcast
+    }
+    private var allowsUnlimitedTitleLines: Bool {
+        guard let feed else { return false }
+        return feed.isXFeed || feed.isInstagramFeed
+    }
+    private var isLinkFeed: Bool {
+        guard let feed else { return article.isExternalBookmark }
+        return !feed.isSocialFeed && !feed.isFediverseFeed && !feed.isBlueskyFeed
+    }
+    private var shouldCenterImage: Bool {
+        guard let feed else { return false }
+        return CenteredImageDomains.shouldCenterImage(feedDomain: feed.domain)
+    }
 
     init(article: Article, imageLayout: FeedImageLayout = .carousel) {
         self.article = article
@@ -225,31 +250,14 @@ struct FeedArticleRow: View {
             loadedImage = nil
         }
         .task {
-            if let loadedFeed = feedManager.feed(forArticle: article) {
-                let isVideoFeed = loadedFeed.isVideoFeed
-                let isXFeed = loadedFeed.isXFeed
-                let isInstagramFeed = loadedFeed.isInstagramFeed
-                feed = loadedFeed
-                feedName = loadedFeed.title
-                acronymIcon = AcronymIconCache.shared.icon(for: loadedFeed)
-                skipIconInset = isVideoFeed || isXFeed || isInstagramFeed
-                isCircleIcon = loadedFeed.isCircleIcon
-                allowsUnlimitedTitleLines = isXFeed || isInstagramFeed
-                showsPlayBadge = isVideoFeed || loadedFeed.isPodcast
-                isLinkFeed = !loadedFeed.isSocialFeed && !loadedFeed.isFediverseFeed
-                    && !loadedFeed.isBlueskyFeed
-                shouldCenterImage = CenteredImageDomains.shouldCenterImage(feedDomain: loadedFeed.domain)
-                if let author = loadedFeed.contentAuthor(of: article) {
-                    feedName = author.name
-                    acronymIcon = nil
-                    icon = await Iconography.shared.icon(for: author)
+            if let feed {
+                if let contentAuthor {
+                    icon = await Iconography.shared.icon(for: contentAuthor)
                 }
                 if icon == nil {
-                    icon = await Iconography.shared.icon(for: loadedFeed)
+                    icon = await Iconography.shared.icon(for: feed)
                 }
             } else if article.isExternalBookmark {
-                isLinkFeed = true
-                feedName = BookmarkSite.name(of: article)
                 icon = await BookmarkSite.icon(for: article)
             }
         }

@@ -6,12 +6,20 @@ struct PhotosArticleCard: View {
     @Environment(FeedManager.self) var feedManager
     let article: Article
     @State private var icon: UIImage?
-    @State private var feedName: String?
-    @State private var acronymIcon: UIImage?
-    @State private var skipIconInset = false
     @State private var photoImage: UIImage?
     @State private var imageAspectRatio: CGFloat?
-    @State private var feed: Feed?
+
+    // Read straight from the feed so the card is complete on its first layout.
+    private var feed: Feed? { feedManager.feed(forArticle: article) }
+    private var acronymIcon: UIImage? { feed.flatMap { AcronymIconCache.shared.icon(for: $0) } }
+    private var skipIconInset: Bool {
+        guard let feed else { return false }
+        return feed.isVideoFeed || feed.isXFeed || feed.isInstagramFeed
+    }
+    private var feedName: String? {
+        if let feed { return feed.title }
+        return article.isExternalBookmark ? BookmarkSite.name(of: article) : nil
+    }
 
     private static let imageMaxPixelSize: CGFloat = 1600
 
@@ -85,14 +93,9 @@ struct PhotosArticleCard: View {
                 .padding(.top, 4)
         }
         .task {
-            if let loadedFeed = feedManager.feed(forArticle: article) {
-                feed = loadedFeed
-                feedName = loadedFeed.title
-                acronymIcon = AcronymIconCache.shared.icon(for: loadedFeed)
-                skipIconInset = loadedFeed.isVideoFeed || loadedFeed.isXFeed || loadedFeed.isInstagramFeed
-                icon = await Iconography.shared.icon(for: loadedFeed)
+            if let feed {
+                icon = await Iconography.shared.icon(for: feed)
             } else if article.isExternalBookmark {
-                feedName = BookmarkSite.name(of: article)
                 icon = await BookmarkSite.icon(for: article)
             }
         }

@@ -7,13 +7,34 @@ struct CompactFeedArticleRow: View {
     @Environment(\.navigateToFeed) var navigateToFeed
     let article: Article
     @State private var icon: UIImage?
-    @State private var feedName: String?
-    @State private var acronymIcon: UIImage?
-    @State private var skipIconInset = false
-    @State private var isCircleIcon = false
-    @State private var showsPlayBadge = false
-    @State private var opensInExternalApp = false
-    @State private var feed: Feed?
+
+    // Read straight from the feed so the row is complete on its first layout.
+    private var feed: Feed? { feedManager.feed(forArticle: article) }
+    private var contentAuthor: ContentAuthor? { feed?.contentAuthor(of: article) }
+    private var feedName: String? {
+        if let contentAuthor { return contentAuthor.name }
+        if let feed { return feed.title }
+        return article.isExternalBookmark ? BookmarkSite.name(of: article) : nil
+    }
+    private var acronymIcon: UIImage? {
+        guard let feed, contentAuthor == nil else { return nil }
+        return AcronymIconCache.shared.icon(for: feed)
+    }
+    private var skipIconInset: Bool {
+        guard let feed else { return false }
+        return feed.isVideoFeed || feed.isXFeed || feed.isInstagramFeed
+    }
+    private var isCircleIcon: Bool { feed?.isCircleIcon ?? false }
+    private var showsPlayBadge: Bool {
+        guard let feed else { return false }
+        return feed.isVideoFeed || feed.isPodcast
+    }
+    private var opensInExternalApp: Bool {
+        guard let feed else { return false }
+        if feed.isRedditFeed { return RedditHelper.isAppInstalled }
+        if feed.isInstagramFeed { return InstagramHelper.isAppInstalled }
+        return false
+    }
 
     @ViewBuilder
     private var feedAvatarView: some View {
@@ -136,33 +157,14 @@ struct CompactFeedArticleRow: View {
             }
         }
         .task {
-            if let loadedFeed = feedManager.feed(forArticle: article) {
-                let isVideoFeed = loadedFeed.isVideoFeed
-                let isXFeed = loadedFeed.isXFeed
-                let isInstagramFeed = loadedFeed.isInstagramFeed
-                feed = loadedFeed
-                feedName = loadedFeed.title
-                acronymIcon = AcronymIconCache.shared.icon(for: loadedFeed)
-                skipIconInset = isVideoFeed || isXFeed || isInstagramFeed
-                isCircleIcon = loadedFeed.isCircleIcon
-                showsPlayBadge = isVideoFeed || loadedFeed.isPodcast
-                if loadedFeed.isRedditFeed {
-                    opensInExternalApp = RedditHelper.isAppInstalled
-                } else if isInstagramFeed {
-                    opensInExternalApp = InstagramHelper.isAppInstalled
-                } else {
-                    opensInExternalApp = false
-                }
-                if let author = loadedFeed.contentAuthor(of: article) {
-                    feedName = author.name
-                    acronymIcon = nil
-                    icon = await Iconography.shared.icon(for: author)
+            if let feed {
+                if let contentAuthor {
+                    icon = await Iconography.shared.icon(for: contentAuthor)
                 }
                 if icon == nil {
-                    icon = await Iconography.shared.icon(for: loadedFeed)
+                    icon = await Iconography.shared.icon(for: feed)
                 }
             } else if article.isExternalBookmark {
-                feedName = BookmarkSite.name(of: article)
                 icon = await BookmarkSite.icon(for: article)
             }
         }

@@ -6,11 +6,20 @@ struct MasonryArticleCard: View {
     @Environment(FeedManager.self) var feedManager
     let article: Article
     @State private var icon: UIImage?
-    @State private var feedName: String?
-    @State private var acronymIcon: UIImage?
-    @State private var skipIconInset = false
-    @State private var isVideoFeed = false
-    @State private var isCircleIcon = false
+
+    // Read straight from the feed so the card is complete on its first layout.
+    private var feed: Feed? { feedManager.feed(forArticle: article) }
+    private var acronymIcon: UIImage? { feed.flatMap { AcronymIconCache.shared.icon(for: $0) } }
+    private var skipIconInset: Bool {
+        guard let feed else { return false }
+        return feed.isVideoFeed || feed.isXFeed || feed.isInstagramFeed
+    }
+    private var feedName: String? {
+        if let feed { return feed.title }
+        return article.isExternalBookmark ? BookmarkSite.name(of: article) : nil
+    }
+    private var isVideoFeed: Bool { skipIconInset }
+    private var isCircleIcon: Bool { feed?.isCircleIcon ?? false }
     @State private var imageAspectRatio: CGFloat?
 
     /// Caps to keep the column flow predictable while still varying card heights.
@@ -100,15 +109,9 @@ struct MasonryArticleCard: View {
         }
         .contentShape(.rect)
         .task {
-            if let feed = feedManager.feed(forArticle: article) {
-                feedName = feed.title
-                acronymIcon = AcronymIconCache.shared.icon(for: feed)
-                isVideoFeed = feed.isVideoFeed || feed.isXFeed || feed.isInstagramFeed
-                isCircleIcon = feed.isCircleIcon
-                skipIconInset = feed.isVideoFeed || feed.isXFeed || feed.isInstagramFeed
+            if let feed {
                 icon = await Iconography.shared.icon(for: feed)
             } else if article.isExternalBookmark {
-                feedName = BookmarkSite.name(of: article)
                 icon = await BookmarkSite.icon(for: article)
             }
         }
