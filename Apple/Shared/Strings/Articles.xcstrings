@@ -8197,61 +8197,61 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Feed"
+            "value" : "Beiträge"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Feed"
+            "value" : "Posts"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flux"
+            "value" : "Publications"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Feed"
+            "value" : "Post"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フィード"
+            "value" : "ポスト"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "피드"
+            "value" : "게시물"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Feed"
+            "value" : "Berichten"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dòng tin"
+            "value" : "Bài đăng"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "动态"
+            "value" : "帖子"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "動態"
+            "value" : "貼文"
           }
         }
       }
@@ -8327,61 +8327,61 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Feed (kompakt)"
+            "value" : "Stream"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Feed (Compact)"
+            "value" : "Stream"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flux (compact)"
+            "value" : "Fil"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Feed (compatto)"
+            "value" : "Flusso"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フィード（コンパクト）"
+            "value" : "ストリーム"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "피드 (간략하게)"
+            "value" : "스트림"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Feed (compact)"
+            "value" : "Stream"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dòng tin (thu gọn)"
+            "value" : "Dòng tin"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "动态 (紧凑)"
+            "value" : "动态"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "動態 (精簡)"
+            "value" : "動態"
           }
         }
       }
