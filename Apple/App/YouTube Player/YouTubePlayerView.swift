@@ -194,10 +194,16 @@ struct YouTubePlayerView: View {
             )
         }
         .onChange(of: isPlayerReady) { _, ready in
-            if ready { restorePlaybackPositionIfNeeded() }
+            if ready {
+                restorePlaybackPositionIfNeeded()
+                publishSponsorSegmentStarts()
+            }
         }
         .onChange(of: hasStartedPlaying) { _, started in
-            if started { forceOriginalAudio() }
+            if started {
+                forceOriginalAudio()
+                publishSponsorSegmentStarts()
+            }
         }
         .onChange(of: isAd) { wasAd, nowAd in
             // A preroll ad swaps the media; the real video's audio tracks only
