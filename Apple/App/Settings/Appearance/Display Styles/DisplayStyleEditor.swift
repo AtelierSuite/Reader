@@ -21,9 +21,6 @@ struct DisplayStyleEditor: View {
             }
             Section {
                 DisplayStylePreview(style: style, articles: options.previewArticles)
-            } header: {
-                Text(String(localized: "FeedEdit.Preview.Title", table: "Feeds"))
-                    .padding(.horizontal, 20)
             }
             .listSectionMargins(.horizontal, 0)
             if let reset {
