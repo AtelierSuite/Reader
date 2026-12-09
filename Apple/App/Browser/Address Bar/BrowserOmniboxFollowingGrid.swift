@@ -11,6 +11,7 @@ struct BrowserOmniboxFollowingGrid: View {
     let openFeed: (Feed) -> Void
     let openSection: (FeedSection) -> Void
     var fitsContent: Bool = false
+    @State private var contentHeight: CGFloat?
 
     private let gridColumns = [GridItem(.adaptive(minimum: 80), spacing: 16)]
 
@@ -23,10 +24,16 @@ struct BrowserOmniboxFollowingGrid: View {
     var body: some View {
         Group {
             if fitsContent {
-                ViewThatFits(in: .vertical) {
+                ScrollView {
                     content
-                    ScrollView { content }
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.size.height
+                        } action: { height in
+                            contentHeight = height
+                        }
                 }
+                .frame(maxHeight: contentHeight)
+                .scrollBounceBehavior(.basedOnSize)
             } else {
                 ScrollView { content }
             }
