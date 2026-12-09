@@ -31,8 +31,7 @@ struct EditFeedDisplayTab: View {
                     showTimeline: true,
                     showPodcast: true,
                     showCards: true,
-                    showScroll: true,
-                    showsStyleOptions: false
+                    showScroll: true
                 )
             }
         }

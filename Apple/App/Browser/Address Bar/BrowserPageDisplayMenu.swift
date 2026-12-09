@@ -8,18 +8,11 @@ struct BrowserPageDisplayMenu: View {
     let options: BrowserDisplayStyleOptions
     var markAllRead: (() -> Void)?
     var hideReadContent: Binding<Bool>?
+    @State private var isChangingStyle = false
 
     var body: some View {
         Menu {
-            DisplayStyleMenu(
-                displayStyle: options.displayStyle,
-                hasImages: options.hasImages,
-                showTimeline: options.showsTimeline,
-                showVideo: options.showsVideo,
-                showPodcast: options.showsPodcast,
-                showCards: options.showsCards,
-                showScroll: options.showsScroll
-            )
+            ChangeViewStyleButton(style: options.displayStyle.wrappedValue, isPresented: $isChangingStyle)
             if markAllRead != nil || hideReadContent != nil {
                 Section {
                     if let hideReadContent {
@@ -39,5 +32,8 @@ struct BrowserPageDisplayMenu: View {
             BrowserOmniboxMenuLabel(title: String(localized: "Tabs.More"), systemImage: "ellipsis")
         }
         .menuOrder(.fixed)
+        .sheet(isPresented: $isChangingStyle) {
+            DisplayStyleSheet(options: options)
+        }
     }
 }

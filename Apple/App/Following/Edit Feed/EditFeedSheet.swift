@@ -34,7 +34,7 @@ struct EditFeedSheet: View {
                     // across the sheet without truncating their titles.
                     Menu {
                         Picker("", selection: $selectedTab) {
-                            ForEach(FeedEditTab.allCases, id: \.self) { tab in
+                            ForEach(FeedEditTab.shown, id: \.self) { tab in
                                 Text(tab.localizedTitle).tag(tab)
                             }
                         }

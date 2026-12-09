@@ -10,7 +10,6 @@ struct DisplayStylePicker: View {
     var showPodcast: Bool = false
     var showCards: Bool = true
     var showScroll: Bool = true
-    var showsStyleOptions: Bool = true
 
     var body: some View {
         Group {
@@ -68,11 +67,6 @@ struct DisplayStylePicker: View {
                 }
                 .pickerStyle(.inline)
                 .labelsVisibility(.visible)
-            }
-            if showsStyleOptions, displayStyle.defaultTitleLines != nil {
-                Section {
-                    DisplayStyleTitleLinesPicker(style: displayStyle)
-                }
             }
         }
         #if !os(macOS)

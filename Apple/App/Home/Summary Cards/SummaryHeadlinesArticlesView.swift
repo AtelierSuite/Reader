@@ -12,6 +12,7 @@ struct SummaryHeadlinesArticlesView: View {
     @AppStorage("SummaryHeadlines.DisplayStyle")
     private var displayStyle: FeedDisplayStyle = .inbox
     @State private var articles: [Article] = []
+    @State private var isChangingStyle = false
 
     private var hasImages: Bool {
         articles.contains { $0.imageURL != nil }
@@ -47,18 +48,21 @@ struct SummaryHeadlinesArticlesView: View {
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Menu {
-                    DisplayStylePicker(
+                Button {
+                    isChangingStyle = true
+                } label: {
+                    Label(String(localized: "ChangeViewStyle", table: "Articles"),
+                          systemImage: "line.3.horizontal.decrease")
+                }
+                .sheet(isPresented: $isChangingStyle) {
+                    DisplayStyleSheet(options: BrowserDisplayStyleOptions(
                         displayStyle: $displayStyle,
                         hasImages: hasImages,
-                        showTimeline: false,
-                        showPodcast: false
-                    )
-                } label: {
-                    Image(systemName: "line.3.horizontal.decrease")
+                        showsTimeline: false,
+                        pageTitle: destination.title,
+                        previewArticles: Array(articles.prefix(10))
+                    ))
                 }
-                .menuActionDismissBehavior(.disabled)
-                .menuOrder(.fixed)
             }
         }
         .animation(.smooth.speed(2.0), value: displayStyle)

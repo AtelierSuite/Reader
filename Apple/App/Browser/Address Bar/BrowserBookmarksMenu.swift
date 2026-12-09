@@ -6,6 +6,7 @@ import Hanami
 struct BrowserBookmarksMenu: View {
 
     let actions: BrowserBookmarksActions
+    @State private var isChangingStyle = false
 
     var body: some View {
         Menu {
@@ -30,11 +31,9 @@ struct BrowserBookmarksMenu: View {
                     BookmarkSortMenu(sortOrder: actions.sortOrder)
                 }
                 Section {
-                    DisplayStyleMenu(
-                        displayStyle: actions.displayStyle,
-                        hasImages: actions.hasImages,
-                        showCards: false,
-                        showScroll: false
+                    ChangeViewStyleButton(
+                        style: actions.displayStyleOptions.displayStyle.wrappedValue,
+                        isPresented: $isChangingStyle
                     )
                 }
             }
@@ -52,5 +51,8 @@ struct BrowserBookmarksMenu: View {
         }
         .menuActionDismissBehavior(.disabled)
         .menuOrder(.fixed)
+        .sheet(isPresented: $isChangingStyle) {
+            DisplayStyleSheet(options: actions.displayStyleOptions)
+        }
     }
 }

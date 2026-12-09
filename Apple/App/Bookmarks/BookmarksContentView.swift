@@ -114,6 +114,13 @@ struct BookmarksContentView: View {
         .onChange(of: displayStyle) { _, newValue in
             UserDefaults.standard.set(newValue.rawValue, forKey: "Display.DefaultBookmarksStyle")
         }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+            let storedStyle = UserDefaults.standard.string(forKey: "Display.DefaultBookmarksStyle")
+                .flatMap(FeedDisplayStyle.init(rawValue:))
+            if let storedStyle, storedStyle != displayStyle {
+                displayStyle = storedStyle
+            }
+        }
         .task(id: feedManager.dataRevision) {
             await reloadBookmarks()
         }
