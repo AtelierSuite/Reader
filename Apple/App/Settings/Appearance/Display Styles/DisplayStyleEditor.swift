@@ -17,6 +17,7 @@ struct DisplayStyleEditor: View {
                 DisplayStyleCarousel(selection: options.displayStyle, styles: options.availableStyles)
                 if style.defaultTitleLines != nil {
                     DisplayStyleTitleLinesPicker(style: style)
+                        .id(style.optionsStyle)
                 }
             }
             Section {

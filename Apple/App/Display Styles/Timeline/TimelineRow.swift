@@ -40,8 +40,8 @@ struct TimelineRow: View {
     }
 
     private var titleLineLimit: Int {
-        let lines = styleOptions.resolvedTitleLines(for: .timeline) ?? 2
-        return isFeatured ? max(lines, 3) : lines
+        if isFeatured && styleOptions.titleLines == nil { return 3 }
+        return styleOptions.resolvedTitleLines(for: .timeline) ?? 2
     }
 
     private func titleWeight(isRead: Bool) -> Font.Weight {
