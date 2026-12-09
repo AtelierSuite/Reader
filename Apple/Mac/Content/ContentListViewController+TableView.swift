@@ -11,20 +11,28 @@ extension ContentListViewController: NSTableViewDataSource, NSTableViewDelegate 
         let article = articles[row]
         let feed = feedManager.feedsByID[article.feedID]
         let isRead = feedManager.isRead(article)
+        let styleOptions = DisplayStyleOptions.stored(for: displayStyle)
         switch displayStyle {
         case .compact:
             let cell = reusableCell(ContentCompactCellView.identifier) { ContentCompactCellView() }
-            cell.configure(article: article, isRead: isRead)
+            cell.configure(
+                article: article, isRead: isRead,
+                titleLines: styleOptions.resolvedTitleLines(for: .compact) ?? 1
+            )
             return cell
         case .timeline:
             let cell = reusableCell(ContentTimelineCellView.identifier) { ContentTimelineCellView() }
-            cell.configure(article: article, feedTitle: feed?.title, isRead: isRead)
+            cell.configure(
+                article: article, feedTitle: feed?.title, isRead: isRead,
+                titleLines: styleOptions.resolvedTitleLines(for: .timeline) ?? 2
+            )
             return cell
         case .feed, .feedSingle, .feedGrid:
             let cell = reusableCell(ContentPostCellView.identifier) { ContentPostCellView() }
             cell.configure(
                 article: article, feed: feed, isRead: isRead,
-                isBookmarked: feedManager.isBookmarked(article), actions: postActions(for: article)
+                isBookmarked: feedManager.isBookmarked(article), chosenBodyLines: styleOptions.titleLines,
+                actions: postActions(for: article)
             )
             return cell
         case .feedCompact:
@@ -33,7 +41,10 @@ extension ContentListViewController: NSTableViewDataSource, NSTableViewDelegate 
             return cell
         default:
             let cell = reusableCell(ContentCellView.identifier) { ContentCellView() }
-            cell.configure(article: article, feedTitle: feed?.title, isRead: isRead)
+            cell.configure(
+                article: article, feedTitle: feed?.title, isRead: isRead,
+                titleLines: styleOptions.resolvedTitleLines(for: displayStyle) ?? 3
+            )
             return cell
         }
     }

@@ -12,7 +12,6 @@ final class ContentCompactCellView: NSTableCellView {
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         identifier = Self.identifier
-        titleField.lineBreakMode = .byTruncatingTail
         titleField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         titleField.setContentHuggingPriority(.defaultLow, for: .horizontal)
         dateField.font = .preferredFont(forTextStyle: .caption1)
@@ -35,7 +34,12 @@ final class ContentCompactCellView: NSTableCellView {
         fatalError("init(coder:) is not supported")
     }
 
-    func configure(article: Article, isRead: Bool) {
+    func configure(article: Article, isRead: Bool, titleLines: Int) {
+        titleField.maximumNumberOfLines = titleLines
+        titleField.usesSingleLineMode = titleLines == 1
+        titleField.cell?.wraps = titleLines > 1
+        titleField.cell?.truncatesLastVisibleLine = true
+        titleField.lineBreakMode = titleLines == 1 ? .byTruncatingTail : .byWordWrapping
         unreadDot.isUnread = !isRead
         titleField.stringValue = article.displayTitle
         titleField.textColor = isRead ? .secondaryLabelColor : .labelColor

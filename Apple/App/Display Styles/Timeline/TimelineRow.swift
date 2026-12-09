@@ -8,6 +8,7 @@ struct TimelineRow: View {
     let isFirst: Bool
     let isLast: Bool
     var isFeatured = false
+    @AppStorage(DisplayStyleOptions.storageKey(for: .timeline)) private var styleOptions = DisplayStyleOptions()
 
     var body: some View {
         let isRead = feedManager.isRead(article)
@@ -32,10 +33,15 @@ struct TimelineRow: View {
                 .font(isFeatured ? .body : .subheadline)
                 .fontWeight(titleWeight(isRead: isRead))
                 .foregroundStyle(isRead ? .secondary : .primary)
-                .lineLimit(isFeatured ? 3 : 2)
+                .lineLimit(titleLineLimit)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 12)
         }
+    }
+
+    private var titleLineLimit: Int {
+        let lines = styleOptions.resolvedTitleLines(for: .timeline) ?? 2
+        return isFeatured ? max(lines, 3) : lines
     }
 
     private func titleWeight(isRead: Bool) -> Font.Weight {

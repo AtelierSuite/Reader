@@ -44,6 +44,34 @@ extension BrowserWindowController {
                 menu.addItem(item)
             }
         }
+        if let titleLinesItem = titleLinesItem(for: current) {
+            menu.addItem(.separator())
+            menu.addItem(titleLinesItem)
+        }
+    }
+
+    private func titleLinesItem(for style: FeedDisplayStyle) -> NSMenuItem? {
+        let options = DisplayStyleOptions.stored(for: style)
+        guard let currentLines = options.resolvedTitleLines(for: style) else { return nil }
+        let item = NSMenuItem()
+        item.title = String(localized: "StyleOption.TitleLines", table: "Articles")
+        let submenu = NSMenu()
+        for lines in DisplayStyleOptions.titleLineChoices {
+            let choice = ActionMenuItem(lines.formatted()) { [weak self] in
+                self?.applyTitleLines(lines, to: style)
+            }
+            choice.state = lines == currentLines ? .on : .off
+            submenu.addItem(choice)
+        }
+        item.submenu = submenu
+        return item
+    }
+
+    func applyTitleLines(_ lines: Int, to style: FeedDisplayStyle) {
+        var options = DisplayStyleOptions.stored(for: style)
+        options.setTitleLines(lines, for: style)
+        options.save(for: style)
+        splitViewController.detailViewController.reloadStyle(at: history.current)
     }
 
     func applyDisplayStyle(_ style: FeedDisplayStyle) {

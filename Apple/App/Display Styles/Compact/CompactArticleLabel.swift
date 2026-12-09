@@ -5,6 +5,7 @@ struct CompactArticleLabel: View {
 
     @Environment(FeedManager.self) private var feedManager
     let article: Article
+    @AppStorage(DisplayStyleOptions.storageKey(for: .compact)) private var styleOptions = DisplayStyleOptions()
 
     var body: some View {
         let isRead = feedManager.isRead(article)
@@ -13,7 +14,7 @@ struct CompactArticleLabel: View {
                 .font(.caption)
                 .fontWeight(isRead ? .regular : .medium)
                 .foregroundStyle(isRead ? .secondary : .primary)
-                .lineLimit(3)
+                .lineLimit(styleOptions.resolvedTitleLines(for: .compact))
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
 

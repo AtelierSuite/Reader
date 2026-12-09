@@ -9,6 +9,7 @@ struct FeedArticleRow: View {
     let article: Article
     let imageLayout: FeedImageLayout
     @State private var icon: UIImage?
+    @AppStorage(DisplayStyleOptions.storageKey(for: .feed)) private var styleOptions = DisplayStyleOptions()
     @State private var imageAspectRatio: CGFloat?
     @State private var loadedImage: UIImage?
     @State private var isImageUndisplayable = false
@@ -39,6 +40,10 @@ struct FeedArticleRow: View {
     private var allowsUnlimitedTitleLines: Bool {
         guard let feed else { return false }
         return feed.isXFeed || feed.isInstagramFeed
+    }
+    private var titleLineLimit: Int? {
+        if allowsUnlimitedTitleLines && styleOptions.titleLines == nil { return nil }
+        return styleOptions.resolvedTitleLines(for: .feed)
     }
     private var isLinkFeed: Bool {
         guard let feed else { return article.isExternalBookmark }
@@ -126,7 +131,7 @@ struct FeedArticleRow: View {
                 }
                 .font(.subheadline)
                 .foregroundStyle(.primary)
-                .lineLimit(allowsUnlimitedTitleLines ? nil : 3)
+                .lineLimit(titleLineLimit)
                 .truncationMode(.tail)
 
                 let carouselURLs = imageLayout == .single ? [] : multipleImageURLs

@@ -15,7 +15,6 @@ final class ContentCellView: NSTableCellView {
         identifier = Self.identifier
         unreadDot.wantsLayer = true
         unreadDot.layer?.cornerRadius = 4
-        titleField.maximumNumberOfLines = 3
         detailField.font = .preferredFont(forTextStyle: .caption1)
         detailField.textColor = .secondaryLabelColor
         detailField.lineBreakMode = .byTruncatingTail
@@ -49,8 +48,9 @@ final class ContentCellView: NSTableCellView {
         fatalError("init(coder:) is not supported")
     }
 
-    func configure(article: Article, feedTitle: String?, isRead: Bool) {
+    func configure(article: Article, feedTitle: String?, isRead: Bool, titleLines: Int) {
         titleField.stringValue = article.displayTitle
+        titleField.maximumNumberOfLines = titleLines
         titleField.font = .systemFont(ofSize: NSFont.systemFontSize, weight: isRead ? .regular : .semibold)
         titleField.textColor = isRead ? .secondaryLabelColor : .labelColor
         let date = article.publishedDate?.formatted(.relative(presentation: .named))

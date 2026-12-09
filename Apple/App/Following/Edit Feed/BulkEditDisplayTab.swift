@@ -31,7 +31,8 @@ struct BulkEditDisplayTab: View {
                     showTimeline: true,
                     showPodcast: true,
                     showCards: true,
-                    showScroll: true
+                    showScroll: true,
+                    showsStyleOptions: false
                 )
             }
 
