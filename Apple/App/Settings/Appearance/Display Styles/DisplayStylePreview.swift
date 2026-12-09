@@ -28,6 +28,8 @@ struct DisplayStylePreview: View {
         .frame(height: 420)
         .clipped()
         .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
         .accessibilityHidden(true)
     }
 }

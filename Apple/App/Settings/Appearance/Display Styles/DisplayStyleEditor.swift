@@ -23,7 +23,9 @@ struct DisplayStyleEditor: View {
                 DisplayStylePreview(style: style, articles: options.previewArticles)
             } header: {
                 Text(String(localized: "FeedEdit.Preview.Title", table: "Feeds"))
+                    .padding(.horizontal, 20)
             }
+            .listSectionMargins(.horizontal, 0)
             if let reset {
                 Section {
                     Button(String(localized: "Today.QuickAccess.Reset", table: "Home"), action: reset)
