@@ -28,7 +28,6 @@ struct ContentImmersiveTile: View {
             .frame(width: geometry.size.width, height: geometry.size.height)
         }
         .clipShape(.rect(cornerRadius: cornerRadius))
-        .shadow(color: .black.opacity(0.2), radius: 8, y: 4)
         .contentShape(.rect(cornerRadius: cornerRadius))
     }
 
@@ -89,7 +88,6 @@ struct ContentImmersiveTile: View {
             }
         }
         .foregroundStyle(.white)
-        .shadow(color: .black.opacity(0.6), radius: 4, y: 1)
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
