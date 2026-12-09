@@ -82,7 +82,6 @@ struct BookmarkThumbnailStack: View {
             }
         }
         .frame(width: containerSize, height: containerSize)
-        .drawingGroup()
     }
 
     private func thumbnail(url: URL) -> some View {
@@ -95,6 +94,5 @@ struct BookmarkThumbnailStack: View {
             RoundedRectangle(cornerRadius: 6)
                 .strokeBorder(.white, lineWidth: 1.5)
         }
-        .shadow(color: .black.opacity(0.25), radius: 1.5, y: 0.5)
     }
 }
