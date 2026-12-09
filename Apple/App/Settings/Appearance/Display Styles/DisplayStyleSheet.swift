@@ -32,7 +32,7 @@ struct ChangeViewStyleButton: View {
         Button {
             isPresented = true
         } label: {
-            Label(String(localized: "ChangeViewStyle", table: "Articles"), systemImage: style.symbol)
+            Label(String(localized: "ChangeViewStyle", table: "Articles"), image: style.symbol)
         }
     }
 }

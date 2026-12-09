@@ -39,21 +39,21 @@ public nonisolated enum FeedDisplayStyle: String, CaseIterable, Sendable {
 
     public var symbol: String {
         switch self {
-        case .inbox: "tray"
-        case .feed: "rectangle.split.3x1"
-        case .feedSingle: "text.rectangle.page"
-        case .feedGrid: "square.grid.2x2"
-        case .feedCompact: "square.text.square"
-        case .magazine: "rectangle.grid.2x2"
-        case .masonry: "rectangle.3.group"
-        case .compact: "list.dash"
-        case .video: "play.rectangle"
-        case .photos: "photo.stack"
-        case .podcast: "headphones"
-        case .timeline: "clock"
-        case .cards: "square.stack.3d.up"
-        case .grid: "square.grid.3x3"
-        case .scroll: "arrow.up.and.down"
+        case .inbox: "displaystyle.inbox"
+        case .feed: "displaystyle.feed"
+        case .feedSingle: "displaystyle.feedsingle"
+        case .feedGrid: "displaystyle.feedgrid"
+        case .feedCompact: "displaystyle.feedcompact"
+        case .magazine: "displaystyle.magazine"
+        case .masonry: "displaystyle.masonry"
+        case .compact: "displaystyle.compact"
+        case .video: "displaystyle.video"
+        case .photos: "displaystyle.photos"
+        case .podcast: "displaystyle.podcast"
+        case .timeline: "displaystyle.timeline"
+        case .cards: "displaystyle.cards"
+        case .grid: "displaystyle.grid"
+        case .scroll: "displaystyle.scroll"
         }
     }
 

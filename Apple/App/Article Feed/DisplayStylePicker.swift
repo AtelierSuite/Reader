@@ -75,7 +75,7 @@ struct DisplayStylePicker: View {
     }
 
     private func styleLabel(_ style: FeedDisplayStyle) -> some View {
-        Label(style.localizedName, systemImage: style.symbol)
+        Label(style.localizedName, image: style.symbol)
             .tag(style)
     }
 }
