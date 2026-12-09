@@ -39,16 +39,13 @@ struct MagazineArticleCard: View {
                 if let icon = icon {
                     IconImage(icon, size: 20, cornerRadius: 4,
                                  circle: isVideoFeed, skipInset: skipIconInset)
-                        .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
                         .padding(6)
                 } else if let acronymIcon {
                     IconImage(acronymIcon, size: 20, cornerRadius: 4,
                                  circle: isVideoFeed, skipInset: true)
-                        .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
                         .padding(6)
                 } else if let feedName {
                     InitialsAvatarView(feedName, size: 20, circle: isVideoFeed, cornerRadius: 4)
-                        .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
                         .padding(6)
                 }
             }

@@ -9,6 +9,7 @@ struct EntityArticlesView: View {
     @Environment(\.navigateToEphemeralArticle) private var navigateToEphemeralArticle
     @AppStorage("Search.DisplayStyle") private var searchDisplayStyle: FeedDisplayStyle = .inbox
     @State private var articles: [Article] = []
+    @State private var isChangingStyle = false
 
     private var hasImages: Bool {
         articles.contains { $0.imageURL != nil }
@@ -45,18 +46,15 @@ struct EntityArticlesView: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Menu {
-                    DisplayStylePicker(
-                        displayStyle: $searchDisplayStyle,
-                        hasImages: hasImages,
-                        showTimeline: false,
-                        showPodcast: false
-                    )
+                Button {
+                    isChangingStyle = true
                 } label: {
-                    Image(systemName: "line.3.horizontal.decrease")
+                    Label(String(localized: "ChangeViewStyle", table: "Articles"),
+                          systemImage: "line.3.horizontal.decrease")
                 }
-                .menuActionDismissBehavior(.disabled)
-                .menuOrder(.fixed)
+                .sheet(isPresented: $isChangingStyle) {
+                    DisplayStyleSheet(options: browserDisplayStyleOptions)
+                }
             }
         }
         .animation(.smooth.speed(2.0), value: searchDisplayStyle)
@@ -74,7 +72,9 @@ struct EntityArticlesView: View {
         BrowserDisplayStyleOptions(
             displayStyle: $searchDisplayStyle,
             hasImages: hasImages,
-            showsTimeline: false
+            showsTimeline: false,
+            pageTitle: destination.name,
+            previewArticles: Array(articles.prefix(10))
         )
     }
 

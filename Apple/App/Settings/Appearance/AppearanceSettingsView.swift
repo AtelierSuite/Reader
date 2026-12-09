@@ -7,8 +7,6 @@ struct AppearanceSettingsView: View {
 
     @Environment(FeedManager.self) var feedManager
     @Environment(BrowserTabStore.self) private var browserTabStore: BrowserTabStore?
-    @AppStorage("Display.DefaultStyle") private var defaultDisplayStyle: FeedDisplayStyle = .inbox
-    @AppStorage("Search.DisplayStyle") private var searchDisplayStyle: FeedDisplayStyle = .inbox
     @AppStorage("Display.UnreadBadgeMode") private var unreadBadgeMode: UnreadBadgeMode = .none
     @AppStorage("Display.ShowStatusBar") private var showStatusBar: Bool = true
     @AppStorage(ArticleWidthStyle.storageKey) private var articleWidthStyle: ArticleWidthStyle = .default
@@ -30,28 +28,11 @@ struct AppearanceSettingsView: View {
             }
 
             Section {
-                Picker(selection: $defaultDisplayStyle) {
-                    Text(String(localized: "Style.Inbox", table: "Articles"))
-                        .tag(FeedDisplayStyle.inbox)
-                    Text(String(localized: "Style.Compact", table: "Articles"))
-                        .tag(FeedDisplayStyle.compact)
-                    Text(String(localized: "Style.Feed", table: "Articles"))
-                        .tag(FeedDisplayStyle.feed)
+                NavigationLink {
+                    DisplayStyleSettingsView()
                 } label: {
-                    Text(String(localized: "DefaultDisplayStyle", table: "Settings"))
+                    Text(String(localized: "Section.DisplayStyles", table: "Settings"))
                 }
-                Picker(selection: $searchDisplayStyle) {
-                    Text(String(localized: "Style.Inbox", table: "Articles"))
-                        .tag(FeedDisplayStyle.inbox)
-                    Text(String(localized: "Style.Compact", table: "Articles"))
-                        .tag(FeedDisplayStyle.compact)
-                    Text(String(localized: "Style.Feed", table: "Articles"))
-                        .tag(FeedDisplayStyle.feed)
-                } label: {
-                    Text(String(localized: "SearchDisplayStyle", table: "Settings"))
-                }
-            } header: {
-                Text(String(localized: "Section.DisplayStyles", table: "Settings"))
             }
 
             contentWidthSection

@@ -12,7 +12,7 @@ nonisolated final class ActionMenuItem: NSMenuItem {
         super.init(title: title, action: #selector(runHandler), keyEquivalent: "")
         target = self
         if let symbolName {
-            image = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)
+            image = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil) ?? NSImage(named: symbolName)
         }
     }
 

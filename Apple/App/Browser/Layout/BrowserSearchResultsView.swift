@@ -72,7 +72,9 @@ struct BrowserSearchResultsView: View {
         BrowserDisplayStyleOptions(
             displayStyle: $searchDisplayStyle,
             hasImages: hasImages,
-            showsTimeline: false
+            showsTimeline: false,
+            pageTitle: query,
+            previewArticles: Array(results.prefix(10))
         )
     }
 }

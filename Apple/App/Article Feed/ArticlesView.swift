@@ -28,6 +28,7 @@ struct ArticlesView: View {
 
     @Environment(\.isBrowserModeActive) private var isBrowserModeActive
     @State private var displayStyle: FeedDisplayStyle
+    @State private var isChangingStyle = false
     private let viewStyleSwitcherTip = ViewStyleSwitcherTip()
 
     let hasImages: Bool
@@ -157,12 +158,7 @@ struct ArticlesView: View {
                 }
                 #endif
                 Menu {
-                    DisplayStylePicker(
-                        displayStyle: $displayStyle,
-                        hasImages: hasImages,
-                        showTimeline: feedKey != "all",
-                        showPodcast: isPodcastFeed || hasAudioArticles
-                    )
+                    ChangeViewStyleButton(style: displayStyle, isPresented: $isChangingStyle)
                     if let hideReadContent {
                         Section {
                             HideReadContentToggle(isOn: hideReadContent)
@@ -181,9 +177,11 @@ struct ArticlesView: View {
                 } label: {
                     Image(systemName: "line.3.horizontal.decrease")
                 }
-                .menuActionDismissBehavior(.disabled)
                 .menuOrder(.fixed)
                 .popoverTip(viewStyleSwitcherTip)
+                .sheet(isPresented: $isChangingStyle) {
+                    DisplayStyleSheet(options: browserDisplayStyleOptions)
+                }
             }
         }
         .animation(.smooth.speed(2.0), value: displayStyle)
@@ -195,6 +193,12 @@ struct ArticlesView: View {
         }
         .onChange(of: feedKey) { _, newFeedKey in
             displayStyle = ArticlesView.storedStyle(feedKey: newFeedKey, traits: traits)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+            let storedStyle = ArticlesView.storedStyle(feedKey: feedKey, traits: traits)
+            if storedStyle != displayStyle {
+                displayStyle = storedStyle
+            }
         }
         .overlay {
             if effectiveStyle != .scroll, !showsInlineEmpty, articles.isEmpty {
@@ -285,7 +289,9 @@ extension ArticlesView {
             displayStyle: $displayStyle,
             hasImages: hasImages,
             showsTimeline: feedKey != "all",
-            showsPodcast: isPodcastFeed || hasAudioArticles
+            showsPodcast: isPodcastFeed || hasAudioArticles,
+            pageTitle: title,
+            previewArticles: Array(articles.prefix(10))
         )
     }
 

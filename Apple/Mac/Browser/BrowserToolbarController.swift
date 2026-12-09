@@ -37,10 +37,8 @@ final class BrowserToolbarController: NSObject, NSToolbarDelegate {
         displayStyleItem.paletteLabel = styleLabel
         displayStyleItem.toolTip = styleLabel
         displayStyleItem.showsIndicator = false
-        displayStyleItem.image = NSImage(
-            systemSymbolName: FeedDisplayStyle.inbox.symbol,
-            accessibilityDescription: styleLabel
-        )
+        displayStyleItem.image = NSImage(named: FeedDisplayStyle.inbox.symbol)
+        displayStyleItem.image?.accessibilityDescription = styleLabel
         toolbar.displayMode = .iconOnly
         toolbar.allowsUserCustomization = true
         toolbar.autosavesConfiguration = true
@@ -111,7 +109,8 @@ final class BrowserToolbarController: NSObject, NSToolbarDelegate {
 
     func updateDisplayStyleItem(context: ContentStyleContext?) {
         let symbol = (context?.effectiveStyle ?? .inbox).symbol
-        displayStyleItem.image = NSImage(systemSymbolName: symbol, accessibilityDescription: displayStyleItem.label)
+        displayStyleItem.image = NSImage(named: symbol)
+        displayStyleItem.image?.accessibilityDescription = displayStyleItem.label
         displayStyleItem.isEnabled = context != nil
     }
 

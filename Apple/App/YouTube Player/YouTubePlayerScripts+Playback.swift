@@ -6,7 +6,7 @@ extension YouTubePlayerScripts {
     /// Ad state is driven by a `MutationObserver` on the player's `class`.
     static let playbackEventBridge = """
     (function() {
-        var lastTimeQuarter = -1;
+        var lastTimeBucket = -1;
         var lastAdSig = '';
         var lastIsAd = null;
         function send(payload) {
@@ -63,6 +63,14 @@ extension YouTubePlayerScripts {
             send({ event: 'ad', isAd: s.isAd,
                 adSkippable: s.adSkippable, advertiserURL: s.advertiserURL });
         }
+        function timeResolution(time) {
+            var starts = window.__ytPreciseTimeStarts;
+            if (!starts) return 1;
+            for (var index = 0; index < starts.length; index++) {
+                if (time >= starts[index] - 2 && time < starts[index] + 1) return 4;
+            }
+            return 1;
+        }
         function meta(video) {
             var w = video.videoWidth || 0;
             var h = video.videoHeight || 0;
@@ -86,7 +94,7 @@ extension YouTubePlayerScripts {
             add(video, 'waiting', function() { send({ event: 'buffering' }); });
             add(video, 'ended', function() { send({ event: 'ended' }); });
             add(video, 'seeked', function() {
-                lastTimeQuarter = -1;
+                lastTimeBucket = -1;
                 send({ event: 'seek', currentTime: video.currentTime });
             });
             add(video, 'ratechange', function() {
@@ -97,15 +105,15 @@ extension YouTubePlayerScripts {
             });
             add(video, 'loadedmetadata', function() { meta(video); });
             add(video, 'resize', function() { meta(video); });
-            // `timeupdate` fires ~4 Hz while playing and not at all while
-            // paused. We coalesce to quarter-second resolution so SponsorBlock
-            // checks stay responsive without flooding SwiftUI.
+            // One event a second is enough for the seek bar. Near a segment the
+            // native side wants skipped, quarter seconds keep the skip on time.
             add(video, 'timeupdate', function() {
-                var t = video.currentTime;
-                var q = Math.floor(t * 4);
-                if (q === lastTimeQuarter) return;
-                lastTimeQuarter = q;
-                send({ event: 'time', currentTime: t });
+                var time = video.currentTime;
+                var resolution = timeResolution(time);
+                var bucket = Math.floor(time * resolution) / resolution;
+                if (bucket === lastTimeBucket) return;
+                lastTimeBucket = bucket;
+                send({ event: 'time', currentTime: time });
             });
             meta(video);
             send({ event: video.paused ? 'pause' : 'play',

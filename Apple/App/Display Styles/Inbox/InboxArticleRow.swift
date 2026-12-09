@@ -6,6 +6,7 @@ struct InboxArticleRow: View {
     @Environment(FeedManager.self) var feedManager
     let article: Article
     @State private var icon: UIImage?
+    @AppStorage(DisplayStyleOptions.storageKey(for: .inbox)) private var styleOptions = DisplayStyleOptions()
 
     // Read straight from the feed so the row is complete on its first layout.
     private var feed: Feed? { feedManager.feed(forArticle: article) }
@@ -79,12 +80,12 @@ struct InboxArticleRow: View {
                     Text(article.displayTitle)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                        .lineLimit(styleOptions.titleLines ?? 2)
                 } else {
                     Text(article.displayTitle)
                         .font(.body)
                         .fontWeight(isRead ? .regular : .semibold)
-                        .lineLimit(1)
+                        .lineLimit(styleOptions.resolvedTitleLines(for: .inbox))
                         .foregroundStyle(isRead ? .secondary : .primary)
 
                     if article.hasMeaningfulSummary, let summary = article.summary {

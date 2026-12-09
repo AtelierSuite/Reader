@@ -8,6 +8,15 @@ enum FeedEditTab: Hashable, CaseIterable {
     case rules
     case lists
 
+    /// On iOS a feed's display style is set in Settings instead.
+    static var shown: [FeedEditTab] {
+        #if os(macOS)
+        allCases
+        #else
+        allCases.filter { $0 != .display }
+        #endif
+    }
+
     var localizedTitle: String {
         switch self {
         case .about: String(localized: "FeedEditSheet.Tab.About", table: "Feeds")

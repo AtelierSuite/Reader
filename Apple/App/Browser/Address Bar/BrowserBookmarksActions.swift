@@ -10,6 +10,5 @@ struct BrowserBookmarksActions {
     var removeReadBookmarks: (() -> Void)?
     var scope: Binding<BookmarkSmartGroup>
     var sortOrder: Binding<BookmarkSortOrder>
-    var displayStyle: Binding<FeedDisplayStyle>
-    var hasImages: Bool
+    var displayStyleOptions: BrowserDisplayStyleOptions
 }

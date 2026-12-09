@@ -42,6 +42,7 @@ extension YouTubePlayerView {
                 for: videoID, categories: categories
             )
             sponsorSegments = Self.mergedSegments(fetched)
+            publishSponsorSegmentStarts()
         }
 
         if !article.isEphemeral,

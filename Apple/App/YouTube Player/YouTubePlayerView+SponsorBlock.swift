@@ -1,4 +1,5 @@
 import SwiftUI
+import WebKit
 import Hanami
 
 extension YouTubePlayerView {
@@ -20,6 +21,13 @@ extension YouTubePlayerView {
             )
         }
         return merged
+    }
+
+    /// The page reports time more often around these, so skips land on time.
+    func publishSponsorSegmentStarts() {
+        guard sponsorBlockEnabled, !sponsorSegments.isEmpty else { return }
+        let starts = sponsorSegments.map { String($0.startTime) }.joined(separator: ",")
+        webView?.evaluateJavaScript("window.__ytPreciseTimeStarts = [\(starts)];", completionHandler: nil)
     }
 
     func checkSponsorSegments(at time: TimeInterval) {

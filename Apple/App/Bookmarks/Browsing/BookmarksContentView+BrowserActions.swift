@@ -13,8 +13,14 @@ extension BookmarksContentView {
             removeReadBookmarks: hasBookmarks ? { showingDeleteReadAlert = true } : nil,
             scope: $scope,
             sortOrder: $sortOrder,
-            displayStyle: $displayStyle,
-            hasImages: hasImages
+            displayStyleOptions: BrowserDisplayStyleOptions(
+                displayStyle: $displayStyle,
+                hasImages: hasImages,
+                showsCards: false,
+                showsScroll: false,
+                pageTitle: String(localized: "Location.Bookmarks", table: "Browser"),
+                previewArticles: Array(bookmarkedArticles.prefix(10))
+            )
         )
     }
 }

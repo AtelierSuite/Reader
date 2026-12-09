@@ -60,14 +60,17 @@ final class ContentPostCellView: NSTableCellView {
         fatalError("init(coder:) is not supported")
     }
 
-    func configure(article: Article, feed: Feed?, isRead: Bool, isBookmarked: Bool, actions: PostCellActions) {
+    func configure(
+        article: Article, feed: Feed?, isRead: Bool, isBookmarked: Bool, chosenBodyLines: Int?,
+        actions: PostCellActions
+    ) {
         avatarView.configure(feed: feed, article: article)
         headerView.configure(article: article, feed: feed, isRead: isRead)
         let summary = article.hasMeaningfulSummary ? article.summary.map(SummaryPreview.text(for:)) ?? "" : ""
         bodyField.stringValue = (summary.isEmpty ? article.displayTitle : summary)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let showsFullText = feed.map { $0.isXFeed || $0.isInstagramFeed } ?? false
-        bodyField.maximumNumberOfLines = showsFullText ? 0 : 3
+        bodyField.maximumNumberOfLines = chosenBodyLines ?? (showsFullText ? 0 : 3)
         if let imageURL = article.imageURL {
             mediaView.isHidden = false
             let isMediaFeed = feed.map { $0.isVideoFeed || $0.isPodcast } ?? false

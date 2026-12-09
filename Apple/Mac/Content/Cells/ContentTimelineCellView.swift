@@ -16,7 +16,6 @@ final class ContentTimelineCellView: NSTableCellView {
         timeField.font = .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .medium)
         timeField.textColor = .secondaryLabelColor
         timeField.alignment = .right
-        titleField.maximumNumberOfLines = 2
         titleField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         feedField.font = .preferredFont(forTextStyle: .caption1)
         feedField.textColor = .secondaryLabelColor
@@ -47,7 +46,8 @@ final class ContentTimelineCellView: NSTableCellView {
         fatalError("init(coder:) is not supported")
     }
 
-    func configure(article: Article, feedTitle: String?, isRead: Bool) {
+    func configure(article: Article, feedTitle: String?, isRead: Bool, titleLines: Int) {
+        titleField.maximumNumberOfLines = titleLines
         timeField.stringValue = article.publishedDate?.formatted(.dateTime.hour().minute()) ?? ""
         unreadDot.isUnread = !isRead
         titleField.stringValue = article.displayTitle

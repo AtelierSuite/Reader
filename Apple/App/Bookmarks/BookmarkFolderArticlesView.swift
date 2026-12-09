@@ -113,7 +113,9 @@ struct BookmarkFolderArticlesView: View {
             hasImages: hasImages,
             showsPodcast: false,
             showsCards: false,
-            showsScroll: false
+            showsScroll: false,
+            pageTitle: currentFolder.name,
+            previewArticles: Array(articles.prefix(10))
         )
     }
 }

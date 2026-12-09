@@ -81,7 +81,9 @@ struct BookmarkTagArticlesView: View {
             hasImages: hasImages,
             showsPodcast: false,
             showsCards: false,
-            showsScroll: false
+            showsScroll: false,
+            pageTitle: tag.name,
+            previewArticles: Array(articles.prefix(10))
         )
     }
 }
