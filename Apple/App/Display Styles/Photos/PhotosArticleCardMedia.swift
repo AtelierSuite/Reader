@@ -100,10 +100,9 @@ struct PhotosArticleCardMedia: View {
                     ArticleLink(article: article, label: {
                         Image(systemName: "play.fill")
                             .font(.title)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(.white)
                             .padding(16)
-                            .background(.ultraThinMaterial, in: .circle)
-                            .compatibleGlassEffect(in: .circle, interactive: true)
+                            .background(.black.opacity(0.45), in: .circle)
                     })
                     .buttonStyle(.plain)
                 }

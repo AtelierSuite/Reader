@@ -122,9 +122,9 @@ struct CompactFeedArticleRow: View {
                 if showsPlayBadge || article.hasXVideoThumbnail {
                     Image(systemName: "play.fill")
                         .font(.caption)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(.white)
                         .padding(8)
-                        .background(.ultraThinMaterial, in: .circle)
+                        .background(.black.opacity(0.45), in: .circle)
                 }
             }
         }
