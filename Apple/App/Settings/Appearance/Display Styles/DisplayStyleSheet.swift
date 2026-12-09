@@ -14,7 +14,7 @@ struct DisplayStyleSheet: View {
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(String(localized: "Shared.Done")) {
+                        Button(role: .confirm) {
                             dismiss()
                         }
                     }
