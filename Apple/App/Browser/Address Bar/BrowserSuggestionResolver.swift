@@ -28,6 +28,11 @@ struct BrowserSuggestionResolver {
                 kind: .openPage(urlString),
                 section: .actions
             ))
+            results.append(BrowserSuggestion(
+                id: "addBookmark:\(urlString)",
+                kind: .addBookmark(urlString),
+                section: .actions
+            ))
         } else {
             results.append(BrowserSuggestion(
                 id: "search:\(trimmed)",

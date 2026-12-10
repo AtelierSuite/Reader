@@ -64,6 +64,11 @@ struct BrowserSuggestionRow: View {
                 titleFont: .body,
                 subtitleFont: .caption
             )
+        case .addBookmark:
+            actionLabel(
+                title: String(localized: "Suggestions.AddBookmark", table: "Browser"),
+                symbolName: "bookmark"
+            )
         }
     }
 

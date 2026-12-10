@@ -30,6 +30,13 @@ struct AddressSuggestionResolver {
                 symbolName: "globe"
             ))
             results.append(AddressSuggestion(
+                kind: .addBookmark(urlString),
+                section: .actions,
+                title: String(localized: "Suggestions.AddBookmark", table: "Browser"),
+                subtitle: nil,
+                symbolName: "bookmark"
+            ))
+            results.append(AddressSuggestion(
                 kind: .discoverFeeds(urlString),
                 section: .actions,
                 title: String(localized: "Suggestions.FindFeeds \(display)", table: "Browser"),

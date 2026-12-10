@@ -62,7 +62,7 @@ struct BrowserOmniboxView: View {
             }
         }
         .task(id: omnibox.query) {
-            await BrowserOmniboxActions(store: store, omnibox: omnibox).refreshContentMatches()
+            await BrowserOmniboxActions(store: store, omnibox: omnibox, feedManager: feedManager).refreshContentMatches()
         }
         .task(id: omnibox.query) {
             await BrowserOmniboxDiscovery(omnibox: omnibox, feedManager: feedManager).refresh()
@@ -154,6 +154,8 @@ struct BrowserOmniboxView: View {
             store.navigate(to: .search(query))
         case .openPage(let urlString):
             store.openPage(urlString)
+        case .addBookmark(let urlString):
+            Task { await feedManager.addExternalBookmark(url: urlString) }
         }
         dismiss()
     }

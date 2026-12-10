@@ -13,7 +13,7 @@ struct BrowserOmniboxEditingField: View {
     @FocusState private var isFieldFocused: Bool
 
     private var actions: BrowserOmniboxActions {
-        BrowserOmniboxActions(store: store, omnibox: omnibox)
+        BrowserOmniboxActions(store: store, omnibox: omnibox, feedManager: feedManager)
     }
 
     private var suggestions: [BrowserSuggestion] {

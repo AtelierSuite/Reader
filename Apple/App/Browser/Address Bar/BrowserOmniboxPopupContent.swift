@@ -11,7 +11,7 @@ struct BrowserOmniboxPopupContent: View {
     @Environment(BrowserOmniboxModel.self) private var omnibox
 
     private var actions: BrowserOmniboxActions {
-        BrowserOmniboxActions(store: store, omnibox: omnibox)
+        BrowserOmniboxActions(store: store, omnibox: omnibox, feedManager: feedManager)
     }
 
     var body: some View {

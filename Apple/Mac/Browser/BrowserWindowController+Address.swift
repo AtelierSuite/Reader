@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import Hanami
 
 extension BrowserWindowController {
 
@@ -11,6 +12,8 @@ extension BrowserWindowController {
             navigate(to: .search(query))
         case .discoverFeeds(let urlString):
             presentAddFeedSheet(for: urlString)
+        case .addBookmark(let urlString):
+            Task { await feedManager.addExternalBookmark(url: urlString) }
         }
     }
 

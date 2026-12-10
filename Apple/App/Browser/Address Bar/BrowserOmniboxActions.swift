@@ -8,6 +8,7 @@ struct BrowserOmniboxActions {
 
     let store: BrowserTabStore
     let omnibox: BrowserOmniboxModel
+    let feedManager: FeedManager
 
     func dismiss() {
         withAnimation(BrowserOmniboxModel.transition) { omnibox.deactivate() }
@@ -26,6 +27,8 @@ struct BrowserOmniboxActions {
         case .article(let article): store.push(article)
         case .searchContent(let query): store.navigate(to: .search(query))
         case .openPage(let urlString): store.openPage(urlString)
+        case .addBookmark(let urlString):
+            Task { await feedManager.addExternalBookmark(url: urlString) }
         }
         dismiss()
     }
