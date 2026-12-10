@@ -178,6 +178,9 @@
 		4D41430A000000000000000F /* Exceptions for "App" folder in "Sakura for Mac" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"App Intents/Entities/ArticleEntity+FullText.swift",
+				"App Intents/Entities/ArticleEntity+Indexing.swift",
+				"App Intents/Entities/ArticleEntity+Transfer.swift",
 				"App Intents/Entities/ArticleEntity.swift",
 				"App Intents/Entities/ArticleQuery.swift",
 				"App Intents/Entities/BookmarkEntity.swift",
@@ -188,6 +191,7 @@
 				"App Intents/Entities/ListEntity.swift",
 				"App Intents/Entities/TopicPeopleEntity.swift",
 				"App Intents/Entities/TopicPeopleQuery.swift",
+				"App Intents/IntentContentFilter.swift",
 				"App Intents/Intents/AddFeedFromURLIntent.swift",
 				"App Intents/Intents/AddToBookmarksIntent.swift",
 				"App Intents/Intents/ConfigureFocusFilterIntent.swift",
@@ -195,11 +199,14 @@
 				"App Intents/Intents/GetContentTextIntent.swift",
 				"App Intents/Intents/GetLatestContentIntent.swift",
 				"App Intents/Intents/GetOPMLIntent.swift",
+				"App Intents/Intents/GetRecentContentIntent.swift",
 				"App Intents/Intents/GetTopicsAndPeopleIntent.swift",
 				"App Intents/Intents/OpenContentIntent.swift",
 				"App Intents/Intents/RefreshFeedsIntent.swift",
 				"App Intents/Intents/SearchContentIntent.swift",
+				"App Intents/OnScreenArticle.swift",
 				"App Intents/SakuraShortcuts.swift",
+				"App Intents/ToolIntents.swift",
 				AppIcon.icon,
 				"Article Feed/DisplayStylePicker.swift",
 				"Article Viewer/Content Blocks/ContentBlock+Translation.swift",
@@ -324,6 +331,7 @@
 				Shared/SeekBarView.swift,
 				"Shared/UIImage+SwiftUIColors.swift",
 				Shared/WebViewRepresentable.swift,
+				Skills.skillsbundle,
 				"Suggested Feeds/Feeds.json",
 				"Suggested Feeds/SuggestedFeeds.swift",
 				"Suggested Feeds/SuggestedSite+Domain.swift",
@@ -1258,7 +1266,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.1;
-				MARKETING_VERSION = 2.5.2;
+				MARKETING_VERSION = 2.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tsubuzaki.SakuraRSS.MacDebug;
 				PRODUCT_NAME = Reader;
 				REGISTER_APP_GROUPS = YES;
@@ -1302,7 +1310,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.1;
-				MARKETING_VERSION = 2.5.2;
+				MARKETING_VERSION = 2.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tsubuzaki.SakuraRSS;
 				PRODUCT_NAME = Reader;
 				REGISTER_APP_GROUPS = YES;
@@ -1429,7 +1437,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.5.2;
+				MARKETING_VERSION = 2.6;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.tsubuzaki.SakuraRSS.Bookmark-Article";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1464,7 +1472,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.5.2;
+				MARKETING_VERSION = 2.6;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.tsubuzaki.SakuraRSS.Bookmark-Article";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1498,7 +1506,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.5.2;
+				MARKETING_VERSION = 2.6;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.tsubuzaki.SakuraRSS.Open-Article";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1533,7 +1541,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.5.2;
+				MARKETING_VERSION = 2.6;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.tsubuzaki.SakuraRSS.Open-Article";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1713,7 +1721,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.5.2;
+				MARKETING_VERSION = 2.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tsubuzaki.SakuraRSS;
 				PRODUCT_NAME = Reader;
 				REGISTER_APP_GROUPS = YES;
@@ -1763,7 +1771,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.5.2;
+				MARKETING_VERSION = 2.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tsubuzaki.SakuraRSS;
 				PRODUCT_NAME = Reader;
 				REGISTER_APP_GROUPS = YES;
@@ -1799,7 +1807,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.5.2;
+				MARKETING_VERSION = 2.6;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.tsubuzaki.SakuraRSS.Add-Feed";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1835,7 +1843,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.5.2;
+				MARKETING_VERSION = 2.6;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.tsubuzaki.SakuraRSS.Add-Feed";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1881,7 +1889,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.1;
-				MARKETING_VERSION = 2.5.2;
+				MARKETING_VERSION = 2.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tsubuzaki.SakuraRSS.Widgets;
 				"PRODUCT_BUNDLE_IDENTIFIER[sdk=macosx*]" = com.tsubuzaki.SakuraRSS.MacDebug.Widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1928,7 +1936,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.1;
-				MARKETING_VERSION = 2.5.2;
+				MARKETING_VERSION = 2.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tsubuzaki.SakuraRSS.Widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

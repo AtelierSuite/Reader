@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, RefreshActions {
         UnreadBadgeMode.migrateRemovedHomeTabModes(defaults: .standard)
         NSApp.mainMenu = MainMenuBuilder.build()
         NewContentNotificationResponder.shared.activate()
+        ArticleEntity.linkSpotlightItems()
         let feedManager = FeedManager()
         registry = BrowserWindowRegistry(feedManager: feedManager)
         refreshCoordinator = RefreshCoordinator(feedManager: feedManager)

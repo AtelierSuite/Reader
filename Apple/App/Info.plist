@@ -72,6 +72,10 @@
 		<string>twitter</string>
 		<string>instagram</string>
 	</array>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>com.tsubuzaki.SakuraRSS.viewingContent</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

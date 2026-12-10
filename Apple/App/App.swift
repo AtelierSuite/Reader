@@ -207,6 +207,7 @@ struct SakuraRSSApp: App {
         defaults.set(defaults.integer(forKey: "App.LaunchCount") + 1, forKey: "App.LaunchCount")
         registerBackgroundTask()
         NewContentNotificationResponder.shared.activate()
+        ArticleEntity.linkSpotlightItems()
         try? Tips.configure()
     }
 

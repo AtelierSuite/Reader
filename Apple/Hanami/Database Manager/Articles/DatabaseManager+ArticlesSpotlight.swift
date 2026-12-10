@@ -16,7 +16,9 @@ public nonisolated extension DatabaseManager {
                 articleSummary,
                 articleContent,
                 articleImageURL,
-                articlePublishedDate
+                articlePublishedDate,
+                articleIsRead,
+                articleIsBookmarked
             )
             .filter(articleFeedID == fid)
             .order(articlePublishedDate.desc)
@@ -32,8 +34,8 @@ public nonisolated extension DatabaseManager {
                 imageURL: row[articleImageURL],
                 carouselImageURLs: [],
                 publishedDate: row[articlePublishedDate].map { Date(timeIntervalSince1970: $0) },
-                isRead: false,
-                isBookmarked: false,
+                isRead: row[articleIsRead],
+                isBookmarked: row[articleIsBookmarked],
                 audioURL: nil,
                 duration: nil
             )

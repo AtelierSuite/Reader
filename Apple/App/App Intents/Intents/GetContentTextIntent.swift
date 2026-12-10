@@ -20,20 +20,7 @@ struct GetContentTextIntent: AppIntent {
         Summary("Get text of \(\.$article)")
     }
 
-    @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
-        let database = DatabaseManager.shared
-        let articleID = article.articleID
-
-        guard let storedArticle = try? database.article(byID: articleID) else {
-            return .result(value: "")
-        }
-
-        let extractor = ContentResolver(article: storedArticle)
-        let extracted = await extractor.extract()
-        guard let text = extracted.text, !text.isEmpty else {
-            return .result(value: "")
-        }
-        return .result(value: ContentBlock.plainText(from: text))
+        .result(value: await ArticleEntity.fullText(forArticleID: article.articleID) ?? "")
     }
 }

@@ -18,7 +18,9 @@ struct ArticleQuery: EntityStringQuery {
         let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return try await suggestedEntities() }
         let database = DatabaseManager.shared
-        let results = (try? database.searchArticles(query: trimmed)) ?? []
+        let results = IntentContentFilter.visible(
+            (try? database.searchArticles(query: trimmed)) ?? [], database: database
+        )
         return results.prefix(50).map { article in
             ArticleEntity(article: article, feedTitle: feedTitle(forFeedID: article.feedID))
         }
@@ -26,7 +28,9 @@ struct ArticleQuery: EntityStringQuery {
 
     func suggestedEntities() async throws -> [ArticleEntity] {
         let database = DatabaseManager.shared
-        let results = (try? database.allArticles(limit: 50)) ?? []
+        let results = IntentContentFilter.visible(
+            (try? database.allArticles(limit: 100)) ?? [], database: database
+        ).prefix(50)
         return results.map { article in
             ArticleEntity(article: article, feedTitle: feedTitle(forFeedID: article.feedID))
         }
