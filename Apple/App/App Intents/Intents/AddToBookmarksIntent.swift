@@ -21,11 +21,20 @@ struct AddToBookmarksIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
+        .result(value: await Self.bookmark(articleID: article.articleID))
+    }
+
+    @MainActor
+    private static func bookmark(articleID: Int64) -> Bool {
         let database = DatabaseManager.shared
-        let changed = (try? database.setBookmarked(
-            id: article.articleID,
-            bookmarked: true
-        )) ?? false
-        return .result(value: changed)
+        guard let feedManager = OpenContent.feedManager else {
+            return (try? database.setBookmarked(id: articleID, bookmarked: true)) ?? false
+        }
+        guard let stored = try? database.article(byID: articleID),
+              !feedManager.isBookmarked(stored) else {
+            return false
+        }
+        feedManager.toggleBookmark(stored)
+        return true
     }
 }
