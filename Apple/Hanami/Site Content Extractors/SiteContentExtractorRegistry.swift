@@ -16,7 +16,8 @@ public nonisolated enum SiteContentExtractorRegistry {
         ZDNETExtractor(),
         NineToFiveExtractor(),
         SlashdotExtractor(),
-        TechCrunchExtractor()
+        TechCrunchExtractor(),
+        SubstackExtractor()
     ]
 
     public static func extractor(for url: URL) -> SiteContentExtractor? {
