@@ -13,13 +13,10 @@ struct DisplayStyleTitleLinesPicker: View {
     }
 
     var body: some View {
-        Picker(selection: titleLines) {
+        Picker(String(localized: "StyleOption.TitleLines", table: "Articles"), selection: titleLines) {
             ForEach(DisplayStyleOptions.titleLineChoices, id: \.self) { lines in
                 Text(lines.formatted()).tag(lines)
             }
-        } label: {
-            Label(String(localized: "StyleOption.TitleLines", table: "Articles"),
-                  systemImage: "text.line.first.and.arrowtriangle.forward")
         }
         .pickerStyle(.menu)
     }
