@@ -226,6 +226,25 @@ public nonisolated extension DatabaseManager {
         return try readDatabase.rows(query).map(rowToArticle)
     }
 
+    /// Omits the `content` blob; newest first.
+    func recentArticles(
+        since date: Date,
+        feedID: Int64? = nil,
+        unreadOnly: Bool = false,
+        limit: Int
+    ) throws -> [Article] {
+        var query = selectingListColumns(feedArticles)
+            .filter(articlePublishedDate >= date.timeIntervalSince1970)
+        if let feedID {
+            query = query.filter(articleFeedID == feedID)
+        }
+        if unreadOnly {
+            query = query.filter(articleIsRead == false)
+        }
+        return try readDatabase.rows(query.order(articlePublishedDate.desc).limit(limit))
+            .map(rowToListArticle)
+    }
+
     /// Omits the `content` blob; the reader re-fetches the full row by id.
     func searchArticles(query: String, limit: Int = 200) throws -> [Article] {
         let pattern = "%\(query)%"

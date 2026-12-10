@@ -41,6 +41,8 @@ struct GetRecentContentIntent: AppIntent {
     )
     var limit: Int
 
+    private static let candidateLimit = 1000
+
     static var parameterSummary: some ParameterSummary {
         Summary("Get content from the last \(\.$hours) hours") {
             \.$keyword
@@ -58,17 +60,16 @@ struct GetRecentContentIntent: AppIntent {
         let onlyUnread = unreadOnly
         let cap = limit
         let entities = await Task.detached { () -> [ArticleEntity] in
-            let candidates: [Article]
-            if let feedID {
-                candidates = (try? database.articles(forFeedID: feedID, since: since)) ?? []
-            } else {
-                candidates = (try? database.allArticles(since: since, limit: nil)) ?? []
-            }
+            let candidates = (try? database.recentArticles(
+                since: since,
+                feedID: feedID,
+                unreadOnly: onlyUnread,
+                limit: Self.candidateLimit
+            )) ?? []
             let visible = IntentContentFilter.visible(
                 candidates, database: database, includeMutedFeeds: feedID != nil
             )
             let matches = visible.filter { article in
-                if onlyUnread && article.isRead { return false }
                 guard !trimmedKeyword.isEmpty else { return true }
                 return article.title.localizedStandardContains(trimmedKeyword)
                     || (article.summary?.localizedStandardContains(trimmedKeyword) ?? false)
