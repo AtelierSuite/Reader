@@ -28,10 +28,4 @@ extension RefreshFeedsIntent: ToolIntent {}
 
 @available(iOS 27.3, macOS 27.3, visionOS 27.3, *)
 extension AddFeedFromURLIntent: ToolIntent {}
-
-@available(iOS 27.3, macOS 27.3, visionOS 27.3, *)
-extension GetOPMLIntent: ToolIntent {}
-
-@available(iOS 27.3, macOS 27.3, visionOS 27.3, *)
-extension ExportBookmarksIntent: ToolIntent {}
 #endif
