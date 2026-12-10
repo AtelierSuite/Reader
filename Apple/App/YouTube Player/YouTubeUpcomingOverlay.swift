@@ -35,7 +35,7 @@ struct YouTubeUpcomingOverlay: View {
 
     private func details(at now: Date) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Image(systemName: broadcast.isPremiere ? "play.square.stack" : "dot.radiowaves.left.and.right")
+            Image(systemName: broadcast.isPremiere ? "popcorn.fill" : "dot.radiowaves.left.and.right")
                 .font(.title2)
                 .padding(.bottom, 4)
             Text(headline(at: now))
