@@ -39,4 +39,35 @@ struct ArticleEntity: AppEntity, Identifiable, Sendable {
             DisplayRepresentation(title: "\(title)")
         }
     }
+
+    @ComputedProperty(title: LocalizedStringResource("Article.Property.Title", table: "AppIntents"))
+    var headline: String { title }
+
+    @ComputedProperty(title: LocalizedStringResource("Article.Property.Feed", table: "AppIntents"))
+    var source: String? { feedTitle }
+
+    @ComputedProperty(title: LocalizedStringResource("Article.Property.Author", table: "AppIntents"))
+    var byline: String? { author }
+
+    @ComputedProperty(title: LocalizedStringResource("Article.Property.Summary", table: "AppIntents"))
+    var excerpt: String? { summary }
+
+    @ComputedProperty(title: LocalizedStringResource("Article.Property.Published", table: "AppIntents"))
+    var published: Date? { publishedDate }
+
+    @ComputedProperty(title: LocalizedStringResource("Article.Property.Link", table: "AppIntents"))
+    var link: URL? { url }
+
+    @ComputedProperty(title: LocalizedStringResource("Article.Property.Read", table: "AppIntents"))
+    var hasBeenRead: Bool { isRead }
+
+    @ComputedProperty(title: LocalizedStringResource("Article.Property.Bookmarked", table: "AppIntents"))
+    var bookmarked: Bool { isBookmarked }
+
+    @DeferredProperty(title: LocalizedStringResource("Article.Property.Text", table: "AppIntents"))
+    var text: String {
+        get async throws {
+            await ArticleEntity.fullText(forArticleID: articleID) ?? summary ?? ""
+        }
+    }
 }

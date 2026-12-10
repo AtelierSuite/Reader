@@ -1,14 +1,24 @@
 import CoreSpotlight
 import Foundation
+import os
 
 public nonisolated enum SpotlightIndexer {
 
     public static let domainIdentifier = "com.tsubuzaki.SakuraRSS.article"
 
     /// Bump to trigger a one-time full reindex on next launch when attribute shape changes.
-    public static let schemaVersion: Int = 1
+    public static let schemaVersion: Int = 2
 
     public static let schemaVersionDefaultsKey = "App.SpotlightIndexVersion"
+
+    public typealias ItemDecorator = @Sendable (CSSearchableItem, Article, String?) -> Void
+
+    private static let itemDecorator = OSAllocatedUnfairLock<ItemDecorator?>(initialState: nil)
+
+    /// Lets the app link each indexed item to its App Intents entity.
+    public static func setItemDecorator(_ decorator: @escaping ItemDecorator) {
+        itemDecorator.withLock { $0 = decorator }
+    }
 
     // MARK: - Indexing
 
@@ -36,6 +46,7 @@ public nonisolated enum SpotlightIndexer {
     private static func indexEntries(for articles: [Article], feedTitle: String?) -> [IndexEntry] {
         articles.map { article in
             IndexEntry(
+                article: article,
                 identifier: uniqueIdentifier(for: article.id),
                 title: article.displayTitle,
                 contentDescription: article.summary.flatMap { stripMarkup($0) }
@@ -50,6 +61,7 @@ public nonisolated enum SpotlightIndexer {
     }
 
     private static func index(_ entries: [IndexEntry]) async {
+        let decorate = itemDecorator.withLock { $0 }
         for batch in entries.chunked(into: indexBatchSize) {
             let items = batch.map { entry -> CSSearchableItem in
                 let attributes = CSSearchableItemAttributeSet(contentType: .text)
@@ -66,11 +78,13 @@ public nonisolated enum SpotlightIndexer {
                 if let feedTitle = entry.feedTitle {
                     attributes.containerTitle = feedTitle
                 }
-                return CSSearchableItem(
+                let item = CSSearchableItem(
                     uniqueIdentifier: entry.identifier,
                     domainIdentifier: domainIdentifier,
                     attributeSet: attributes
                 )
+                decorate?(item, entry.article, entry.feedTitle)
+                return item
             }
             try? await CSSearchableIndex.default().indexSearchableItems(items)
         }
@@ -133,6 +147,7 @@ public nonisolated enum SpotlightIndexer {
 }
 
 private struct IndexEntry: Sendable {
+    let article: Article
     let identifier: String
     let title: String
     let contentDescription: String?

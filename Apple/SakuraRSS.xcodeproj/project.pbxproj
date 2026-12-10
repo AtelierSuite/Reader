@@ -178,6 +178,9 @@
 		4D41430A000000000000000F /* Exceptions for "App" folder in "Sakura for Mac" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"App Intents/Entities/ArticleEntity+FullText.swift",
+				"App Intents/Entities/ArticleEntity+Indexing.swift",
+				"App Intents/Entities/ArticleEntity+Transfer.swift",
 				"App Intents/Entities/ArticleEntity.swift",
 				"App Intents/Entities/ArticleQuery.swift",
 				"App Intents/Entities/BookmarkEntity.swift",
