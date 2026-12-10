@@ -346,25 +346,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inhalte der letzten ${hours} Stunden abrufen"
+            "value" : "Inhalte der letzten ${hours} Std. abrufen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Get content from the last ${hours} hours"
+            "value" : "Get content from the last ${hours} h"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Obtenir les contenus des ${hours} dernières heures"
+            "value" : "Obtenir les contenus des dernières ${hours} h"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ottieni i contenuti delle ultime ${hours} ore"
+            "value" : "Ottieni i contenuti delle ultime ${hours} h"
           }
         },
         "ja" : {
