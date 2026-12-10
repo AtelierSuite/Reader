@@ -51,18 +51,10 @@ struct BrowserSuggestionRow: View {
                 title: String(localized: "Suggestions.SearchFor \(query)", table: "Browser"),
                 symbolName: "magnifyingglass"
             )
-        case .openPage(let urlString):
-            BrowserLocationLabel(
-                description: BrowserLocationDescription(
-                    title: String(localized: "Suggestions.OpenPage", table: "Browser"),
-                    subtitle: BrowserAddressInput.displayString(for: urlString),
-                    symbolName: "globe",
-                    feed: nil,
-                    siteURL: urlString
-                ),
-                iconSize: BrowserSuggestionRow.iconSize,
-                titleFont: .body,
-                subtitleFont: .caption
+        case .openPage:
+            actionLabel(
+                title: String(localized: "Suggestions.OpenPage", table: "Browser"),
+                symbolName: "globe"
             )
         case .addBookmark:
             actionLabel(

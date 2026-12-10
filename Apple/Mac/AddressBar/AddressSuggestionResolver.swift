@@ -26,7 +26,7 @@ struct AddressSuggestionResolver {
                 kind: .location(.webPage(url: urlString, mode: .viewer)),
                 section: .actions,
                 title: String(localized: "Suggestions.OpenPage", table: "Browser"),
-                subtitle: display,
+                subtitle: nil,
                 symbolName: "globe"
             ))
             results.append(AddressSuggestion(
