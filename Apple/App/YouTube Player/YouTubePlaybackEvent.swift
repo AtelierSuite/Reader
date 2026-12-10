@@ -17,6 +17,7 @@ nonisolated struct PlaybackEvent: Sendable {
         case rate
         case meta
         case advertisement = "ad"
+        case upcoming
     }
 
     let kind: Kind
@@ -27,6 +28,11 @@ nonisolated struct PlaybackEvent: Sendable {
     let isAd: Bool?
     let adSkippable: Bool?
     let advertiserURL: String?
+    let isUpcoming: Bool?
+    let scheduledStart: Double?
+    let isPremiere: Bool?
+    let title: String?
+    let author: String?
 
     @MainActor
     init?(message: WKScriptMessage) {
@@ -41,5 +47,10 @@ nonisolated struct PlaybackEvent: Sendable {
         self.isAd = dict["isAd"] as? Bool
         self.adSkippable = dict["adSkippable"] as? Bool
         self.advertiserURL = dict["advertiserURL"] as? String
+        self.isUpcoming = dict["isUpcoming"] as? Bool
+        self.scheduledStart = dict["scheduledStart"] as? Double
+        self.isPremiere = dict["isPremiere"] as? Bool
+        self.title = dict["title"] as? String
+        self.author = dict["author"] as? String
     }
 }

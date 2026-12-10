@@ -17,6 +17,9 @@ extension YouTubePlayerWebView {
         let chapters: Binding<[YouTubeChapter]>?
         let onTimeUpdate: ((TimeInterval) -> Void)?
         let onDurationUpdate: ((TimeInterval) -> Void)?
+        let upcomingBroadcast: Binding<YouTubeUpcomingBroadcast?>?
+        let onPageMetadata: ((_ title: String, _ author: String) -> Void)?
+        private var isUpcoming = false
         private var chapterRetryCount = 0
         private var chaptersLoaded = false
         private var autoplayKickAttemptsRemaining = 0
@@ -34,7 +37,9 @@ extension YouTubePlayerWebView {
             isPlayerReady: Binding<Bool>,
             chapters: Binding<[YouTubeChapter]>?,
             onTimeUpdate: ((TimeInterval) -> Void)?,
-            onDurationUpdate: ((TimeInterval) -> Void)?
+            onDurationUpdate: ((TimeInterval) -> Void)?,
+            upcomingBroadcast: Binding<YouTubeUpcomingBroadcast?>?,
+            onPageMetadata: ((_ title: String, _ author: String) -> Void)?
         ) {
             _isPlaying = isPlaying
             _isAd = isAd
@@ -46,6 +51,8 @@ extension YouTubePlayerWebView {
             self.chapters = chapters
             self.onTimeUpdate = onTimeUpdate
             self.onDurationUpdate = onDurationUpdate
+            self.upcomingBroadcast = upcomingBroadcast
+            self.onPageMetadata = onPageMetadata
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -199,6 +206,8 @@ extension YouTubePlayerWebView {
             isPlayerReady = true
             switch event.kind {
             case .play, .playing:
+                // A slate page can still fire play on its empty video element.
+                guard !isUpcoming else { return }
                 isPlaying = true
                 applyTimeAndDuration(event)
             case .pause, .buffering, .seek, .time:
@@ -214,7 +223,25 @@ extension YouTubePlayerWebView {
                 applyMeta(event)
             case .advertisement:
                 applyAdvertisement(event)
+            case .upcoming:
+                applyUpcoming(event)
             }
+        }
+
+        @MainActor
+        private func applyUpcoming(_ event: PlaybackEvent) {
+            onPageMetadata?(event.title ?? "", event.author ?? "")
+            isUpcoming = event.isUpcoming ?? false
+            guard isUpcoming else {
+                upcomingBroadcast?.wrappedValue = nil
+                return
+            }
+            isPlaying = false
+            let start = event.scheduledStart.flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil }
+            upcomingBroadcast?.wrappedValue = YouTubeUpcomingBroadcast(
+                scheduledStart: start,
+                isPremiere: event.isPremiere ?? true
+            )
         }
 
         @MainActor

@@ -25,6 +25,7 @@ struct YouTubePlayerView: View {
     @State var advertiserURL: URL?
     @State var hasStartedPlaying = false
     @State var isPlayerReady = false
+    @State var upcomingBroadcast: YouTubeUpcomingBroadcast?
     @State var isPiP = false
     @State var videoAspectRatio: CGFloat
     @State var feed: Feed?

@@ -19,6 +19,8 @@ struct YouTubePlayerWebView {
     var chapters: Binding<[YouTubeChapter]>?
     var onTimeUpdate: ((TimeInterval) -> Void)?
     var onDurationUpdate: ((TimeInterval) -> Void)?
+    var upcomingBroadcast: Binding<YouTubeUpcomingBroadcast?>?
+    var onPageMetadata: ((_ title: String, _ author: String) -> Void)?
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
@@ -31,7 +33,9 @@ struct YouTubePlayerWebView {
             isPlayerReady: $isPlayerReady,
             chapters: chapters,
             onTimeUpdate: onTimeUpdate,
-            onDurationUpdate: onDurationUpdate
+            onDurationUpdate: onDurationUpdate,
+            upcomingBroadcast: upcomingBroadcast,
+            onPageMetadata: onPageMetadata
         )
     }
 
@@ -105,7 +109,8 @@ struct YouTubePlayerWebView {
         DispatchQueue.main.async {
             self.webView = existing
             existing.evaluateJavaScript(
-                "window.__ytPrimePlayback && window.__ytPrimePlayback();",
+                "window.__ytPrimePlayback && window.__ytPrimePlayback();"
+                    + "window.__ytPrimeUpcoming && window.__ytPrimeUpcoming();",
                 completionHandler: nil
             )
         }
@@ -138,7 +143,8 @@ struct YouTubePlayerWebView {
             .init(source: YouTubePlayerScripts.pipAdControls, time: .atDocumentStart, mainFrameOnly: true),
             .init(source: YouTubePlayerScripts.autoPipTargetBridge, time: .atDocumentEnd, mainFrameOnly: true),
             .init(source: YouTubePlayerScripts.inactivitySuppressor, time: .atDocumentEnd, mainFrameOnly: true),
-            .init(source: YouTubePlayerScripts.playbackEventBridge, time: .atDocumentEnd, mainFrameOnly: true)
+            .init(source: YouTubePlayerScripts.playbackEventBridge, time: .atDocumentEnd, mainFrameOnly: true),
+            .init(source: YouTubePlayerScripts.upcomingBroadcastBridge, time: .atDocumentEnd, mainFrameOnly: true)
         ]
         for script in scripts {
             controller.addUserScript(WKUserScript(
