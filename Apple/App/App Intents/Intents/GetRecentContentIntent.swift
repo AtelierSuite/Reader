@@ -83,15 +83,24 @@ struct GetRecentContentIntent: AppIntent {
                 since: start,
                 feedID: feedID,
                 unreadOnly: onlyUnread,
+                keyword: trimmedKeyword,
                 limit: Self.candidateLimit
             )) ?? []
             let visible = IntentContentFilter.visible(
                 candidates, database: database, includeMutedFeeds: feedID != nil
             )
-            let matches = visible.filter { article in
-                guard !trimmedKeyword.isEmpty else { return true }
-                return article.title.localizedStandardContains(trimmedKeyword)
-                    || (article.summary?.localizedStandardContains(trimmedKeyword) ?? false)
+            let matches: [Article]
+            if trimmedKeyword.isEmpty {
+                matches = visible
+            } else {
+                let transcriptMatches = Set((try? database.articleIDs(
+                    withTranscriptMatching: "%\(trimmedKeyword)%",
+                    limit: Self.candidateLimit
+                )) ?? [])
+                matches = visible.filter { article in
+                    transcriptMatches.contains(article.id)
+                        || Self.matches(article, keyword: trimmedKeyword)
+                }
             }
             let feeds = (try? database.allFeeds()) ?? []
             let titlesByID = Dictionary(uniqueKeysWithValues: feeds.map { ($0.id, $0.title) })
@@ -100,5 +109,34 @@ struct GetRecentContentIntent: AppIntent {
             }
         }.value
         return .result(value: entities)
+    }
+
+    nonisolated private static func matches(_ article: Article, keyword: String) -> Bool {
+        let fields = [
+            article.displayTitle,
+            article.author,
+            article.summary.flatMap { SpotlightIndexer.plainText(fromMarkup: $0) }
+        ]
+        return fields.contains { field in
+            guard let field else { return false }
+            return containsWord(keyword, in: field)
+        }
+    }
+
+    /// A Latin keyword must start a word, so "Apple" doesn't match "Pineapple".
+    nonisolated private static func containsWord(_ keyword: String, in text: String) -> Bool {
+        let needsBoundary = keyword.first.map { $0.isASCII && $0.isLetter } ?? false
+        var searchRange = text.startIndex..<text.endIndex
+        while let found = text.range(
+            of: keyword,
+            options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
+            range: searchRange
+        ) {
+            guard needsBoundary, found.lowerBound > text.startIndex else { return true }
+            let previous = text[text.index(before: found.lowerBound)]
+            if !(previous.isASCII && previous.isLetter) { return true }
+            searchRange = found.upperBound..<text.endIndex
+        }
+        return false
     }
 }

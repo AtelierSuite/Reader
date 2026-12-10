@@ -125,6 +125,11 @@ public nonisolated enum SpotlightIndexer {
     }
 
     static func stripMarkup(_ text: String) -> String? {
+        plainText(fromMarkup: text).map { String($0.prefix(300)) }
+    }
+
+    /// Summary text without Markdown, HTML, image markers or bare URLs.
+    public static func plainText(fromMarkup text: String) -> String? {
         var result = text
         result = replacingMatches(result, imageMarkerExpression, with: "")
         result = replacingMatches(result, markdownImageExpression, with: "")
@@ -134,7 +139,7 @@ public nonisolated enum SpotlightIndexer {
         result = decodingEntities(result)
         result = replacingMatches(result, whitespaceRunExpression, with: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        return result.isEmpty ? nil : String(result.prefix(300))
+        return result.isEmpty ? nil : result
     }
 
     private static func stripHTML(_ html: String) -> String? {

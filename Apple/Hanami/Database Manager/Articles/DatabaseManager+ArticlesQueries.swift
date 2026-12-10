@@ -232,6 +232,7 @@ public nonisolated extension DatabaseManager {
         since date: Date,
         feedID: Int64? = nil,
         unreadOnly: Bool = false,
+        keyword: String? = nil,
         limit: Int
     ) throws -> [Article] {
         let datedInWindow = articlePublishedDate >= date.timeIntervalSince1970
@@ -250,6 +251,15 @@ public nonisolated extension DatabaseManager {
         }
         if unreadOnly {
             query = query.filter(articleIsRead == false)
+        }
+        if let keyword, !keyword.isEmpty {
+            let pattern = "%\(keyword)%"
+            let transcriptMatches = (try? articleIDs(withTranscriptMatching: pattern, limit: limit)) ?? []
+            query = query.filter(articleTitle.like(pattern)
+                || articleCustomTitle.like(pattern)
+                || articleAuthor.like(pattern)
+                || articleSummary.like(pattern)
+                || transcriptMatches.contains(articleID))
         }
         return try readDatabase.rows(query.order(articlePublishedDate.desc).limit(limit))
             .map(rowToListArticle)
