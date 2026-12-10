@@ -35,7 +35,9 @@ struct SearchContentIntent: AppIntent {
         let database = DatabaseManager.shared
         let cap = limit
         let entities = await Task.detached { () -> [ArticleEntity] in
-            let results = (try? database.searchArticles(query: trimmed)) ?? []
+            let results = IntentContentFilter.visible(
+                (try? database.searchArticles(query: trimmed)) ?? [], database: database
+            )
             let feeds = (try? database.allFeeds()) ?? []
             let titlesByID = Dictionary(uniqueKeysWithValues: feeds.map { ($0.id, $0.title) })
             return results.prefix(cap).map { article in

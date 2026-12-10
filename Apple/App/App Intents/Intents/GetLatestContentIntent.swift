@@ -26,6 +26,8 @@ struct GetLatestContentIntent: AppIntent {
     )
     var topic: TopicPeopleEntity?
 
+    private static let candidateCount = 50
+
     static var parameterSummary: some ParameterSummary {
         Summary("Get latest content") {
             \.$feed
@@ -38,21 +40,26 @@ struct GetLatestContentIntent: AppIntent {
         let database = DatabaseManager.shared
         let article = await Task.detached { () -> Article? in
             if let feedID = self.feed?.feedID {
-                return (try? database.articles(forFeedID: feedID, limit: 1))?.first
+                let recent = (try? database.articles(forFeedID: feedID, limit: Self.candidateCount)) ?? []
+                return IntentContentFilter.visible(recent, database: database, includeMutedFeeds: true).first
             }
             if let listID = self.list?.listID {
                 let feedIDs = (try? database.feedIDs(forListID: listID)) ?? []
                 guard !feedIDs.isEmpty else { return nil }
-                return (try? database.articles(forFeedIDs: feedIDs, limit: 1))?.first
+                let recent = (try? database.articles(forFeedIDs: feedIDs, limit: Self.candidateCount)) ?? []
+                let visible = IntentContentFilter.visible(recent, database: database)
+                return FeedManager.applyListRules(visible, listID: listID, database: database).first
             }
             if let topic = self.topic {
-                return (try? database.articlesForEntity(
+                let recent = (try? database.articlesForEntity(
                     name: topic.name,
                     types: topic.entityTypes,
-                    limit: 1
-                ))?.first
+                    limit: Self.candidateCount
+                )) ?? []
+                return IntentContentFilter.visible(recent, database: database).first
             }
-            return (try? database.allArticles(limit: 1))?.first
+            let recent = (try? database.allArticles(limit: Self.candidateCount)) ?? []
+            return IntentContentFilter.visible(recent, database: database).first
         }.value
 
         guard let article else {

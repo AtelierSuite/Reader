@@ -191,6 +191,7 @@
 				"App Intents/Entities/ListEntity.swift",
 				"App Intents/Entities/TopicPeopleEntity.swift",
 				"App Intents/Entities/TopicPeopleQuery.swift",
+				"App Intents/IntentContentFilter.swift",
 				"App Intents/Intents/AddFeedFromURLIntent.swift",
 				"App Intents/Intents/AddToBookmarksIntent.swift",
 				"App Intents/Intents/ConfigureFocusFilterIntent.swift",

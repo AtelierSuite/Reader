@@ -64,7 +64,10 @@ struct GetRecentContentIntent: AppIntent {
             } else {
                 candidates = (try? database.allArticles(since: since, limit: nil)) ?? []
             }
-            let matches = candidates.filter { article in
+            let visible = IntentContentFilter.visible(
+                candidates, database: database, includeMutedFeeds: feedID != nil
+            )
+            let matches = visible.filter { article in
                 if onlyUnread && article.isRead { return false }
                 guard !trimmedKeyword.isEmpty else { return true }
                 return article.title.localizedStandardContains(trimmedKeyword)
