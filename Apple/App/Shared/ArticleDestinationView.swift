@@ -54,6 +54,12 @@ struct ArticleDestinationView: View {
     }
 
     var body: some View {
+        destination
+            .onScreenArticle(rawArticle)
+    }
+
+    @ViewBuilder
+    private var destination: some View {
         let article = rawArticle
         if article.isPodcastEpisode {
             PodcastEpisodeView(article: article, audioPlayer: audioPlayer)

@@ -15,6 +15,12 @@ struct ReaderPane: View {
     var articleSource: ArticleSource?
 
     var body: some View {
+        content
+            .onScreenArticle(article)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if let article, article.isYouTubeURL {
             YouTubeVideoPlayerView(article: article, feed: feed)
                 .id(article.id)

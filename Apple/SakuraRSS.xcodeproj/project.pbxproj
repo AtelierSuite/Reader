@@ -203,6 +203,7 @@
 				"App Intents/Intents/OpenContentIntent.swift",
 				"App Intents/Intents/RefreshFeedsIntent.swift",
 				"App Intents/Intents/SearchContentIntent.swift",
+				"App Intents/OnScreenArticle.swift",
 				"App Intents/SakuraShortcuts.swift",
 				"App Intents/ToolIntents.swift",
 				AppIcon.icon,
