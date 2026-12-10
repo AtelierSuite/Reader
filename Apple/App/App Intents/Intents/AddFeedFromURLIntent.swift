@@ -21,6 +21,8 @@ struct AddFeedFromURLIntent: AppIntent {
         Summary("Follow feed from \(\.$url)")
     }
 
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
         let database = DatabaseManager.shared
         let target = url
@@ -30,38 +32,38 @@ struct AddFeedFromURLIntent: AppIntent {
         }
 
         let discovered = await FeedDiscovery.shared.discoverFeeds(fromPageURL: target)
-        let candidate = discovered.first
+        let feedTitle: String
+        let feedURL: String
+        let siteURL: String
 
-        if let candidate {
+        if let candidate = discovered.first {
             if database.feedExists(url: candidate.url) {
                 return .result(value: false)
             }
             if await !hasAgeCookieIfAdult(feedURL: candidate.url) {
                 return .result(value: false)
             }
-            do {
-                try database.insertFeed(
-                    title: candidate.title,
-                    url: candidate.url,
-                    siteURL: candidate.siteURL
-                )
-                return .result(value: true)
-            } catch {
-                return .result(value: false)
-            }
+            feedTitle = candidate.title
+            feedURL = candidate.url
+            siteURL = candidate.siteURL
+        } else {
+            let host = target.host ?? ""
+            feedTitle = host.isEmpty ? target.absoluteString : host
+            feedURL = target.absoluteString
+            siteURL = host.isEmpty
+                ? target.absoluteString
+                : "\(target.scheme ?? "https")://\(host)"
         }
 
-        let host = target.host ?? ""
-        let title = host.isEmpty ? target.absoluteString : host
-        let siteURL = host.isEmpty
-            ? target.absoluteString
-            : "\(target.scheme ?? "https")://\(host)"
-        do {
-            try database.insertFeed(
-                title: title,
-                url: target.absoluteString,
-                siteURL: siteURL
+        try await requestConfirmation(
+            actionName: .add,
+            dialog: IntentDialog(
+                LocalizedStringResource("AddFeedFromURL.Confirm \(feedTitle)", table: "AppIntents")
             )
+        )
+
+        do {
+            try database.insertFeed(title: feedTitle, url: feedURL, siteURL: siteURL)
             return .result(value: true)
         } catch {
             return .result(value: false)
