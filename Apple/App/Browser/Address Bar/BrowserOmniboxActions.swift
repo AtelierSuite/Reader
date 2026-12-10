@@ -25,6 +25,7 @@ struct BrowserOmniboxActions {
         case .list(let list): store.navigate(to: .list(list.id))
         case .article(let article): store.push(article)
         case .searchContent(let query): store.navigate(to: .search(query))
+        case .openPage(let urlString): store.openPage(urlString)
         }
         dismiss()
     }

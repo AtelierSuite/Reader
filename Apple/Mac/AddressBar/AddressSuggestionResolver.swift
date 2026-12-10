@@ -23,6 +23,13 @@ struct AddressSuggestionResolver {
         if let urlString = BrowserAddressInput.normalizedURLString(from: trimmed) {
             let display = BrowserAddressInput.displayString(for: urlString)
             results.append(AddressSuggestion(
+                kind: .location(.webPage(url: urlString, mode: .viewer)),
+                section: .actions,
+                title: String(localized: "Suggestions.OpenPage", table: "Browser"),
+                subtitle: display,
+                symbolName: "globe"
+            ))
+            results.append(AddressSuggestion(
                 kind: .discoverFeeds(urlString),
                 section: .actions,
                 title: String(localized: "Suggestions.FindFeeds \(display)", table: "Browser"),

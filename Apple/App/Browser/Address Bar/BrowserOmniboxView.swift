@@ -152,6 +152,8 @@ struct BrowserOmniboxView: View {
             store.push(article)
         case .searchContent(let query):
             store.navigate(to: .search(query))
+        case .openPage(let urlString):
+            store.openPage(urlString)
         }
         dismiss()
     }
