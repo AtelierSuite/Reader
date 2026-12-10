@@ -18,6 +18,8 @@ struct ArticleEntity: AppEntity, Identifiable, Sendable {
     let isRead: Bool
     let isBookmarked: Bool
     let feedTitle: String?
+    let indexedTitle: String
+    let indexedDescription: String?
 
     init(article: Article, feedTitle: String?) {
         self.id = String(article.id)
@@ -30,6 +32,10 @@ struct ArticleEntity: AppEntity, Identifiable, Sendable {
         self.isRead = article.isRead
         self.isBookmarked = article.isBookmarked
         self.feedTitle = feedTitle
+        self.indexedTitle = article.displayTitle
+        self.indexedDescription = article.summary
+            .flatMap { SpotlightIndexer.plainText(fromMarkup: $0) }
+            .map { String($0.prefix(300)) }
     }
 
     var displayRepresentation: DisplayRepresentation {

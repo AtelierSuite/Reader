@@ -6,8 +6,10 @@ extension ArticleEntity: IndexedEntity {
 
     var attributeSet: CSSearchableItemAttributeSet {
         let attributes = defaultAttributeSet
-        attributes.title = title
-        attributes.contentDescription = summary
+        attributes.title = indexedTitle
+        if let indexedDescription {
+            attributes.contentDescription = indexedDescription
+        }
         attributes.containerTitle = feedTitle
         attributes.url = url
         attributes.contentCreationDate = publishedDate
