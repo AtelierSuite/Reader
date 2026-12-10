@@ -73,7 +73,7 @@ struct ArticleEntity: AppEntity, Identifiable, Sendable {
     @DeferredProperty(title: LocalizedStringResource("Article.Property.Text", table: "AppIntents"))
     var text: String {
         get async throws {
-            await ArticleEntity.fullText(forArticleID: articleID) ?? summary ?? ""
+            await ArticleEntity.fullText(forArticleID: articleID, timeout: .seconds(10)) ?? summary ?? ""
         }
     }
 }
