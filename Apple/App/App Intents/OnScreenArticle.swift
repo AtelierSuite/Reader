@@ -30,6 +30,8 @@ private struct OnScreenArticleModifier: ViewModifier {
             .userActivity(OnScreenArticle.activityType, isActive: isOnScreen) { activity in
                 guard let article else { return }
                 activity.title = article.title
+                activity.isEligibleForHandoff = false
+                activity.isEligibleForSearch = false
                 activity.appEntityIdentifier = EntityIdentifier(
                     for: ArticleEntity.self,
                     identifier: String(article.id)
