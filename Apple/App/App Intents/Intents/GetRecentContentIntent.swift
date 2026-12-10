@@ -11,6 +11,8 @@ struct GetRecentContentIntent: AppIntent {
         LocalizedStringResource("GetRecentContent.Description", table: "AppIntents")
     )
 
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
     @Parameter(
         title: LocalizedStringResource("GetRecentContent.Parameter.Keyword", table: "AppIntents")
     )
