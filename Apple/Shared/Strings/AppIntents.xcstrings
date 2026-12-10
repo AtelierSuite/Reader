@@ -267,61 +267,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Setzt ein Lesezeichen für den angegebenen Inhalt. Gibt „true“ zurück, wenn das Lesezeichen neu hinzugefügt wurde."
+            "value": "Speichert einen Inhalt, etwa den angezeigten, als Lesezeichen für später. Gibt true zurück, wenn das Lesezeichen neu hinzugefügt wurde."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bookmarks the given piece of content. Returns true if the bookmark was newly added."
+            "value": "Bookmarks a piece of content to save it for later, such as the content on screen. Returns true if the bookmark was newly added."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajoute le contenu donné aux favoris. Renvoie vrai si le favori a été ajouté."
+            "value": "Ajoute un contenu aux signets pour le lire plus tard, par exemple le contenu affiché. Renvoie true si le signet a été ajouté."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiunge il contenuto fornito ai segnalibri. Restituisce vero se il segnalibro è stato appena aggiunto."
+            "value": "Aggiunge un contenuto ai segnalibri per leggerlo più tardi, ad esempio quello sullo schermo. Restituisce true se il segnalibro è stato aggiunto."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "指定されたコンテンツをブックマークに追加します。新しく追加された場合は true を返します。"
+            "value": "画面に表示中のコンテンツなどをブックマークに追加して、あとで読めるように保存します。新しく追加された場合は true を返します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지정된 콘텐츠를 북마크에 추가합니다. 새로 추가된 경우 true를 반환합니다."
+            "value": "화면에 표시된 콘텐츠 등을 북마크에 추가해 나중에 읽을 수 있도록 저장합니다. 새로 추가된 경우 true를 반환합니다."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maakt een bladwijzer voor de opgegeven content. Geeft true terug als de bladwijzer nieuw is toegevoegd."
+            "value": "Voegt content toe aan je bladwijzers om later te lezen, zoals de content op het scherm. Geeft true terug als de bladwijzer nieuw is toegevoegd."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đánh dấu nội dung đã cho. Trả về true nếu dấu trang vừa được thêm."
+            "value": "Lưu nội dung vào dấu trang để đọc sau, chẳng hạn như nội dung đang hiển thị. Trả về true nếu dấu trang vừa được thêm."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "将给定内容加入书签。新增成功时返回 true。"
+            "value": "将内容（例如屏幕上的内容）添加到书签，以便稍后阅读。如果书签是新添加的，则返回 true。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "將指定內容加入書籤。新加入時回傳 true。"
+            "value": "將內容（例如畫面上的內容）加入書籤，以便稍後閱讀。如果書籤是新加入的，則回傳 true。"
           }
         }
       }
@@ -2347,61 +2347,61 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sucht in gespeicherten Inhalten nach einem Stichwort und gibt passende Einträge zurück."
+            "value": "Durchsucht alle Inhalte deiner Feeds nach einem Stichwort in Titel oder Text und gibt die Treffer zurück."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Searches saved content by keyword and returns matching items."
+            "value": "Searches all content in your feeds for a keyword in the title or text, and returns the matching items."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recherche dans le contenu enregistré par mot-clé et renvoie les éléments correspondants."
+            "value": "Recherche un mot-clé dans le titre ou le texte de tous les contenus de vos flux et renvoie les résultats."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerca tra i contenuti salvati per parola chiave e restituisce gli elementi corrispondenti."
+            "value": "Cerca una parola chiave nel titolo o nel testo di tutti i contenuti dei tuoi feed e restituisce i risultati."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "保存されたコンテンツをキーワードで検索し、一致するアイテムを返します。"
+            "value": "フィード内のすべてのコンテンツから、タイトルや本文にキーワードを含むものを検索して返します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장된 콘텐츠를 키워드로 검색하고 일치하는 항목을 반환합니다."
+            "value": "피드의 모든 콘텐츠에서 제목이나 본문에 키워드가 포함된 항목을 검색해 반환합니다."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Doorzoekt bewaarde content op trefwoord en geeft overeenkomende items terug."
+            "value": "Zoekt in alle content van je feeds naar een trefwoord in de titel of tekst en geeft de resultaten terug."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tìm trong nội dung đã lưu theo từ khóa và trả về các mục khớp."
+            "value": "Tìm từ khóa trong tiêu đề hoặc văn bản của mọi nội dung trong nguồn cấp và trả về các mục khớp."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按关键词搜索已保存的内容并返回匹配项。"
+            "value": "在订阅源的所有内容中搜索标题或正文包含关键词的项目，并返回结果。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "依關鍵字搜尋已儲存的內容並返回符合項目。"
+            "value": "在訂閱源的所有內容中搜尋標題或本文包含關鍵字的項目，並回傳結果。"
           }
         }
       }
@@ -3507,6 +3507,461 @@
           "stringUnit": {
             "state": "translated",
             "value": "輸出書籤"
+          }
+        }
+      }
+    },
+    "GetRecentContent.Title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktuelle Inhalte abrufen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get Recent Content"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtenir les contenus récents"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ottieni contenuti recenti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近のコンテンツを取得"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 콘텐츠 가져오기"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recente content ophalen"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lấy nội dung gần đây"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "获取最近内容"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取得最近內容"
+          }
+        }
+      }
+    },
+    "GetRecentContent.Description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gibt Inhalte zurück, die in den letzten Stunden in deinen Feeds erschienen sind, optional gefiltert nach Stichwort, Feed oder Ungelesen. Ideal, um die heutigen Inhalte nachzuholen oder zusammenzufassen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Returns content published in your feeds over the last few hours, optionally filtered by keyword, feed, or unread status. Use this to catch up on or summarize today's content."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renvoie les contenus publiés dans vos flux au cours des dernières heures, avec filtre facultatif par mot-clé, flux ou statut non lu. Utile pour rattraper ou résumer les contenus du jour."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restituisce i contenuti pubblicati nei tuoi feed nelle ultime ore, con filtro facoltativo per parola chiave, feed o stato non letto. Utile per recuperare o riassumere i contenuti di oggi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直近数時間にフィードで公開されたコンテンツを返します。キーワード、フィード、未読かどうかで絞り込めます。今日のコンテンツをまとめて読んだり要約したりするときに使います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 몇 시간 동안 피드에 게시된 콘텐츠를 반환합니다. 키워드, 피드, 읽지 않음 여부로 필터링할 수 있습니다. 오늘의 콘텐츠를 따라잡거나 요약할 때 사용합니다."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geeft content terug die de afgelopen uren in je feeds is verschenen, optioneel gefilterd op trefwoord, feed of ongelezen. Handig om de content van vandaag in te halen of samen te vatten."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trả về nội dung được đăng trong nguồn cấp trong vài giờ qua, có thể lọc theo từ khóa, nguồn cấp hoặc trạng thái chưa đọc. Dùng để cập nhật hoặc tóm tắt nội dung hôm nay."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回过去几小时内订阅源中发布的内容，可按关键词、订阅源或未读状态筛选。用于了解或总结今天的内容。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回傳過去幾小時內訂閱源中發佈的內容，可依關鍵字、訂閱源或未讀狀態篩選。用於掌握或摘要今天的內容。"
+          }
+        }
+      }
+    },
+    "GetRecentContent.Parameter.Keyword": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stichwort"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyword"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mot-clé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola chiave"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーワード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키워드"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trefwoord"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Từ khóa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关键词"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關鍵字"
+          }
+        }
+      }
+    },
+    "GetRecentContent.Parameter.Feed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feed"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flux"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フィード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "피드"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feed"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nguồn cấp"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅源"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱源"
+          }
+        }
+      }
+    },
+    "GetRecentContent.Parameter.Hours": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stunden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heures"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ore"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間数"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시간"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uren"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số giờ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小时数"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小時數"
+          }
+        }
+      }
+    },
+    "GetRecentContent.Parameter.UnreadOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur ungelesene"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unread Only"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non lus uniquement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo non letti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未読のみ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽지 않은 항목만"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen ongelezen"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ chưa đọc"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅未读"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅未讀"
+          }
+        }
+      }
+    },
+    "GetRecentContent.Parameter.Limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximale Ergebnisse"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximum results"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre maximal de résultats"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risultati massimi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大件数"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최대 결과 수"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximaal aantal resultaten"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số kết quả tối đa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大结果数"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大結果數"
           }
         }
       }
