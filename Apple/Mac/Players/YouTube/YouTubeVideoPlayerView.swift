@@ -19,6 +19,7 @@ struct YouTubeVideoPlayerView: View {
     @State private var videoAspectRatio = YouTubePlayerSession.shared.videoAspectRatio
     @State private var isPiP = false
     @State private var isPlayerReady = false
+    @State private var upcomingBroadcast: YouTubeUpcomingBroadcast?
     @State private var chapters: [YouTubeChapter] = []
     @State private var resumePosition: TimeInterval?
     @State private var visibleHeight: CGFloat = 0
@@ -37,6 +38,7 @@ struct YouTubeVideoPlayerView: View {
                     chapters: chapters,
                     videoURL: URL(string: article.url)
                 )
+                .disabled(upcomingBroadcast != nil)
                 YouTubeVideoDetails(article: article, feed: feed)
             }
             .padding(contentPadding)
@@ -83,7 +85,8 @@ struct YouTubeVideoPlayerView: View {
             isPlayerReady: $isPlayerReady,
             chapters: $chapters,
             onTimeUpdate: { [session] time in session.currentTime = time },
-            onDurationUpdate: { [session] duration in session.duration = duration }
+            onDurationUpdate: { [session] duration in session.duration = duration },
+            upcomingBroadcast: $upcomingBroadcast
         )
         .aspectRatio(videoAspectRatio, contentMode: .fit)
         .frame(maxWidth: maximumVideoWidth)
@@ -99,6 +102,14 @@ struct YouTubeVideoPlayerView: View {
                     YouTubePlaybackCommands.enterFullscreen(webView)
                 }
                 .onTapGesture { session.togglePlayPause() }
+        }
+        .overlay {
+            if let upcomingBroadcast {
+                YouTubeUpcomingOverlay(
+                    broadcast: upcomingBroadcast,
+                    thumbnailURL: YouTubeUpcomingOverlay.thumbnailURL(for: article)
+                )
+            }
         }
         .overlay {
             YouTubeVideoOverlays(

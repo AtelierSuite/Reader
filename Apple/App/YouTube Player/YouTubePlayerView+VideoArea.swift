@@ -22,7 +22,9 @@ extension YouTubePlayerView {
             },
             onDurationUpdate: { [session] newDuration in
                 session.duration = newDuration
-            }
+            },
+            upcomingBroadcast: $upcomingBroadcast,
+            onPageMetadata: applyPageMetadata
         )
         .aspectRatio(videoAspectRatio, contentMode: .fit)
         .clipped()
@@ -65,7 +67,17 @@ extension YouTubePlayerView {
             }
         }
         .overlay {
-            if !isPiP {
+            if let upcomingBroadcast {
+                YouTubeUpcomingOverlay(
+                    broadcast: upcomingBroadcast,
+                    thumbnailURL: YouTubeUpcomingOverlay.thumbnailURL(for: article)
+                )
+                .transition(.opacity)
+            }
+        }
+        .animation(.smooth.speed(2.0), value: upcomingBroadcast)
+        .overlay {
+            if !isPiP && upcomingBroadcast == nil {
                 YouTubePlayerOverlayControls(
                     session: session,
                     isPlaying: isPlaying,
@@ -105,5 +117,17 @@ extension YouTubePlayerView {
         }
         .animation(.smooth.speed(2.0), value: isAd && !isPiP)
         .animation(.smooth.speed(2.0), value: isAd && isAdSkippable && !isPiP)
+    }
+
+    func applyPageMetadata(title: String, author: String) {
+        guard article.isEphemeral else { return }
+        if fetchedTitle == nil, !title.isEmpty {
+            fetchedTitle = title
+            session.videoTitle = title
+        }
+        if fetchedAuthor == nil, !author.isEmpty {
+            fetchedAuthor = author
+            session.channelTitle = author
+        }
     }
 }
