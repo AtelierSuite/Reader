@@ -9,6 +9,8 @@ struct BrowserSuggestion: Identifiable {
         case list(FeedList)
         case article(Article)
         case searchContent(String)
+        case openPage(String)
+        case addBookmark(String)
     }
 
     enum Section: Int, CaseIterable {

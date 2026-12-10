@@ -22,7 +22,18 @@ struct BrowserSuggestionResolver {
         guard !trimmed.isEmpty else { return emptyQuerySuggestions() }
 
         var results: [BrowserSuggestion] = []
-        if BrowserAddressInput.siteHost(from: trimmed) == nil {
+        if let urlString = BrowserAddressInput.normalizedURLString(from: trimmed) {
+            results.append(BrowserSuggestion(
+                id: "openPage:\(urlString)",
+                kind: .openPage(urlString),
+                section: .actions
+            ))
+            results.append(BrowserSuggestion(
+                id: "addBookmark:\(urlString)",
+                kind: .addBookmark(urlString),
+                section: .actions
+            ))
+        } else {
             results.append(BrowserSuggestion(
                 id: "search:\(trimmed)",
                 kind: .searchContent(trimmed),

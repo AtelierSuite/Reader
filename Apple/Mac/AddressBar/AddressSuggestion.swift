@@ -7,6 +7,7 @@ struct AddressSuggestion {
         case location(BrowserLocation)
         case searchContent(String)
         case discoverFeeds(String)
+        case addBookmark(String)
     }
 
     enum Section: Int, CaseIterable {
