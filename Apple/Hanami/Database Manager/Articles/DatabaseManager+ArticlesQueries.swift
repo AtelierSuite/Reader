@@ -226,15 +226,25 @@ public nonisolated extension DatabaseManager {
         return try readDatabase.rows(query).map(rowToArticle)
     }
 
-    /// Omits the `content` blob; newest first.
+    /// Omits the `content` blob; newest first. Undated rows count as recent
+    /// when they were inserted after the oldest dated row in the window.
     func recentArticles(
         since date: Date,
         feedID: Int64? = nil,
         unreadOnly: Bool = false,
         limit: Int
     ) throws -> [Article] {
+        let datedInWindow = articlePublishedDate >= date.timeIntervalSince1970
+        let oldestDatedID = try readDatabase.rows(
+            feedArticles.filter(datedInWindow).select(articleID).order(articleID.asc).limit(1)
+        ).first?[articleID]
         var query = selectingListColumns(feedArticles)
-            .filter(articlePublishedDate >= date.timeIntervalSince1970)
+        if let oldestDatedID {
+            query = query.filter(datedInWindow
+                || (articlePublishedDate == nil && articleID >= oldestDatedID))
+        } else {
+            query = query.filter(datedInWindow)
+        }
         if let feedID {
             query = query.filter(articleFeedID == feedID)
         }
