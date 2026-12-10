@@ -330,6 +330,7 @@
 				Shared/SeekBarView.swift,
 				"Shared/UIImage+SwiftUIColors.swift",
 				Shared/WebViewRepresentable.swift,
+				Skills.skillsbundle,
 				"Suggested Feeds/Feeds.json",
 				"Suggested Feeds/SuggestedFeeds.swift",
 				"Suggested Feeds/SuggestedSite+Domain.swift",
