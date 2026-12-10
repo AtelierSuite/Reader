@@ -10,7 +10,8 @@ Reader collects content (posts, news, videos and podcast episodes) from the feed
 ## Gathering content
 
 1. Use **Get Recent Content** to fetch what was published recently.
-   - Default to the last 24 hours. For "this morning" or "since yesterday", pick the matching number of hours. For "this week", use 168.
+   - For a calendar period, set Since instead of Hours: "today" or "this morning" is midnight today, "since yesterday" is midnight yesterday, and "this week" is the start of the current week. Since can go back at most 31 days.
+   - For a rolling period ("the last few hours", "lately"), use Hours. With no period given, use the default of 24 hours.
    - When they name a topic, company or person ("about Apple"), pass it as the keyword.
    - When they name a feed or site, pass it as the feed.
    - When they ask what they haven't read yet, turn on Unread Only.
@@ -36,6 +37,6 @@ Reader collects content (posts, news, videos and podcast episodes) from the feed
 
 Request: "Summarize today's content about Apple."
 
-1. Get Recent Content with keyword "Apple" and 24 hours.
+1. Get Recent Content with keyword "Apple" and Since set to midnight today.
 2. Get Content Text for the most substantial two or three results.
 3. Reply with a two-sentence overview, then a short list: title, feed, one-line summary.

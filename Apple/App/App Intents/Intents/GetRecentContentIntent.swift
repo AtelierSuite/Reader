@@ -29,6 +29,12 @@ struct GetRecentContentIntent: AppIntent {
     var hours: Int
 
     @Parameter(
+        title: LocalizedStringResource("GetRecentContent.Parameter.Since", table: "AppIntents"),
+        description: LocalizedStringResource("GetRecentContent.Parameter.Since.Description", table: "AppIntents")
+    )
+    var since: Date?
+
+    @Parameter(
         title: LocalizedStringResource("GetRecentContent.Parameter.UnreadOnly", table: "AppIntents"),
         default: false
     )
@@ -42,26 +48,39 @@ struct GetRecentContentIntent: AppIntent {
     var limit: Int
 
     private static let candidateLimit = 1000
+    private static let maximumLookback: TimeInterval = 31 * 24 * 3600
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Get content from the last \(\.$hours) hours") {
-            \.$keyword
-            \.$feed
-            \.$unreadOnly
-            \.$limit
+        When(\.$since, .hasAnyValue) {
+            Summary("Get content since \(\.$since)") {
+                \.$keyword
+                \.$feed
+                \.$unreadOnly
+                \.$limit
+            }
+        } otherwise: {
+            Summary("Get content from the last \(\.$hours) hours") {
+                \.$since
+                \.$keyword
+                \.$feed
+                \.$unreadOnly
+                \.$limit
+            }
         }
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<[ArticleEntity]> {
         let database = DatabaseManager.shared
-        let since = Date.now.addingTimeInterval(-Double(hours) * 3600)
+        let earliest = Date.now.addingTimeInterval(-Self.maximumLookback)
+        let start = since.map { max($0, earliest) }
+            ?? Date.now.addingTimeInterval(-Double(hours) * 3600)
         let feedID = feed?.feedID
         let trimmedKeyword = keyword?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let onlyUnread = unreadOnly
         let cap = limit
         let entities = await Task.detached { () -> [ArticleEntity] in
             let candidates = (try? database.recentArticles(
-                since: since,
+                since: start,
                 feedID: feedID,
                 unreadOnly: onlyUnread,
                 limit: Self.candidateLimit

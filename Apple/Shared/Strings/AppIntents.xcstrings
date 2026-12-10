@@ -4615,6 +4615,136 @@
           }
         }
       }
+    },
+    "GetRecentContent.Parameter.Since": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Since"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depuis"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dal"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始日時"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작 시각"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sinds"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Từ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起始时间"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起始時間"
+          }
+        }
+      }
+    },
+    "GetRecentContent.Parameter.Since.Description": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginn des Zeitraums, z. B. heute um Mitternacht für „heute“ oder der Wochenbeginn für „diese Woche“. Wenn gesetzt, wird „Stunden“ ignoriert. Höchstens 31 Tage zurück."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start of the period to get content from, such as midnight today for “today” or the start of the week for “this week”. When set, Hours is ignored. Up to 31 days ago."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Début de la période, par exemple minuit aujourd’hui pour « aujourd’hui » ou le début de la semaine pour « cette semaine ». S’il est défini, Heures est ignoré. Jusqu’à 31 jours en arrière."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inizio del periodo, ad esempio la mezzanotte di oggi per “oggi” o l’inizio della settimana per “questa settimana”. Se impostato, Ore viene ignorato. Fino a 31 giorni fa."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コンテンツを取得する期間の開始日時です。「今日」なら今日の0時、「今週」なら週の初めを指定します。指定すると「時間数」は使われません。最大31日前まで指定できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "콘텐츠를 가져올 기간의 시작 시각입니다. ‘오늘’은 오늘 자정, ‘이번 주’는 주의 시작을 지정합니다. 지정하면 ‘시간’는 무시됩니다. 최대 31일 전까지 지정할 수 있습니다."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begin van de periode, zoals middernacht vandaag voor ‘vandaag’ of het begin van de week voor ‘deze week’. Als dit is ingesteld, wordt Uren genegeerd. Tot 31 dagen terug."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thời điểm bắt đầu khoảng thời gian, ví dụ nửa đêm hôm nay cho “hôm nay” hoặc đầu tuần cho “tuần này”. Khi được đặt, Số giờ sẽ bị bỏ qua. Tối đa 31 ngày trước."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要获取内容的时间段起点，例如“今天”为今天零点，“本周”为本周开始。设置后将忽略“小时数”。最多可追溯 31 天。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要取得內容的時間段起點，例如「今天」為今天零時，「本週」為本週開始。設定後將忽略「小時數」。最多可追溯 31 天。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
