@@ -11,11 +11,14 @@ public nonisolated extension PetalZip {
         var entryCount: UInt16 = 0
 
         for entry in entries {
+            guard entryCount < UInt16.max else { break }
             let nameBytes = Array(entry.name.utf8)
-            let nameLength = UInt16(nameBytes.count)
+            guard let nameLength = UInt16(exactly: nameBytes.count),
+                  let size = UInt32(exactly: entry.data.count),
+                  let offset = UInt32(exactly: output.count) else {
+                continue
+            }
             let crc = crc32(entry.data)
-            let size = UInt32(entry.data.count)
-            let offset = UInt32(output.count)
 
             appendLocalFileHeader(
                 to: &output,
@@ -40,8 +43,8 @@ public nonisolated extension PetalZip {
             entryCount += 1
         }
 
-        let cdOffset = UInt32(output.count)
-        let cdSize = UInt32(centralDirectory.count)
+        let cdOffset = UInt32(clamping: output.count)
+        let cdSize = UInt32(clamping: centralDirectory.count)
         output.append(centralDirectory)
 
         appendEndOfCentralDirectory(

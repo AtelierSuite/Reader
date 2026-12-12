@@ -53,25 +53,29 @@ public nonisolated extension HTMLContentExtractor {
         return score
     }
 
-    private static func accumulateProseScore(in container: Element, score: inout Int) {
+    private static let maxDOMRecursionDepth = 256
+
+    private static func accumulateProseScore(in container: Element, score: inout Int, depth: Int = 0) {
+        guard depth < maxDOMRecursionDepth else { return }
         for child in container.children().array() {
             if child.tagName().lowercased() == "p" {
                 let textLength = (try? child.text().count) ?? 0
                 var linkLength = 0
-                accumulateLinkLength(in: child, linkLength: &linkLength)
+                accumulateLinkLength(in: child, linkLength: &linkLength, depth: depth + 1)
                 score += max(textLength - linkLength, 0)
             } else {
-                accumulateProseScore(in: child, score: &score)
+                accumulateProseScore(in: child, score: &score, depth: depth + 1)
             }
         }
     }
 
-    private static func accumulateLinkLength(in container: Element, linkLength: inout Int) {
+    private static func accumulateLinkLength(in container: Element, linkLength: inout Int, depth: Int = 0) {
+        guard depth < maxDOMRecursionDepth else { return }
         for child in container.children().array() {
             if child.tagName().lowercased() == "a" {
                 linkLength += (try? child.text().count) ?? 0
             } else {
-                accumulateLinkLength(in: child, linkLength: &linkLength)
+                accumulateLinkLength(in: child, linkLength: &linkLength, depth: depth + 1)
             }
         }
     }
@@ -140,14 +144,17 @@ public nonisolated extension HTMLContentExtractor {
         from element: Element,
         into paragraphs: inout [String],
         baseURL: URL? = nil,
-        excludeTitle: String? = nil
+        excludeTitle: String? = nil,
+        depth: Int = 0
     ) throws {
+        guard depth < maxDOMRecursionDepth else { return }
         for child in element.children() {
             try collectBlock(
                 from: child,
                 into: &paragraphs,
                 baseURL: baseURL,
-                excludeTitle: excludeTitle
+                excludeTitle: excludeTitle,
+                depth: depth
             )
         }
     }
@@ -156,7 +163,8 @@ public nonisolated extension HTMLContentExtractor {
         from child: Element,
         into paragraphs: inout [String],
         baseURL: URL?,
-        excludeTitle: String?
+        excludeTitle: String?,
+        depth: Int
     ) throws {
         let tag = child.tagName().lowercased()
         if tag == "table" {
@@ -199,7 +207,7 @@ public nonisolated extension HTMLContentExtractor {
         }
         log("Block", "<\(tag)> → wrapper, recursing into children")
         try collectBlocks(from: child, into: &paragraphs,
-                          baseURL: baseURL, excludeTitle: excludeTitle)
+                          baseURL: baseURL, excludeTitle: excludeTitle, depth: depth + 1)
     }
 
     private static func collectImageBlock(
