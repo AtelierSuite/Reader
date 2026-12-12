@@ -115,7 +115,7 @@ enum Encoding {
             ["type": "definitions", "items": items.map { ["term": $0.term, "definitions": $0.definitions] }]
         case .math(let latex): ["type": "math", "text": latex]
         case .spoiler(let label, let content):
-            ["type": "spoiler", "label": label, "blocks": ContentBlock.parse(content).map(block)]
+            ["type": "spoiler", "label": label, "blocks": ContentBlock.parse(content).map(Self.block)]
         }
     }
 
