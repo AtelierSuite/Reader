@@ -40,12 +40,16 @@ enum CachedImageData {
               let image = ImageDownsampler.downsample(data, maxPixelSize: maxPixelSize) else {
             return nil
         }
-        let cost = Int(image.size.width * image.size.height * 4)
+        let rawCost = image.size.width * image.size.height * 4
+        let cost = rawCost.isFinite && rawCost >= 0
+            ? Int(min(rawCost, Double(Int.max / 2)))
+            : 0
         decodedImages.setObject(image, forKey: cacheKey(url, maxPixelSize), cost: cost)
         return image
     }
 
     nonisolated private static func cacheKey(_ url: URL, _ maxPixelSize: CGFloat) -> NSString {
-        "\(url.absoluteString)|\(Int(maxPixelSize))" as NSString
+        let pixelSize = maxPixelSize.isFinite ? Int(min(max(maxPixelSize, 0), Double(Int.max / 2))) : 0
+        return "\(url.absoluteString)|\(pixelSize)" as NSString
     }
 }

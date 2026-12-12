@@ -149,9 +149,12 @@ nonisolated extension CloudSyncEngine {
         archiveSystemFields(of: changes.modifications.map(\.record))
         let tombstoneIDs = Set((try? database.allSyncTombstoneIDs()) ?? [])
         for chunk in changes.modifications.chunked(into: Self.applyChunkSize) {
-            guard !Task.isCancelled else { break }
+            guard !Task.isCancelled, !DatabaseSuspensionGate.shared.isClosed else { break }
             try? database.writeBatch {
                 for modification in chunk {
+                    if Task.isCancelled || DatabaseSuspensionGate.shared.isClosed {
+                        throw CancellationError()
+                    }
                     switch modification.record.recordType {
                     case Self.feedRecordType:
                         if applyFetchedRecord(modification.record, tombstoneIDs: tombstoneIDs) {
@@ -174,9 +177,12 @@ nonisolated extension CloudSyncEngine {
             }
         }
         for chunk in changes.deletions.chunked(into: Self.applyChunkSize) {
-            guard !Task.isCancelled else { break }
+            guard !Task.isCancelled, !DatabaseSuspensionGate.shared.isClosed else { break }
             try? database.writeBatch {
                 for deletion in chunk {
+                    if Task.isCancelled || DatabaseSuspensionGate.shared.isClosed {
+                        throw CancellationError()
+                    }
                     applyRemoteDeletion(recordID: deletion.recordID)
                     appliedAnything = true
                 }

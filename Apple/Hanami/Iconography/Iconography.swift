@@ -28,10 +28,7 @@ public actor Iconography {
     var profileIconRequests: [String: Task<PlatformImage?, Never>] = [:]
 
     private init() {
-        let containerURL = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: AppGroup.identifier
-        )!
-        cacheDirectory = containerURL.appendingPathComponent("FaviconCache", isDirectory: true)
+        cacheDirectory = AppGroup.storageURL.appendingPathComponent("FaviconCache", isDirectory: true)
         try? FileManager.default.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
         let failedLookupsURL = cacheDirectory.appendingPathComponent(Self.failedLookupsFileName)
         failedLookups = Self.loadFailedLookupsFromDisk(at: failedLookupsURL)

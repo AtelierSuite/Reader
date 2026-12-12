@@ -91,11 +91,15 @@ nonisolated extension CloudSyncEngine {
             desiredKeys: ["pageKey", "hidesReadContent", "userModifiedAt"]
         ) else { return }
         if !records.isEmpty {
-            archiveSystemFields(of: records)
-            for record in records {
-                applyFetchedPagePreference(record)
+            await withBackgroundActivity(reason: "cloud-sync-page-preferences-catchup") {
+                guard !Task.isCancelled else { return }
+                self.archiveSystemFields(of: records)
+                for record in records {
+                    guard !Task.isCancelled, !DatabaseSuspensionGate.shared.isClosed else { return }
+                    self.applyFetchedPagePreference(record)
+                }
+                self.onRemoteChangesApplied?(false)
             }
-            onRemoteChangesApplied?(false)
         }
         UserDefaults.standard.set(true, forKey: Self.didCatchUpPagePreferencesKey)
     }

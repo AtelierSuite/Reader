@@ -26,8 +26,18 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
 
     let database = DatabaseManager.shared
 
-    public var onRemoteChangesApplied: (@Sendable (_ insertedNewFeeds: Bool) -> Void)?
-    public var onRemoteFeedDeleted: (@Sendable (Feed) -> Void)?
+    private var remoteChangesAppliedHandler: (@Sendable (_ insertedNewFeeds: Bool) -> Void)?
+    private var remoteFeedDeletedHandler: (@Sendable (Feed) -> Void)?
+
+    public var onRemoteChangesApplied: (@Sendable (_ insertedNewFeeds: Bool) -> Void)? {
+        get { engineLock.withLock { remoteChangesAppliedHandler } }
+        set { engineLock.withLock { remoteChangesAppliedHandler = newValue } }
+    }
+
+    public var onRemoteFeedDeleted: (@Sendable (Feed) -> Void)? {
+        get { engineLock.withLock { remoteFeedDeletedHandler } }
+        set { engineLock.withLock { remoteFeedDeletedHandler = newValue } }
+    }
 
     /// Caps how many pending status uploads sit in the engine's state at
     /// once. CKSyncEngine persists pending record IDs in its state

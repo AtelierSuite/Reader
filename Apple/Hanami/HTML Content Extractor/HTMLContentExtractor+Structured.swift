@@ -26,10 +26,13 @@ public nonisolated extension HTMLContentExtractor {
         return "{{TABLE}}\(payload){{/TABLE}}"
     }
 
+    private static let maxTableColumns = 100
+    private static let maxTableRows = 5000
+
     private static func extractTableRows(
         from table: Element, baseURL: URL?
     ) throws -> [[String]] {
-        let rowElements = directRows(of: table)
+        let rowElements = directRows(of: table).prefix(maxTableRows)
         // Expand colspan/rowspan into a 2D grid so columns stay aligned.
         var grid: [[String]] = []
         for (rowIndex, row) in rowElements.enumerated() {
@@ -39,26 +42,29 @@ public nonisolated extension HTMLContentExtractor {
             }
             if cells.isEmpty { continue }
             while grid.count <= rowIndex { grid.append([]) }
-            var col = 0
+            var columnIndex = 0
             for cell in cells {
-                while col < grid[rowIndex].count && !grid[rowIndex][col].isEmpty {
-                    col += 1
+                while columnIndex < grid[rowIndex].count && !grid[rowIndex][columnIndex].isEmpty {
+                    columnIndex += 1
                 }
+                guard columnIndex < maxTableColumns else { break }
                 let text = (try? textContent(of: cell, baseURL: baseURL)) ?? ""
-                let colspan = max(1, Int((try? cell.attr("colspan")) ?? "") ?? 1)
-                let rowspan = max(1, Int((try? cell.attr("rowspan")) ?? "") ?? 1)
+                let rawColspan = Int((try? cell.attr("colspan")) ?? "") ?? 1
+                let rawRowspan = Int((try? cell.attr("rowspan")) ?? "") ?? 1
+                let colspan = min(max(1, rawColspan), maxTableColumns - columnIndex)
+                let rowspan = min(max(1, rawRowspan), maxTableRows - rowIndex)
                 for rowOffset in 0..<rowspan {
                     let targetRow = rowIndex + rowOffset
                     while grid.count <= targetRow { grid.append([]) }
                     for colOffset in 0..<colspan {
-                        let targetCol = col + colOffset
+                        let targetCol = columnIndex + colOffset
                         while grid[targetRow].count <= targetCol {
                             grid[targetRow].append("")
                         }
                         grid[targetRow][targetCol] = text
                     }
                 }
-                col += colspan
+                columnIndex += colspan
             }
         }
         return grid.filter { !$0.allSatisfy(\.isEmpty) }

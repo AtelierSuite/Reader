@@ -14,9 +14,9 @@ public nonisolated final class LocalDatabaseManager: @unchecked Sendable {
     private init() {
         do {
             let connection = try Connection(Self.databaseURL.path)
+            connection.busyTimeout = 5.0
             try connection.run("PRAGMA journal_mode = WAL")
             try connection.run("PRAGMA synchronous = NORMAL")
-            connection.busyTimeout = 5.0
             DatabaseManager.applyDataProtection(atPath: Self.databaseURL.path)
             DatabaseSuspensionGate.shared.register(connection)
             Self.excludeFromDeviceBackup()

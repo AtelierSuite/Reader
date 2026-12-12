@@ -44,29 +44,36 @@ public nonisolated final class iCloudBackupManager: @unchecked Sendable {
             throw BackupError.iCloudUnavailable
         }
 
-        let documentsURL = containerURL.appendingPathComponent("Documents")
-        try FileManager.default.createDirectory(at: documentsURL,
-                                                 withIntermediateDirectories: true)
+        try await withBackgroundActivity(reason: "icloud-backup") {
+            try Task.checkCancellation()
+            let documentsURL = containerURL.appendingPathComponent("Documents")
+            try FileManager.default.createDirectory(at: documentsURL,
+                                                     withIntermediateDirectories: true)
 
-        let cleanedURL = try createCleanedBackup()
-        defer { try? FileManager.default.removeItem(at: cleanedURL) }
+            let cleanedURL = try self.createCleanedBackup()
+            defer { try? FileManager.default.removeItem(at: cleanedURL) }
+            try Task.checkCancellation()
 
-        let destinationURL = documentsURL.appendingPathComponent("Sakura.feeds")
+            let destinationURL = documentsURL.appendingPathComponent("Sakura.feeds")
+            let stagingURL = documentsURL.appendingPathComponent("Sakura-\(UUID().uuidString).feeds.tmp")
+            defer { try? FileManager.default.removeItem(at: stagingURL) }
+            try FileManager.default.copyItem(at: cleanedURL, to: stagingURL)
+            if FileManager.default.fileExists(atPath: destinationURL.path) {
+                _ = try FileManager.default.replaceItemAt(destinationURL, withItemAt: stagingURL)
+            } else {
+                try FileManager.default.moveItem(at: stagingURL, to: destinationURL)
+            }
 
-        if FileManager.default.fileExists(atPath: destinationURL.path) {
-            try FileManager.default.removeItem(at: destinationURL)
+            let metadata = try self.buildMetadata()
+            let metadataURL = documentsURL.appendingPathComponent("backup-metadata.json")
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            let data = try encoder.encode(metadata)
+            try data.write(to: metadataURL, options: .atomic)
+
+            UserDefaults.standard.set(Date().timeIntervalSince1970,
+                                      forKey: "iCloudBackup.LastBackupDate")
         }
-        try FileManager.default.copyItem(at: cleanedURL, to: destinationURL)
-
-        let metadata = try buildMetadata()
-        let metadataURL = documentsURL.appendingPathComponent("backup-metadata.json")
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        let data = try encoder.encode(metadata)
-        try data.write(to: metadataURL, options: .atomic)
-
-        UserDefaults.standard.set(Date().timeIntervalSince1970,
-                                  forKey: "iCloudBackup.LastBackupDate")
     }
 
     /// Runs a backup if the user's chosen interval has elapsed (allows 10% slack for timing drift).
@@ -130,38 +137,42 @@ public nonisolated final class iCloudBackupManager: @unchecked Sendable {
             throw BackupError.backupNotFound
         }
 
-        let backupConnection = try Connection(backupURL.path, readonly: true)
-        let restoredRecipes = try PetalBackupArchive.read(from: backupConnection)
-        let restoredCustomIcons = try CustomIconBackupArchive.read(from: backupConnection)
-        for entry in restoredRecipes {
-            try PetalStore.shared.save(entry.recipe)
-            if let iconData = entry.iconData {
-                try PetalStore.shared.saveIcon(iconData, for: entry.recipe.id)
+        try await withBackgroundActivity(reason: "icloud-restore") {
+            let backupConnection = try Connection(backupURL.path, readonly: true)
+            backupConnection.busyTimeout = 5.0
+            DatabaseSuspensionGate.shared.register(backupConnection)
+            let restoredRecipes = try PetalBackupArchive.read(from: backupConnection)
+            let restoredCustomIcons = try CustomIconBackupArchive.read(from: backupConnection)
+            for entry in restoredRecipes {
+                try PetalStore.shared.save(entry.recipe)
+                if let iconData = entry.iconData {
+                    try PetalStore.shared.saveIcon(iconData, for: entry.recipe.id)
+                }
             }
-        }
-        let hasWebFeeds = (try backupConnection.scalar(
-            "SELECT count(*) FROM feeds WHERE url LIKE 'petal://%'"
-        ) as? Int64 ?? 0) > 0
+            let hasWebFeeds = (try backupConnection.scalar(
+                "SELECT count(*) FROM feeds WHERE url LIKE 'petal://%'"
+            ) as? Int64 ?? 0) > 0
 
-        let dbPath = DatabaseManager.databasePath
-        let dbURL = URL(fileURLWithPath: dbPath)
+            let dbPath = DatabaseManager.databasePath
+            let dbURL = URL(fileURLWithPath: dbPath)
 
-        for suffix in ["", "-wal", "-shm"] {
-            let fileURL = URL(fileURLWithPath: dbPath + suffix)
-            if FileManager.default.fileExists(atPath: fileURL.path) {
-                try FileManager.default.removeItem(at: fileURL)
+            for suffix in ["", "-wal", "-shm"] {
+                let fileURL = URL(fileURLWithPath: dbPath + suffix)
+                if FileManager.default.fileExists(atPath: fileURL.path) {
+                    try FileManager.default.removeItem(at: fileURL)
+                }
             }
-        }
 
-        try FileManager.default.copyItem(at: backupURL, to: dbURL)
-        try DatabaseManager.shared.reconnect()
-        await Iconography.shared.replaceCache(withRestoredCustomIcons: restoredCustomIcons)
-        if hasWebFeeds {
-            UserDefaults.standard.set(true, forKey: "Labs.PetalRecipes")
+            try FileManager.default.copyItem(at: backupURL, to: dbURL)
+            try DatabaseManager.shared.reconnect()
+            await Iconography.shared.replaceCache(withRestoredCustomIcons: restoredCustomIcons)
+            if hasWebFeeds {
+                UserDefaults.standard.set(true, forKey: "Labs.PetalRecipes")
+            }
+            // The restored database carries another device's sync bookkeeping;
+            // start over so the engine reconciles against CloudKit from scratch.
+            CloudSyncEngine.shared.resetAfterRestore()
         }
-        // The restored database carries another device's sync bookkeeping;
-        // start over so the engine reconciles against CloudKit from scratch.
-        CloudSyncEngine.shared.resetAfterRestore()
     }
 
     // MARK: - Last Backup Date
@@ -179,10 +190,17 @@ public nonisolated final class iCloudBackupManager: @unchecked Sendable {
         let tempDB = FileManager.default.temporaryDirectory
             .appendingPathComponent("Sakura-backup-\(UUID().uuidString).feeds")
         let sourceConnection = try Connection(DatabaseManager.databasePath, readonly: true)
+        sourceConnection.busyTimeout = 5.0
+        DatabaseSuspensionGate.shared.register(sourceConnection)
         let connection = try Connection(tempDB.path)
+        connection.busyTimeout = 5.0
         let backup = try sourceConnection.backup(usingConnection: connection)
-        try backup.step()
+        repeat {
+            try Task.checkCancellation()
+            try backup.step(pagesToCopy: .limited(number: 200))
+        } while backup.remainingPages > 0
 
+        try Task.checkCancellation()
         try connection.run("DELETE FROM image_cache")
         try connection.run("DELETE FROM summary_cache")
         let entries = PetalStore.shared.allRecipes().map { recipe in
@@ -198,6 +216,7 @@ public nonisolated final class iCloudBackupManager: @unchecked Sendable {
         try CustomIconBackupArchive.write(
             Iconography.shared.customIconData(feedIDs: customIconFeedIDs), to: connection
         )
+        try Task.checkCancellation()
         try connection.run("VACUUM")
 
         try connection.run("PRAGMA wal_checkpoint(TRUNCATE)")

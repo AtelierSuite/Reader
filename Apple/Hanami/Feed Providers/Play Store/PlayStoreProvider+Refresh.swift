@@ -73,7 +73,11 @@ extension PlayStoreProvider: WebFeedProvider {
             versionToken = version
             title = "\(details.title) \(version)"
         } else if let updatedDate = details.updatedDate {
-            versionToken = String(Int(updatedDate.timeIntervalSince1970))
+            let timestamp = updatedDate.timeIntervalSince1970
+            let safeSeconds = timestamp.isFinite
+                ? Int(min(max(timestamp, Double(Int.min / 2)), Double(Int.max / 2)))
+                : 0
+            versionToken = String(safeSeconds)
             title = "\(details.title) (\(formattedDate(updatedDate)))"
         } else {
             versionToken = "latest"

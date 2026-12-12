@@ -13,7 +13,9 @@ struct LoadMoreNearEndModifier: ViewModifier {
             .onScrollGeometryChange(for: Int?.self) { geometry in
                 let remaining = geometry.contentSize.height - geometry.visibleRect.maxY
                 let threshold = geometry.containerSize.height * InfiniteScroll.prefetchScreens
-                return remaining < threshold ? Int(geometry.contentSize.height) : nil
+                let contentHeight = geometry.contentSize.height
+                guard remaining < threshold, contentHeight.isFinite else { return nil }
+                return Int(min(max(contentHeight, 0), Double(Int.max / 2)))
             } action: { _, nearEndHeight in
                 guard nearEndHeight != nil else { return }
                 action?()

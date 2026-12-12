@@ -7,6 +7,11 @@ extension ContentListViewController {
     /// above the rows on screen doesn't push them down: the first visible row
     /// stays where it was, unless the list was scrolled to the top.
     func applyRowChanges(to reloaded: [Article]) {
+        guard tableView.numberOfRows == articles.count else {
+            articles = reloaded
+            tableView.reloadData()
+            return
+        }
         let difference = reloaded.map(\.id).difference(from: articles.map(\.id))
         guard !difference.isEmpty else {
             articles = reloaded

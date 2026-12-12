@@ -1,3 +1,4 @@
+import Compression
 import Foundation
 
 public nonisolated extension PetalZip {
@@ -114,10 +115,16 @@ public nonisolated extension PetalZip {
         }
         let localNameLength = Int(data.readLE(UInt16.self, at: header.localOffset + 26))
         let localExtraLength = Int(data.readLE(UInt16.self, at: header.localOffset + 28))
-        let dataStart = header.localOffset + 30 + localNameLength + localExtraLength
-        let dataEnd = dataStart + header.compressedSize
-        guard dataEnd <= data.count else { throw ZipError.truncated }
-        return data.subdata(in: dataStart..<dataEnd)
+        let (dataStart, startOverflow) = header.localOffset
+            .addingReportingOverflow(30)
+        guard !startOverflow else { throw ZipError.truncated }
+        let (withName, nameOverflow) = dataStart.addingReportingOverflow(localNameLength)
+        guard !nameOverflow else { throw ZipError.truncated }
+        let (payloadStart, extraOverflow) = withName.addingReportingOverflow(localExtraLength)
+        guard !extraOverflow else { throw ZipError.truncated }
+        let (dataEnd, endOverflow) = payloadStart.addingReportingOverflow(header.compressedSize)
+        guard !endOverflow, dataEnd <= data.count else { throw ZipError.truncated }
+        return data.subdata(in: payloadStart..<dataEnd)
     }
 
     private static func decodePayload(
@@ -136,18 +143,66 @@ public nonisolated extension PetalZip {
 
     // MARK: - Inflate
 
-    /// Inflates a raw DEFLATE stream into `expectedSize` bytes.
-    /// `NSData.decompressed(using: .zlib)` is actually raw DEFLATE (RFC 1951), not zlib-wrapped.
+    /// Streams raw DEFLATE decompression while enforcing `Limits.maxEntrySize`
+    /// so a crafted archive cannot inflate gigabytes into memory before failing.
     private static func inflateDeflate(_ data: Data, expectedSize: Int) throws -> Data {
-        guard let decompressed = try? (data as NSData)
-            .decompressed(using: .zlib) as Data else {
+        let maxBytes = min(Limits.maxEntrySize, max(expectedSize, 0) + 64 * 1024)
+        let dummyPointer = UnsafeMutablePointer<UInt8>.allocate(capacity: 1)
+        defer { dummyPointer.deallocate() }
+        var stream = compression_stream(
+            dst_ptr: dummyPointer,
+            dst_size: 0,
+            src_ptr: dummyPointer,
+            src_size: 0,
+            state: nil
+        )
+        let initStatus = compression_stream_init(&stream, COMPRESSION_STREAM_DECODE, COMPRESSION_ZLIB)
+        guard initStatus == COMPRESSION_STATUS_OK else {
             throw ZipError.malformed
         }
-        if decompressed.count != expectedSize {
-            // Some producers pad; trim to the declared size.
-            return decompressed.prefix(expectedSize)
+        defer { compression_stream_destroy(&stream) }
+
+        let chunkSize = 16 * 1024
+        let destinationBuffer = UnsafeMutablePointer<UInt8>.allocate(capacity: chunkSize)
+        defer { destinationBuffer.deallocate() }
+
+        var output = Data()
+        output.reserveCapacity(min(expectedSize, maxBytes))
+
+        try data.withUnsafeBytes { rawBuffer in
+            let sourceBase = rawBuffer.bindMemory(to: UInt8.self).baseAddress ?? UnsafePointer(dummyPointer)
+            stream.src_ptr = sourceBase
+            stream.src_size = rawBuffer.count
+
+            while true {
+                stream.dst_ptr = destinationBuffer
+                stream.dst_size = chunkSize
+                let flags: Int32 = stream.src_size == 0 ? Int32(COMPRESSION_STREAM_FINALIZE.rawValue) : 0
+                let status = compression_stream_process(&stream, flags)
+                let produced = chunkSize - stream.dst_size
+                if produced > 0 {
+                    if output.count + produced > maxBytes {
+                        throw ZipError.tooLarge
+                    }
+                    output.append(destinationBuffer, count: produced)
+                }
+                switch status {
+                case COMPRESSION_STATUS_OK:
+                    if produced == 0 && stream.src_size == 0 {
+                        throw ZipError.malformed
+                    }
+                case COMPRESSION_STATUS_END:
+                    return
+                default:
+                    throw ZipError.malformed
+                }
+            }
         }
-        return decompressed
+
+        if output.count > expectedSize {
+            return output.prefix(expectedSize)
+        }
+        return output
     }
 
     // MARK: - EOCD Scanning

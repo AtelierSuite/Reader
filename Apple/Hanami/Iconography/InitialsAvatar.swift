@@ -24,6 +24,6 @@ public enum InitialsAvatar {
 
     public nonisolated static func backgroundHue(for name: String) -> CGFloat {
         let hash = name.utf8.reduce(0) { ($0 &* 31) &+ Int($1) }
-        return CGFloat(abs(hash) % 360) / 360.0
+        return CGFloat(hash.magnitude % 360) / 360.0
     }
 }

@@ -102,13 +102,17 @@ nonisolated extension CloudSyncEngine {
             ofType: Self.listRecordType, desiredKeys: Self.listFieldKeys
         ) else { return }
         if !listRecords.isEmpty {
-            archiveSystemFields(of: listRecords)
-            let tombstoneIDs = Set((try? database.allSyncTombstoneIDs()) ?? [])
-            for record in listRecords {
-                applyFetchedList(record, tombstoneIDs: tombstoneIDs)
+            await withBackgroundActivity(reason: "cloud-sync-list-catchup") {
+                guard !Task.isCancelled else { return }
+                self.archiveSystemFields(of: listRecords)
+                let tombstoneIDs = Set((try? self.database.allSyncTombstoneIDs()) ?? [])
+                for record in listRecords {
+                    guard !Task.isCancelled, !DatabaseSuspensionGate.shared.isClosed else { return }
+                    self.applyFetchedList(record, tombstoneIDs: tombstoneIDs)
+                }
+                try? self.database.resolvePendingListMembers()
+                self.onRemoteChangesApplied?(false)
             }
-            try? database.resolvePendingListMembers()
-            onRemoteChangesApplied?(false)
         }
         UserDefaults.standard.set(true, forKey: Self.didCatchUpListsKey)
         log("CloudSyncEngine", "List catch-up applied \(listRecords.count) lists")

@@ -15,7 +15,9 @@ nonisolated extension DatabaseManager {
         try createPodcastTranscriptsTable()
         try createPodcastAutoDownloadsTable()
         migrateNotificationColumns()
-        migrateReadingTracking()
+        if !Self.isRunningInAppExtension {
+            migrateReadingTracking()
+        }
     }
 
     private func createCoreTables() throws {
@@ -86,6 +88,7 @@ nonisolated extension DatabaseManager {
             table.column(articlePreviewFetchedAt)
             table.column(articleFirstOpenedAt)
             table.column(articleOpenCount, defaultValue: 0)
+            table.column(articleLastAccessed)
         })
     }
 

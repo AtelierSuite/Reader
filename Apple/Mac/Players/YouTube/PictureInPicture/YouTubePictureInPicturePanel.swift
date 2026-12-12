@@ -13,7 +13,7 @@ final class YouTubePictureInPicturePanel: NSPanel, NSWindowDelegate {
 
     private var dragStart: (mouseLocation: NSPoint, origin: NSPoint)?
     private var dragSamples: [(location: NSPoint, time: TimeInterval)] = []
-    private var screenObserver: NSObjectProtocol?
+    private nonisolated(unsafe) var screenObserver: NSObjectProtocol?
 
     init(contentView: NSView) {
         super.init(
@@ -44,6 +44,12 @@ final class YouTubePictureInPicturePanel: NSPanel, NSWindowDelegate {
             MainActor.assumeIsolated {
                 self?.snapToEdge(animated: false)
             }
+        }
+    }
+
+    deinit {
+        if let screenObserver {
+            NotificationCenter.default.removeObserver(screenObserver)
         }
     }
 

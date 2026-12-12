@@ -291,7 +291,9 @@ public nonisolated extension DatabaseManager {
         guard !types.isEmpty else { return [] }
         let placeholders = types.map { _ in "?" }.joined(separator: ", ")
         let sql = """
-            SELECT a.*
+            SELECT a.id, a.feed_id, a.title, a.url, a.author, a.summary,
+                   a.content, a.image_url, a.carousel_urls, a.published_date,
+                   a.is_read, a.is_bookmarked, a.audio_url, a.duration
             FROM articles a
             WHERE a.id IN (
                 SELECT ne.article_id

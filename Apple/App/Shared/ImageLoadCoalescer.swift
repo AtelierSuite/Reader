@@ -7,6 +7,7 @@ nonisolated final class ImageLoadCoalescer: @unchecked Sendable {
     static let shared = ImageLoadCoalescer()
 
     private struct Load {
+        let identifier: UUID
         let task: Task<UIImage?, Never>
         var waiterCount: Int
     }
@@ -21,12 +22,13 @@ nonisolated final class ImageLoadCoalescer: @unchecked Sendable {
                 loads[key] = existing
                 return existing.task
             }
+            let identifier = UUID()
             let created = Task.detached { [weak self] in
                 let image = await load()
-                self?.finish(key)
+                self?.finish(key, identifier: identifier)
                 return image
             }
-            loads[key] = Load(task: created, waiterCount: 1)
+            loads[key] = Load(identifier: identifier, task: created, waiterCount: 1)
             return created
         }
         return await withTaskCancellationHandler {
@@ -36,8 +38,11 @@ nonisolated final class ImageLoadCoalescer: @unchecked Sendable {
         }
     }
 
-    private func finish(_ key: String) {
-        lock.withLock { loads[key] = nil }
+    private func finish(_ key: String, identifier: UUID) {
+        lock.withLock {
+            guard loads[key]?.identifier == identifier else { return }
+            loads[key] = nil
+        }
     }
 
     private func abandon(_ key: String, task: Task<UIImage?, Never>) {

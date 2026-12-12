@@ -40,17 +40,8 @@ public nonisolated extension RSSParser {
         return formatter
     }
 
-    nonisolated(unsafe) private static let iso8601WithFractional: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter
-    }()
-
-    nonisolated(unsafe) private static let iso8601Standard: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter
-    }()
+    private static let iso8601WithFractional = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+    private static let iso8601Standard = Date.ISO8601FormatStyle(includingFractionalSeconds: false)
 
     func parseDuration(_ string: String) -> Int? {
         let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -58,15 +49,28 @@ public nonisolated extension RSSParser {
 
         var components: [Int] = []
         for component in trimmed.split(separator: ":", omittingEmptySubsequences: false) {
-            guard let value = Self.durationComponentValue(component) else { return nil }
+            guard let value = Self.durationComponentValue(component), value >= 0 else { return nil }
             components.append(value)
         }
 
         switch components.count {
-        case 1: return components[0]
-        case 2: return components[0] * 60 + components[1]
-        case 3: return components[0] * 3600 + components[1] * 60 + components[2]
-        default: return nil
+        case 1:
+            return components[0]
+        case 2:
+            let (minutesSeconds, minutesOverflow) = components[0].multipliedReportingOverflow(by: 60)
+            guard !minutesOverflow else { return nil }
+            let (total, totalOverflow) = minutesSeconds.addingReportingOverflow(components[1])
+            return totalOverflow ? nil : total
+        case 3:
+            let (hoursSeconds, hoursOverflow) = components[0].multipliedReportingOverflow(by: 3600)
+            let (minutesSeconds, minutesOverflow) = components[1].multipliedReportingOverflow(by: 60)
+            guard !hoursOverflow, !minutesOverflow else { return nil }
+            let (subtotal, subtotalOverflow) = hoursSeconds.addingReportingOverflow(minutesSeconds)
+            guard !subtotalOverflow else { return nil }
+            let (total, totalOverflow) = subtotal.addingReportingOverflow(components[2])
+            return totalOverflow ? nil : total
+        default:
+            return nil
         }
     }
 
@@ -94,7 +98,7 @@ public nonisolated extension RSSParser {
             }
         }
 
-        return Self.iso8601WithFractional.date(from: trimmed)
-            ?? Self.iso8601Standard.date(from: trimmed)
+        return (try? Self.iso8601WithFractional.parse(trimmed))
+            ?? (try? Self.iso8601Standard.parse(trimmed))
     }
 }

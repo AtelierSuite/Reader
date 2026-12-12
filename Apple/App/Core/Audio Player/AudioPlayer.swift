@@ -102,12 +102,16 @@ final class AudioPlayer {
         player = AVPlayer(playerItem: playerItem)
 
         playerItem.publisher(for: \.status)
-            .filter { $0 == .readyToPlay }
+            .filter { $0 == .readyToPlay || $0 == .failed }
             .first()
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
+            .sink { [weak self] status in
                 guard let self else { return }
                 self.isLoading = false
+                guard status == .readyToPlay else {
+                    self.isPlaying = false
+                    return
+                }
                 let itemDuration = playerItem.duration.seconds
                 self.duration = itemDuration.isFinite ? itemDuration : Double(episodeDuration ?? 0)
                 self.player?.play()
@@ -165,9 +169,13 @@ final class AudioPlayer {
     }
 
     func seek(to time: TimeInterval) {
-        player?.seek(to: CMTime(seconds: time, preferredTimescale: 600))
+        guard time.isFinite else { return }
+        let clampedTime = max(time, 0)
+        let targetTime = CMTime(seconds: clampedTime, preferredTimescale: 600)
+        guard targetTime.isValid, targetTime.isNumeric else { return }
+        player?.seek(to: targetTime)
         seekRevision += 1
-        updateNowPlayingElapsedTime(time)
+        updateNowPlayingElapsedTime(clampedTime)
     }
 
     func skipForward(_ seconds: TimeInterval = 30) {

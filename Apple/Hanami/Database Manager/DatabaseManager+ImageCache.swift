@@ -1,26 +1,7 @@
 import Foundation
 @preconcurrency import SQLite
 
-/// Dedicated connection for image blobs: multi-megabyte reads/writes during
-/// scrolling would otherwise serialize main-thread article queries on the
-/// shared connection's mutex. WAL mode allows the concurrent reader/writer
-/// pair, and lazy creation keeps it pointing at the restored file when an
-/// onboarding restore swaps the database before any image is loaded.
-private nonisolated(unsafe) let imageCacheConnection: Connection? = {
-    guard let connection = try? Connection(DatabaseManager.databasePath) else { return nil }
-    _ = try? connection.run("PRAGMA journal_mode = WAL")
-    _ = try? connection.run("PRAGMA synchronous = NORMAL")
-    connection.busyTimeout = 5.0
-    DatabaseManager.applyDataProtection(atPath: DatabaseManager.databasePath)
-    DatabaseSuspensionGate.shared.register(connection)
-    return connection
-}()
-
 public nonisolated extension DatabaseManager {
-
-    private var imageDatabase: Connection {
-        imageCacheConnection ?? database
-    }
 
     // MARK: - Image Cache
 

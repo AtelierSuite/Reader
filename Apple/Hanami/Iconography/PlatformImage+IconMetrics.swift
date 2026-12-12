@@ -36,7 +36,7 @@ public extension PlatformImage {
                 self,
                 &iconDerivedMetricsKey,
                 box,
-                .OBJC_ASSOCIATION_RETAIN_NONATOMIC
+                .OBJC_ASSOCIATION_RETAIN
             )
         }
     }

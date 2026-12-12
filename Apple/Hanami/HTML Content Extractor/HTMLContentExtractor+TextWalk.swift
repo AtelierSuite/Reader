@@ -13,6 +13,8 @@ nonisolated extension HTMLContentExtractor {
     }
 
     private struct DOMTextWalker {
+        private static let maxDepth = 256
+
         let baseURL: URL?
         var output = ""
         var hasPlaceholders = false
@@ -23,13 +25,14 @@ nonisolated extension HTMLContentExtractor {
             self.baseURL = baseURL
         }
 
-        mutating func walkChildren(of element: Element) {
+        mutating func walkChildren(of element: Element, depth: Int = 0) {
+            guard depth < Self.maxDepth else { return }
             for node in element.getChildNodes() {
-                walkNode(node)
+                walkNode(node, depth: depth)
             }
         }
 
-        private mutating func walkNode(_ node: Node) {
+        private mutating func walkNode(_ node: Node, depth: Int) {
             if let textNode = node as? TextNode {
                 appendNormalizedText(textNode.getWholeText())
                 return
@@ -59,48 +62,54 @@ nonisolated extension HTMLContentExtractor {
                 appendWrapped(
                     childElement,
                     open: HTMLContentExtractor.boldOpenPlaceholder,
-                    close: HTMLContentExtractor.boldClosePlaceholder
+                    close: HTMLContentExtractor.boldClosePlaceholder,
+                    depth: depth + 1
                 )
             case "em", "i":
                 consecutiveBreaks = 0
                 appendWrapped(
                     childElement,
                     open: HTMLContentExtractor.italicOpenPlaceholder,
-                    close: HTMLContentExtractor.italicClosePlaceholder
+                    close: HTMLContentExtractor.italicClosePlaceholder,
+                    depth: depth + 1
                 )
             case "sup":
                 consecutiveBreaks = 0
                 appendWrapped(
                     childElement,
                     open: HTMLContentExtractor.supOpenPlaceholder,
-                    close: HTMLContentExtractor.supClosePlaceholder
+                    close: HTMLContentExtractor.supClosePlaceholder,
+                    depth: depth + 1
                 )
             case "sub":
                 consecutiveBreaks = 0
                 appendWrapped(
                     childElement,
                     open: HTMLContentExtractor.subOpenPlaceholder,
-                    close: HTMLContentExtractor.subClosePlaceholder
+                    close: HTMLContentExtractor.subClosePlaceholder,
+                    depth: depth + 1
                 )
             case "code":
                 consecutiveBreaks = 0
                 appendWrapped(
                     childElement,
                     open: HTMLContentExtractor.codeOpenPlaceholder,
-                    close: HTMLContentExtractor.codeClosePlaceholder
+                    close: HTMLContentExtractor.codeClosePlaceholder,
+                    depth: depth + 1
                 )
             case "ruby":
                 consecutiveBreaks = 0
                 appendRuby(childElement)
             default:
-                walkChildren(of: childElement)
+                walkChildren(of: childElement, depth: depth + 1)
             }
         }
 
-        private mutating func appendWrapped(_ element: Element, open: String, close: String) {
+        private mutating func appendWrapped(_ element: Element, open: String, close: String, depth: Int) {
+            guard depth < Self.maxDepth else { return }
             hasPlaceholders = true
             output.append(open)
-            walkChildren(of: element)
+            walkChildren(of: element, depth: depth)
             output.append(close)
         }
 
