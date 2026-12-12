@@ -1,16 +1,24 @@
+import AppKit
 import SwiftUI
 
 struct RemoteImage: View {
 
     let url: URL
+    @State private var naturalWidth: CGFloat?
 
     var body: some View {
-        CachedImage(url: url) { phase in
+        CachedImage(url: url, onImageLoaded: { image in
+            let width = image.size.width
+            if width > 0, naturalWidth != width {
+                naturalWidth = width
+            }
+        }) { phase in
             switch phase {
             case .success(let image):
                 image
                     .resizable()
                     .scaledToFit()
+                    .frame(maxWidth: naturalWidth ?? .infinity)
                     .clipShape(.rect(cornerRadius: 8))
             case .failure:
                 EmptyView()

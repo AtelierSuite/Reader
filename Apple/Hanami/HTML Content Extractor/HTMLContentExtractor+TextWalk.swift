@@ -116,7 +116,7 @@ nonisolated extension HTMLContentExtractor {
         private mutating func appendImage(from element: Element) {
             guard let rawSource = HTMLContentExtractor.bestImageURL(from: element),
                   !rawSource.isEmpty,
-                  HTMLContentExtractor.isLikelyContentImage(rawSource),
+                  HTMLContentExtractor.isLikelyContentImage(rawSource, element: element),
                   let resolved = HTMLContentExtractor.resolveURL(rawSource, against: baseURL) else {
                 return
             }
@@ -134,7 +134,7 @@ nonisolated extension HTMLContentExtractor {
                 if childTag == "img" || childTag == "amp-img" || childTag == "picture" {
                     guard let rawSource = HTMLContentExtractor.bestImageURL(from: onlyChild),
                           !rawSource.isEmpty,
-                          HTMLContentExtractor.isLikelyContentImage(rawSource),
+                          HTMLContentExtractor.isLikelyContentImage(rawSource, element: onlyChild),
                           let resolvedImage = HTMLContentExtractor.resolveURL(rawSource, against: baseURL) else {
                         return
                     }
