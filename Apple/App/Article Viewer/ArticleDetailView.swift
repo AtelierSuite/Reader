@@ -179,6 +179,7 @@ struct ArticleDetailView: View {
                         onShowOriginal: { dismissTranslation() }
                     )
                     .padding(.horizontal)
+                    .padding(.top)
                     .padding(.bottom, isInsecureArticle || isPaywalled || isChallenged ? 0 : 16)
                     .transition(.blurReplace)
                 }
