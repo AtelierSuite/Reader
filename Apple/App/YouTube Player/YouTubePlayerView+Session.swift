@@ -69,12 +69,14 @@ extension YouTubePlayerView {
                 // A load that reaches neither `didFinish` nor a failure
                 // callback would otherwise hang the caller forever.
                 DispatchQueue.main.asyncAfter(deadline: .now() + Self.warmUpTimeout) {
+                    _ = webView
                     completion.finish()
                 }
             } else {
                 completion.finish()
             }
         }
+        _ = webView
     }
 
     @MainActor

@@ -157,7 +157,9 @@ struct SeekBarView: View {
     }
 
     private func formatTime(_ seconds: TimeInterval) -> String {
-        let totalSeconds = Int(max(seconds, 0))
+        guard seconds.isFinite else { return "0:00" }
+        let clampedSeconds = min(max(seconds, 0), Double(Int.max / 2))
+        let totalSeconds = Int(clampedSeconds)
         let hours = totalSeconds / 3600
         let minutes = (totalSeconds % 3600) / 60
         let secs = totalSeconds % 60

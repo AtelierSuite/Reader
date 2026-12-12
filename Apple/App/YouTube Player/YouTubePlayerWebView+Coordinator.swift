@@ -310,6 +310,12 @@ extension YouTubePlayerWebView {
             webView.evaluateJavaScript(script, completionHandler: nil)
         }
 
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            isPlaying = false
+            cancelAutoplayKick()
+            webView.reload()
+        }
+
         private func injectStyles(into webView: WKWebView) {
             let css = YouTubePlayerStyles.css
             let script = YouTubePlayerStyles.injectionScript(css: css)

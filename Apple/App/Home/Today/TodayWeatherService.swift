@@ -250,9 +250,7 @@ final class TodayWeatherService {
         switch manager.authorizationStatus {
         case .notDetermined:
             manager.requestWhenInUseAuthorization()
-            return await withCheckedContinuation { continuation in
-                self.pendingResolution = continuation
-            }
+            return await awaitPendingLocation(timeoutSeconds: 30)
         case .authorizedAlways, .authorizedWhenInUse:
             if let location = manager.location {
                 return location
@@ -309,9 +307,20 @@ final class TodayWeatherService {
     }
 
     private func waitForLocation(using manager: CLLocationManager) async -> CLLocation? {
-        await withCheckedContinuation { continuation in
+        manager.requestLocation()
+        return await awaitPendingLocation(timeoutSeconds: 15)
+    }
+
+    private func awaitPendingLocation(timeoutSeconds: UInt64) async -> CLLocation? {
+        let timeoutTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: timeoutSeconds * 1_000_000_000)
+            guard !Task.isCancelled else { return }
+            self?.deliver(location: nil)
+        }
+        defer { timeoutTask.cancel() }
+        return await withCheckedContinuation { continuation in
+            self.deliver(location: nil)
             self.pendingResolution = continuation
-            manager.requestLocation()
         }
     }
 

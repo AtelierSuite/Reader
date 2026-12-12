@@ -23,8 +23,8 @@ extension YouTubePlayerScripts {
                 var v = videos[i];
                 send({
                     event: v.paused ? 'pause' : 'play',
-                    currentTime: v.currentTime,
-                    duration: v.duration || 0,
+                    currentTime: isFinite(v.currentTime) ? v.currentTime : 0,
+                    duration: isFinite(v.duration) ? v.duration : 0,
                     rate: v.playbackRate
                 });
                 send({
@@ -82,8 +82,10 @@ extension YouTubePlayerScripts {
             video.__ytPlaybackAttached = true;
             var add = window.__yt.addListener;
             add(video, 'play', function() {
-                send({ event: 'play', currentTime: video.currentTime,
-                    duration: video.duration || 0, rate: video.playbackRate });
+                send({ event: 'play',
+                    currentTime: isFinite(video.currentTime) ? video.currentTime : 0,
+                    duration: isFinite(video.duration) ? video.duration : 0,
+                    rate: video.playbackRate });
             });
             add(video, 'playing', function() {
                 send({ event: 'playing', currentTime: video.currentTime });

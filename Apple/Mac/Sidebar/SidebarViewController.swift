@@ -11,8 +11,8 @@ final class SidebarViewController: NSViewController {
     var onOpenInNewTab: ((BrowserLocation) -> Void)?
     private var selectedLocation: BrowserLocation?
     private var treeObserver: ChangeObserver?
-    private var pendingTreeReload: DispatchWorkItem?
-    private var insightsObserver: NSObjectProtocol?
+    private nonisolated(unsafe) var pendingTreeReload: DispatchWorkItem?
+    private nonisolated(unsafe) var insightsObserver: NSObjectProtocol?
     private var showsTopics = UserDefaults.standard.bool(forKey: "Intelligence.ContentInsights.Enabled")
     var isApplyingSelection = false
 
@@ -24,6 +24,13 @@ final class SidebarViewController: NSViewController {
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not supported")
+    }
+
+    deinit {
+        pendingTreeReload?.cancel()
+        if let insightsObserver {
+            NotificationCenter.default.removeObserver(insightsObserver)
+        }
     }
 
     override func loadView() {

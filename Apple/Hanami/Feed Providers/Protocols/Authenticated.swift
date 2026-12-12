@@ -126,6 +126,7 @@ public extension Authenticated {
         webView.customUserAgent = sakuraUserAgent
         webView.load(URLRequest(url: url, timeoutInterval: 10))
         try? await Task.sleep(for: .seconds(2))
+        webView.stopLoading()
         #endif
     }
 }
