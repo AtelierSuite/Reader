@@ -6,10 +6,10 @@ public nonisolated extension PetalEngine {
 
     /// Parses timestamps using ISO8601 and a handful of common fallback formats.
     static func parseFlexibleDate(_ raw: String) -> Date? {
-        if let iso = isoFormatter.date(from: raw) {
+        if let iso = try? isoFormatStyle.parse(raw) {
             return iso
         }
-        if let isoFractional = isoFractionalFormatter.date(from: raw) {
+        if let isoFractional = try? isoFractionalFormatStyle.parse(raw) {
             return isoFractional
         }
         for formatter in fallbackDateFormatters {
@@ -48,17 +48,8 @@ public nonisolated extension PetalEngine {
     // Foundation date formatters are thread-safe for read-only use but not Sendable,
     // so `nonisolated(unsafe)` is used since these caches are never mutated after setup.
 
-    nonisolated(unsafe) static let isoFormatter: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter
-    }()
-
-    nonisolated(unsafe) static let isoFractionalFormatter: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter
-    }()
+    static let isoFormatStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: false)
+    static let isoFractionalFormatStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
 
     static let fallbackDateFormatters: [DateFormatter] = {
         let formats = [

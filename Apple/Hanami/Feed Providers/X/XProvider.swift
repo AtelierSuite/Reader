@@ -46,6 +46,7 @@ public final class XProvider: Authenticated {
 
     /// Serialises access so only one fetch runs at a time.
     private static var activeFetch: Task<XProfileFetchResult, Never>?
+    private static var activeFetchID: UUID?
     /// Fetches recent tweets (no retweets), profile photo and display name.
     /// Serialised: only one fetch runs at a time.
     public func fetchProfile(
@@ -53,20 +54,25 @@ public final class XProvider: Authenticated {
         autoRepairQueryIDs: Bool = true,
         knownTweetURLs: Set<String> = []
     ) async -> XProfileFetchResult {
-        if let existing = Self.activeFetch {
-            _ = await existing.value
-        }
-
+        let previousFetch = Self.activeFetch
+        let fetchID = UUID()
         let task = Task {
-            await self.performFetch(
+            if let previousFetch {
+                _ = await previousFetch.value
+            }
+            return await self.performFetch(
                 profileURL: profileURL,
                 autoRepairQueryIDs: autoRepairQueryIDs,
                 knownTweetURLs: knownTweetURLs
             )
         }
         Self.activeFetch = task
+        Self.activeFetchID = fetchID
         let result = await task.value
-        Self.activeFetch = nil
+        if Self.activeFetchID == fetchID {
+            Self.activeFetch = nil
+            Self.activeFetchID = nil
+        }
         return result
     }
 

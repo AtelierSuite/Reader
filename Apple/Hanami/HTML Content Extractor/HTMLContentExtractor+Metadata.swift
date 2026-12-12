@@ -263,15 +263,10 @@ public nonisolated extension HTMLContentExtractor {
 
     // MARK: - Date parsing
 
-    // Formatters are only ever read, and Foundation date formatters are
-    // thread-safe for formatting/parsing once configured.
-    nonisolated(unsafe) private static let isoFormatters: [ISO8601DateFormatter] = {
-        let withFractions = ISO8601DateFormatter()
-        withFractions.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let plain = ISO8601DateFormatter()
-        plain.formatOptions = [.withInternetDateTime]
-        return [withFractions, plain]
-    }()
+    private static let isoFormatStyles: [Date.ISO8601FormatStyle] = [
+        Date.ISO8601FormatStyle(includingFractionalSeconds: true),
+        Date.ISO8601FormatStyle(includingFractionalSeconds: false)
+    ]
 
     nonisolated(unsafe) private static let fallbackFormatters: [DateFormatter] = {
         let locale = Locale(identifier: "en_US_POSIX")
@@ -297,8 +292,8 @@ public nonisolated extension HTMLContentExtractor {
     private static func parseISODate(_ raw: String) -> Date? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        for formatter in isoFormatters {
-            if let date = formatter.date(from: trimmed) { return date }
+        for style in isoFormatStyles {
+            if let date = try? style.parse(trimmed) { return date }
         }
         for formatter in fallbackFormatters {
             if let date = formatter.date(from: trimmed) { return date }

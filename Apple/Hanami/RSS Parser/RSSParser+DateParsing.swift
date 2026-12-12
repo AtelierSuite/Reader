@@ -40,17 +40,8 @@ public nonisolated extension RSSParser {
         return formatter
     }
 
-    nonisolated(unsafe) private static let iso8601WithFractional: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter
-    }()
-
-    nonisolated(unsafe) private static let iso8601Standard: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter
-    }()
+    private static let iso8601WithFractional = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+    private static let iso8601Standard = Date.ISO8601FormatStyle(includingFractionalSeconds: false)
 
     func parseDuration(_ string: String) -> Int? {
         let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -94,7 +85,7 @@ public nonisolated extension RSSParser {
             }
         }
 
-        return Self.iso8601WithFractional.date(from: trimmed)
-            ?? Self.iso8601Standard.date(from: trimmed)
+        return (try? Self.iso8601WithFractional.parse(trimmed))
+            ?? (try? Self.iso8601Standard.parse(trimmed))
     }
 }

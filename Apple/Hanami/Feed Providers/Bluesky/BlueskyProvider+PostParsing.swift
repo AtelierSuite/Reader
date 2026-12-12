@@ -102,20 +102,11 @@ extension BlueskyProvider {
         return "https://\(host)/profile/\(authorHandle)/post/\(rkey)"
     }
 
-    private nonisolated(unsafe) static let iso8601Formatter: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter
-    }()
-
-    private nonisolated(unsafe) static let iso8601FallbackFormatter: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter
-    }()
+    private nonisolated static let iso8601WithFractional = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+    private nonisolated static let iso8601Standard = Date.ISO8601FormatStyle(includingFractionalSeconds: false)
 
     private nonisolated static func parseISO8601(_ value: String) -> Date? {
-        iso8601Formatter.date(from: value) ?? iso8601FallbackFormatter.date(from: value)
+        (try? iso8601WithFractional.parse(value)) ?? (try? iso8601Standard.parse(value))
     }
 }
 
