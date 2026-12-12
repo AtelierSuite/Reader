@@ -97,7 +97,11 @@ struct ContentQuery {
             guard let list = feedManager.lists.first(where: { $0.id == listID }) else { return [] }
             return await feedManager.loadArticles(for: list, limit: limit)
         case .bookmarks, .bookmarkFolder, .bookmarkTag, .search, .topic, .person:
-            guard let request = DatabaseContentRequest(location: location, bookmarkScope: bookmarkScope) else {
+            guard let request = DatabaseContentRequest(
+                location: location,
+                bookmarkScope: bookmarkScope,
+                feedManager: feedManager
+            ) else {
                 return []
             }
             let database = feedManager.database
@@ -157,8 +161,12 @@ struct ContentQuery {
     private func matchingArticles(for location: BrowserLocation) -> [Article] {
         let database = feedManager.database
         switch location {
-        case .search(let query):
-            return (try? database.searchArticles(query: query)) ?? []
+        case .search(let query, let scope):
+            return (try? database.searchArticles(
+                query: query,
+                feedIDs: scope.resolvedFeedIDs(in: feedManager),
+                bookmarkFolderID: scope.bookmarkFolderID
+            )) ?? []
         case .topic(let name):
             return (try? database.articlesForEntity(name: name, types: TopicKind.topic.entityTypes, limit: 300)) ?? []
         case .person(let name):

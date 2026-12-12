@@ -16,6 +16,8 @@ final class AddressBarController: NSObject, NSTextFieldDelegate {
     var onCommit: ((AddressSuggestion.Kind) -> Void)?
     let suggestionsPanel = SuggestionsPanelController()
     private var displayedTitle = ""
+    private var searchScope: BrowserSearchScope = .everything
+    private var contextualScope: BrowserSearchScope?
     private var contentMatches: [Article] = []
     private var contentSearchTask: Task<Void, Never>?
     var outsideClickMonitor: Any?
@@ -39,6 +41,9 @@ final class AddressBarController: NSObject, NSTextFieldDelegate {
         }
         suggestionsPanel.onCommit = { [weak self] suggestion in
             self?.commit(suggestion.kind)
+        }
+        suggestionsPanel.onScopeChange = { [weak self] nextScope in
+            self?.updateSearchScope(nextScope)
         }
         progressObserver = ChangeObserver { [weak self] in
             _ = self?.currentProgress
@@ -98,10 +103,17 @@ final class AddressBarController: NSObject, NSTextFieldDelegate {
     /// The search being shown, or nothing, as iOS's omnibox starts from,
     /// rather than offering to search for the page's own name.
     private var initialEditingText: String {
-        if case .search(let query) = location {
+        if case .search(let query, _) = location {
             return query
         }
         return ""
+    }
+
+    private var initialSearchScope: BrowserSearchScope {
+        if case .search(_, let scope) = location {
+            return scope
+        }
+        return .everything
     }
 
     /// Runs once the field editor is installed, so the text and alignment go
@@ -118,8 +130,22 @@ final class AddressBarController: NSObject, NSTextFieldDelegate {
         } else {
             field.stringValue = initialEditingText
         }
+        contextualScope = BrowserSearchScope.contextualScope(for: location)
+        searchScope = contextualScope != nil ? initialSearchScope : .everything
+        suggestionsPanel.configureScope(contextualScope: contextualScope, selectedScope: searchScope)
         contentMatches = []
         showSuggestions()
+        if !initialEditingText.isEmpty {
+            searchContent(matching: initialEditingText)
+        }
+    }
+
+    private func updateSearchScope(_ nextScope: BrowserSearchScope) {
+        guard nextScope != searchScope else { return }
+        searchScope = nextScope
+        contentMatches = []
+        showSuggestions()
+        searchContent(matching: field.stringValue)
     }
 
     func controlTextDidChange(_ notification: Notification) {
@@ -156,7 +182,7 @@ final class AddressBarController: NSObject, NSTextFieldDelegate {
             return
         }
         let suggestions = AddressSuggestionResolver(feedManager: feedManager)
-            .suggestions(for: field.stringValue, contentMatches: contentMatches)
+            .suggestions(for: field.stringValue, contentMatches: contentMatches, scope: searchScope)
         suggestionsPanel.show(suggestions, below: containerView)
     }
 
@@ -164,11 +190,18 @@ final class AddressBarController: NSObject, NSTextFieldDelegate {
         contentSearchTask?.cancel()
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count >= 2 else { return }
+        let feedIDs = searchScope.resolvedFeedIDs(in: feedManager)
+        let bookmarkFolderID = searchScope.bookmarkFolderID
         contentSearchTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(150))
             guard !Task.isCancelled else { return }
             let matches = await Task.detached {
-                (try? DatabaseManager.shared.searchArticles(query: trimmed, limit: 5)) ?? []
+                (try? DatabaseManager.shared.searchArticles(
+                    query: trimmed,
+                    feedIDs: feedIDs,
+                    bookmarkFolderID: bookmarkFolderID,
+                    limit: 5
+                )) ?? []
             }.value
             guard let self, !Task.isCancelled, self.field.currentEditor() != nil else { return }
             self.contentMatches = matches
@@ -182,7 +215,7 @@ final class AddressBarController: NSObject, NSTextFieldDelegate {
         } else {
             let trimmed = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { return }
-            commit(.searchContent(trimmed))
+            commit(.searchContent(trimmed, searchScope))
         }
     }
 

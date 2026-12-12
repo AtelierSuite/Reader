@@ -5,7 +5,7 @@ struct AddressSuggestion {
 
     enum Kind {
         case location(BrowserLocation)
-        case searchContent(String)
+        case searchContent(String, BrowserSearchScope)
         case discoverFeeds(String)
         case addBookmark(String)
     }

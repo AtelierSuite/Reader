@@ -10,17 +10,21 @@ struct AddressSuggestionResolver {
 
     let feedManager: FeedManager
 
-    func suggestions(for query: String, contentMatches: [Article]) -> [AddressSuggestion] {
+    func suggestions(
+        for query: String,
+        contentMatches: [Article],
+        scope: BrowserSearchScope = .everything
+    ) -> [AddressSuggestion] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
         var results = [AddressSuggestion(
-            kind: .searchContent(trimmed),
+            kind: .searchContent(trimmed, scope),
             section: .actions,
             title: String(localized: "Suggestions.SearchFor \(trimmed)", table: "Browser"),
             subtitle: nil,
             symbolName: "magnifyingglass"
         )]
-        if let urlString = BrowserAddressInput.normalizedURLString(from: trimmed) {
+        if !scope.isScoped, let urlString = BrowserAddressInput.normalizedURLString(from: trimmed) {
             let display = BrowserAddressInput.displayString(for: urlString)
             results.append(AddressSuggestion(
                 kind: .location(.webPage(url: urlString, mode: .viewer)),
@@ -45,19 +49,13 @@ struct AddressSuggestionResolver {
             ))
         }
         let needle = trimmed.lowercased()
-        results += feedManager.feeds
-            .filter { $0.title.lowercased().contains(needle) || $0.domain.lowercased().contains(needle) }
-            .prefix(Self.feedLimit)
-            .map { feed in
-                AddressSuggestion(
-                    kind: .location(.feed(feed.id)), section: .feeds, title: feed.title,
-                    subtitle: feed.domain, symbolName: BrowserLocation.feed(feed.id).symbolName(in: feedManager)
-                )
-            }
-        results += feedManager.lists
-            .filter { $0.name.lowercased().contains(needle) }
-            .prefix(Self.listLimit)
-            .map { place(.list($0.id), section: .lists) }
+        results += matchingFeeds(needle, scope: scope)
+        if !scope.isScoped {
+            results += feedManager.lists
+                .filter { $0.name.lowercased().contains(needle) }
+                .prefix(Self.listLimit)
+                .map { place(.list($0.id), section: .lists) }
+        }
         results += contentMatches.map { article in
             AddressSuggestion(
                 kind: .location(.article(article.id)), section: .content, title: article.displayTitle,
@@ -65,6 +63,32 @@ struct AddressSuggestionResolver {
             )
         }
         return results
+    }
+
+    private func matchingFeeds(_ needle: String, scope: BrowserSearchScope) -> [AddressSuggestion] {
+        let allowedFeedIDs: Set<Int64>?
+        switch scope {
+        case .everything:
+            allowedFeedIDs = nil
+        case .list, .feedSection:
+            allowedFeedIDs = Set(scope.resolvedFeedIDs(in: feedManager) ?? [])
+        case .feed, .bookmarkFolder:
+            return []
+        }
+        return feedManager.feeds
+            .filter { feed in
+                if let allowedFeedIDs, !allowedFeedIDs.contains(feed.id) {
+                    return false
+                }
+                return feed.title.lowercased().contains(needle) || feed.domain.lowercased().contains(needle)
+            }
+            .prefix(Self.feedLimit)
+            .map { feed in
+                AddressSuggestion(
+                    kind: .location(.feed(feed.id)), section: .feeds, title: feed.title,
+                    subtitle: feed.domain, symbolName: BrowserLocation.feed(feed.id).symbolName(in: feedManager)
+                )
+            }
     }
 
     private func place(_ location: BrowserLocation, section: AddressSuggestion.Section) -> AddressSuggestion {

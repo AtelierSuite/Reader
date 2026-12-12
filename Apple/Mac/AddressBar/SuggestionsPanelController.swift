@@ -15,6 +15,11 @@ final class SuggestionsPanelController: NSObject {
     let tableView = NSTableView()
     var rows: [Row] = []
     var onCommit: ((AddressSuggestion) -> Void)?
+    var onScopeChange: ((BrowserSearchScope) -> Void)?
+    private let scopeHeaderView = NSView()
+    private let scopeControl = NSSegmentedControl()
+    private var scopeHeaderHeightConstraint: NSLayoutConstraint?
+    private var contextualScope: BrowserSearchScope?
     private let tableScrollView = NSScrollView()
     private let gridScrollView = NSScrollView()
 
@@ -57,13 +62,36 @@ final class SuggestionsPanelController: NSObject {
         background.wantsLayer = true
         background.layer?.cornerRadius = 12
         background.layer?.masksToBounds = true
+        scopeControl.segmentCount = 2
+        scopeControl.segmentDistribution = .fillEqually
+        scopeControl.trackingMode = .selectOne
+        scopeControl.target = self
+        scopeControl.action = #selector(scopeSegmentChanged)
+        scopeControl.translatesAutoresizingMaskIntoConstraints = false
+        scopeHeaderView.translatesAutoresizingMaskIntoConstraints = false
+        scopeHeaderView.isHidden = true
+        scopeHeaderView.addSubview(scopeControl)
+        NSLayoutConstraint.activate([
+            scopeControl.leadingAnchor.constraint(equalTo: scopeHeaderView.leadingAnchor, constant: 12),
+            scopeControl.trailingAnchor.constraint(equalTo: scopeHeaderView.trailingAnchor, constant: -12),
+            scopeControl.centerYAnchor.constraint(equalTo: scopeHeaderView.centerYAnchor)
+        ])
+        background.addSubview(scopeHeaderView)
+        let headerHeight = scopeHeaderView.heightAnchor.constraint(equalToConstant: 0)
+        scopeHeaderHeightConstraint = headerHeight
+        NSLayoutConstraint.activate([
+            scopeHeaderView.leadingAnchor.constraint(equalTo: background.leadingAnchor),
+            scopeHeaderView.trailingAnchor.constraint(equalTo: background.trailingAnchor),
+            scopeHeaderView.topAnchor.constraint(equalTo: background.topAnchor),
+            headerHeight
+        ])
         for scrollView in [tableScrollView, gridScrollView] {
             scrollView.translatesAutoresizingMaskIntoConstraints = false
             background.addSubview(scrollView)
             NSLayoutConstraint.activate([
                 scrollView.leadingAnchor.constraint(equalTo: background.leadingAnchor),
                 scrollView.trailingAnchor.constraint(equalTo: background.trailingAnchor),
-                scrollView.topAnchor.constraint(equalTo: background.topAnchor),
+                scrollView.topAnchor.constraint(equalTo: scopeHeaderView.bottomAnchor),
                 scrollView.bottomAnchor.constraint(equalTo: background.bottomAnchor)
             ])
         }
@@ -74,6 +102,29 @@ final class SuggestionsPanelController: NSObject {
 
     func owns(_ window: NSWindow?) -> Bool {
         window === panel
+    }
+
+    func configureScope(contextualScope: BrowserSearchScope?, selectedScope: BrowserSearchScope) {
+        self.contextualScope = contextualScope
+        if let contextualScope {
+            scopeControl.setLabel(BrowserSearchScope.everything.pickerLabel, forSegment: 0)
+            scopeControl.setLabel(contextualScope.pickerLabel, forSegment: 1)
+            scopeControl.selectedSegment = selectedScope == contextualScope ? 1 : 0
+            scopeHeaderView.isHidden = false
+            scopeHeaderHeightConstraint?.constant = 40
+        } else {
+            scopeHeaderView.isHidden = true
+            scopeHeaderHeightConstraint?.constant = 0
+        }
+    }
+
+    @objc private func scopeSegmentChanged() {
+        let nextScope: BrowserSearchScope = if scopeControl.selectedSegment == 1, let contextualScope {
+            contextualScope
+        } else {
+            .everything
+        }
+        onScopeChange?(nextScope)
     }
 
     func show(_ suggestions: [AddressSuggestion], below field: NSView) {
@@ -113,7 +164,8 @@ final class SuggestionsPanelController: NSObject {
     private func present(below field: NSView, contentHeight: CGFloat) {
         guard let window = field.window else { return }
         let fieldFrame = window.convertToScreen(field.convert(field.bounds, to: nil))
-        let height = min(480, contentHeight)
+        let headerHeight = scopeHeaderHeightConstraint?.constant ?? 0
+        let height = min(480, contentHeight + headerHeight)
         let width = panelWidth(below: field)
         let frame = NSRect(
             x: fieldFrame.midX - width / 2,
