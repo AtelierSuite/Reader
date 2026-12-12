@@ -10,7 +10,7 @@ enum BrowserLocation: Hashable {
     case feedSection(FeedSection)
     case feed(Int64)
     case list(Int64)
-    case search(String)
+    case search(String, BrowserSearchScope)
     case article(Int64)
     case bookmarkFolder(Int64)
     case bookmarkTag(Int64)
@@ -33,7 +33,12 @@ extension BrowserLocation {
         case .feedSection(let section): "feedSection:\(section.rawValue)"
         case .feed(let feedID): "feed:\(feedID)"
         case .list(let listID): "list:\(listID)"
-        case .search(let query): "search:\(query)"
+        case .search(let query, let scope):
+            if let scopeToken = scope.persistenceToken {
+                "scopedSearch:\(scopeToken):\(query)"
+            } else {
+                "search:\(query)"
+            }
         case .article(let articleID): "article:\(articleID)"
         case .bookmarkFolder(let folderID): "bookmarkFolder:\(folderID)"
         case .bookmarkTag(let tagID): "bookmarkTag:\(tagID)"
@@ -73,7 +78,16 @@ extension BrowserLocation {
             self = .webPage(url: String(parts[1]), mode: mode, textMode: textMode)
         case "search", "topic", "person":
             guard !value.isEmpty else { return nil }
-            self = kind == "search" ? .search(value) : kind == "topic" ? .topic(value) : .person(value)
+            self = kind == "search" ? .search(value, .everything) : kind == "topic" ? .topic(value) : .person(value)
+        case "scopedSearch":
+            let parts = value.split(separator: ":", maxSplits: 2, omittingEmptySubsequences: false)
+            guard parts.count == 3,
+                  let scope = BrowserSearchScope.resolve(kind: String(parts[0]), value: String(parts[1])) else {
+                return nil
+            }
+            let query = String(parts[2])
+            guard !query.isEmpty else { return nil }
+            self = .search(query, scope)
         default:
             guard let identifier = Int64(value), let make = Self.identifiedKinds[kind] else { return nil }
             self = make(identifier)

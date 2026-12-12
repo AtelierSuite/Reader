@@ -8,8 +8,8 @@ extension BrowserWindowController {
         switch kind {
         case .location(let location):
             navigate(to: location)
-        case .searchContent(let query):
-            navigate(to: .search(query))
+        case .searchContent(let query, let scope):
+            navigate(to: .search(query, scope))
         case .discoverFeeds(let urlString):
             presentAddFeedSheet(for: urlString)
         case .addBookmark(let urlString):

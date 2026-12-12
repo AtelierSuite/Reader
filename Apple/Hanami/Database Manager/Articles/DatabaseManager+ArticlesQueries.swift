@@ -266,17 +266,32 @@ public nonisolated extension DatabaseManager {
     }
 
     /// Omits the `content` blob; the reader re-fetches the full row by id.
-    func searchArticles(query: String, limit: Int = 200) throws -> [Article] {
+    func searchArticles(
+        query: String,
+        feedIDs: [Int64]? = nil,
+        bookmarkFolderID: Int64? = nil,
+        limit: Int = 200
+    ) throws -> [Article] {
+        var base = selectingListColumns(articles)
+        if let feedIDs {
+            if feedIDs.isEmpty { return [] }
+            base = base.filter(feedIDs.contains(articleFeedID))
+        }
+        if let bookmarkFolderID {
+            let folderArticleIDs = try articleIDs(inFolderID: bookmarkFolderID)
+            if folderArticleIDs.isEmpty { return [] }
+            base = base.filter(folderArticleIDs.contains(articleID))
+        }
         let pattern = "%\(query)%"
         let transcriptMatches = (try? articleIDs(withTranscriptMatching: pattern, limit: limit)) ?? []
-        let query = selectingListColumns(articles)
+        let filtered = base
             .filter(articleTitle.like(pattern) ||
                     articleAuthor.like(pattern) ||
                     articleSummary.like(pattern) ||
                     transcriptMatches.contains(articleID))
             .order(articlePublishedDate.desc)
             .limit(limit)
-        return try readDatabase.rows(query).map(rowToListArticle)
+        return try readDatabase.rows(filtered).map(rowToListArticle)
     }
 
     func bookmarkedArticles(limit: Int = 2000) throws -> [Article] {

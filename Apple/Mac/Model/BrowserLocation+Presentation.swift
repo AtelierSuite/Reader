@@ -22,7 +22,7 @@ extension BrowserLocation {
             return feedManager.bookmarkFolders.first { $0.id == folderID }?.name ?? ""
         case .bookmarkTag(let tagID):
             return feedManager.allBookmarkTags().first { $0.id == tagID }?.name ?? ""
-        case .search(let name), .topic(let name), .person(let name):
+        case .search(let name, _), .topic(let name), .person(let name):
             return name
         case .webPage(let url, _, _):
             return URL(string: url)?.host() ?? url

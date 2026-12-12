@@ -13,7 +13,7 @@ enum BrowserLocation: Hashable {
     case feedSection(FeedSection)
     case topics
     case analytics
-    case search(String)
+    case search(String, BrowserSearchScope)
 }
 
 extension BrowserLocation: @MainActor TabRoot {
@@ -39,7 +39,12 @@ extension BrowserLocation: @MainActor TabRoot {
         case .analytics: "analytics"
         case .feed(let feedID): "feed:\(feedID)"
         case .list(let listID): "list:\(listID)"
-        case .search(let query): "search:\(query)"
+        case .search(let query, let scope):
+            if let scopeToken = scope.persistenceToken {
+                "scopedSearch:\(scopeToken):\(query)"
+            } else {
+                "search:\(query)"
+            }
         }
     }
 
@@ -62,7 +67,15 @@ extension BrowserLocation: @MainActor TabRoot {
         case "feed": return Int64(value).map(BrowserLocation.feed)
         case "list": return Int64(value).map(BrowserLocation.list)
         case "feedSection": return FeedSection(rawValue: value).map(BrowserLocation.feedSection)
-        case "search": return value.isEmpty ? nil : .search(value)
+        case "search": return value.isEmpty ? nil : .search(value, .everything)
+        case "scopedSearch":
+            let parts = value.split(separator: ":", maxSplits: 2, omittingEmptySubsequences: false)
+            guard parts.count == 3,
+                  let scope = BrowserSearchScope.resolve(kind: String(parts[0]), value: String(parts[1])) else {
+                return nil
+            }
+            let query = String(parts[2])
+            return query.isEmpty ? nil : .search(query, scope)
         default: return nil
         }
     }

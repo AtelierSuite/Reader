@@ -19,6 +19,8 @@ final class BrowserOmniboxModel {
     /// The trimmed text once typing pauses. Results follow this rather than
     /// `text`, so a keystroke only redraws the field.
     var query: String = ""
+    var scope: BrowserSearchScope = .everything
+    private(set) var contextualScope: BrowserSearchScope?
     var contentMatches: [Article] = []
     /// The suggestion the arrow keys have moved to, on hardware keyboards.
     var selectedSuggestionID: String?
@@ -26,9 +28,15 @@ final class BrowserOmniboxModel {
     var requestedSheet: BrowserSheetKind?
     private(set) var isActive: Bool = false
 
-    func activate(with query: String = "") {
+    func activate(
+        with query: String = "",
+        contextualScope: BrowserSearchScope? = nil,
+        initialScope: BrowserSearchScope = .everything
+    ) {
         text = query
         self.query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.contextualScope = contextualScope
+        self.scope = contextualScope != nil ? initialScope : .everything
         contentMatches = []
         selectedSuggestionID = nil
         isActive = true
@@ -52,6 +60,8 @@ final class BrowserOmniboxModel {
         isActive = false
         text = ""
         query = ""
+        scope = .everything
+        contextualScope = nil
         contentMatches = []
         discovery = nil
         selectedSuggestionID = nil
