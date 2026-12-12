@@ -44,6 +44,8 @@ struct ContentBlockStack: View {
                 YouTubeEmbedBlockView(videoID: videoID)
             case .xPost(let url):
                 XEmbedBlockView(url: url, onTap: onLinkTap)
+            case .embed(.instagram, let url):
+                InstagramEmbedBlockView(url: url, onTap: onLinkTap)
             case .embed(let provider, let url):
                 EmbedBlockView(provider: provider, url: url, onTap: onLinkTap)
             case .table(let header, let rows):

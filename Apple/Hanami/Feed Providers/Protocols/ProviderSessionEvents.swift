@@ -22,9 +22,17 @@ public enum ProviderSessionEvents {
         }
     }
 
+    public static let sessionEstablishedNotification = Notification.Name(
+        "ProviderSessionEvents.sessionEstablished"
+    )
+
     public static var onSessionEstablished: ((Service) -> Void)?
 
     static func sessionEstablished(_ service: Service) {
         onSessionEstablished?(service)
+        NotificationCenter.default.post(
+            name: sessionEstablishedNotification,
+            object: service
+        )
     }
 }

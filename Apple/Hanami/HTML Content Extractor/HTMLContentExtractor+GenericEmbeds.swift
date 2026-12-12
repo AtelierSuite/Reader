@@ -28,9 +28,12 @@ public nonisolated extension HTMLContentExtractor {
             guard let provider = providerForEmbedURL(resolved) else {
                 continue
             }
+            let embedURL = provider == .instagram
+                ? (normalizedInstagramPostURL(resolved) ?? resolved)
+                : resolved
             insertEmbedMarker(replacing: iframe,
                               provider: provider,
-                              url: resolved)
+                              url: embedURL)
         }
     }
 
@@ -82,11 +85,22 @@ public nonisolated extension HTMLContentExtractor {
     private static func promoteInstagramBlockquotes(_ blocks: [Element]) {
         for block in blocks where block.parent() != nil {
             let permalink = (try? block.attr("data-instgrm-permalink")) ?? ""
-            if permalink.isEmpty { continue }
-            let clean = permalink.components(separatedBy: "?").first ?? permalink
+            let candidateURL: String?
+            if !permalink.isEmpty {
+                candidateURL = permalink
+            } else if let anchors = try? block.select("a[href]") {
+                candidateURL = anchors.compactMap { try? $0.attr("href") }
+                    .first { normalizedInstagramPostURL($0) != nil }
+            } else {
+                candidateURL = nil
+            }
+            guard let candidateURL,
+                  let normalized = normalizedInstagramPostURL(candidateURL) else {
+                continue
+            }
             insertEmbedMarker(replacing: block,
                               provider: .instagram,
-                              url: clean)
+                              url: normalized)
         }
     }
 
@@ -150,9 +164,12 @@ public nonisolated extension HTMLContentExtractor {
             guard text.isEmpty || text == href || text == resolved else {
                 continue
             }
+            let embedURL = provider == .instagram
+                ? (normalizedInstagramPostURL(resolved) ?? resolved)
+                : resolved
             insertEmbedMarker(replacing: parent,
                               provider: provider,
-                              url: resolved)
+                              url: embedURL)
         }
     }
 
@@ -166,6 +183,7 @@ public nonisolated extension HTMLContentExtractor {
     private static let tiktokVideoPathPattern = "/video/"
     private static let instagramPostPattern = "instagram.com/p/"
     private static let instagramReelPattern = "instagram.com/reel/"
+    private static let instagramReelsPattern = "instagram.com/reels/"
     private static let blueskyHost = "bsky.app"
     private static let blueskyProfilePattern = "bsky.app/profile/"
     private static let blueskyPostPathPattern = "/post/"
@@ -180,7 +198,9 @@ public nonisolated extension HTMLContentExtractor {
         let lowered = src.lowercased()
         if lowered.contains(vimeoEmbedPattern) { return .vimeo }
         if lowered.contains(tiktokEmbedPattern) { return .tiktok }
-        if lowered.contains(instagramPostPattern) || lowered.contains(instagramReelPattern) {
+        if lowered.contains(instagramPostPattern)
+            || lowered.contains(instagramReelPattern)
+            || lowered.contains(instagramReelsPattern) {
             return .instagram
         }
         if lowered.contains(blueskyHost) { return .bluesky }
@@ -205,7 +225,29 @@ public nonisolated extension HTMLContentExtractor {
         if lowered.contains(blueskyProfilePattern) && lowered.contains(blueskyPostPathPattern) {
             return .bluesky
         }
+        if normalizedInstagramPostURL(src) != nil {
+            return .instagram
+        }
         return nil
+    }
+
+    static func normalizedInstagramPostURL(_ source: String) -> String? {
+        guard let absolute = absoluteEmbedURL(source),
+              let url = URL(string: absolute),
+              let host = url.host?.lowercased(),
+              host == "instagram.com" || host == "www.instagram.com" || host == "instagr.am" else {
+            return nil
+        }
+        let segments = url.path.split(separator: "/").map(String.init)
+        guard let kindIndex = segments.firstIndex(where: {
+            $0 == "p" || $0 == "reel" || $0 == "reels"
+        }), kindIndex + 1 < segments.count else {
+            return nil
+        }
+        let shortcode = segments[kindIndex + 1]
+        guard !shortcode.isEmpty, shortcode != "embed" else { return nil }
+        let pathKind = segments[kindIndex] == "p" ? "p" : "reel"
+        return "https://www.instagram.com/\(pathKind)/\(shortcode)/"
     }
     private static func absoluteEmbedURL(_ src: String) -> String? {
         if src.hasPrefix("http://") || src.hasPrefix("https://") { return src }

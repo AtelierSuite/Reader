@@ -76,7 +76,7 @@ public extension InstagramProvider {
     }
 
     /// Writes rotated Instagram cookies from the URLSession jar back to Keychain.
-    private static func persistRotatedCookies(from session: URLSession) {
+    static func persistRotatedCookies(from session: URLSession) {
         guard let storage = session.configuration.httpCookieStorage else { return }
         let updated = (storage.cookies ?? []).filter {
             $0.domain.lowercased().contains("instagram.com")
@@ -117,7 +117,7 @@ public extension InstagramProvider {
     // MARK: - Session Building
 
     /// Creates a URLSession with Instagram cookies injected so redirects carry auth.
-    private func makeSession(cookies: InstagramCookies) -> URLSession {
+    func makeSession(cookies: InstagramCookies) -> URLSession {
         let config = URLSessionConfiguration.ephemeral
         config.httpShouldSetCookies = true
         config.httpCookieAcceptPolicy = .always
