@@ -7,6 +7,15 @@ struct CompactStyleView: View {
     var onLoadMore: (() -> Void)?
     var headerView: AnyView?
     var usesStackLayout: Bool = false
+    @AppStorage(DisplayStyleOptions.storageKey(for: .compact)) private var styleOptions = DisplayStyleOptions()
+
+    private var verticalPadding: CGFloat {
+        CGFloat(styleOptions.resolvedCompactRowDensity.verticalPadding)
+    }
+
+    private var swapsSwipeActions: Bool {
+        styleOptions.swapSwipeActions ?? false
+    }
 
     var body: some View {
         if usesStackLayout {
@@ -26,8 +35,23 @@ struct CompactStyleView: View {
             }
             ForEach(articles) { article in
                 articleRow(article)
+                    .swipeActions(edge: .leading) {
+                        if swapsSwipeActions {
+                            ArticleBookmarkSwipeButton(article: article)
+                        } else {
+                            ArticleReadSwipeButton(article: article)
+                        }
+                    }
+                    .swipeActions(edge: .trailing) {
+                        if swapsSwipeActions {
+                            ArticleReadSwipeButton(article: article)
+                        } else {
+                            ArticleBookmarkSwipeButton(article: article)
+                        }
+                    }
+                    .modifier(MoveToFolderSwipeActionModifier(article: article))
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: verticalPadding, leading: 16, bottom: verticalPadding, trailing: 16))
                     .listRowSpacing(0.0)
                     .listRowSeparator(.hidden, edges: .top)
                     .listRowSeparator(.visible, edges: .bottom)
@@ -52,7 +76,7 @@ struct CompactStyleView: View {
                 ForEach(articles) { article in
                     articleRow(article)
                         .buttonStyle(.plain)
-                        .padding(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                        .padding(EdgeInsets(top: verticalPadding, leading: 16, bottom: verticalPadding, trailing: 16))
                         // Lazy containers reuse the context menu interaction, which can
                         // present the previously long-pressed item's menu without an
                         // explicit identity.

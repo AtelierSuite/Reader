@@ -13,6 +13,7 @@ struct FeedArticleRow: View {
     @State private var imageAspectRatio: CGFloat?
     @State private var loadedImage: UIImage?
     @State private var isImageUndisplayable = false
+    @State private var contentColumnWidth: CGFloat = 0
 
     private static let imageMaxPixelSize: CGFloat = 1200
 
@@ -78,12 +79,16 @@ struct FeedArticleRow: View {
     #endif
 
     var body: some View {
+        let isRead = feedManager.isRead(article)
+        let shouldDim = (styleOptions.dimReadItems ?? false) && isRead
         HStack(alignment: .top, spacing: 10) {
-            if let feed, let navigateToFeed {
-                Button { navigateToFeed(feed) } label: { feedAvatarView }
-                    .buttonStyle(.plain)
-            } else {
-                feedAvatarView
+            if styleOptions.showFeedIcon ?? true {
+                if let feed, let navigateToFeed {
+                    Button { navigateToFeed(feed) } label: { feedAvatarView }
+                        .buttonStyle(.plain)
+                } else {
+                    feedAvatarView
+                }
             }
 
             VStack(alignment: .leading, spacing: 6) {
@@ -93,7 +98,7 @@ struct FeedArticleRow: View {
                             Text(feedName)
                                 .font(.subheadline)
                                 .fontWeight(.bold)
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(shouldDim ? .secondary : .primary)
                                 .lineLimit(1)
                         }
                         .buttonStyle(.plain)
@@ -101,7 +106,7 @@ struct FeedArticleRow: View {
                         Text(feedName)
                             .font(.subheadline)
                             .fontWeight(.bold)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(shouldDim ? .secondary : .primary)
                             .lineLimit(1)
                     }
 
@@ -116,31 +121,26 @@ struct FeedArticleRow: View {
 
                     Spacer()
 
-                    if !feedManager.isRead(article) {
+                    if !isRead {
                         UnreadDotView(isRead: false)
                     }
                 }
 
-                Group {
-                    if article.hasMeaningfulSummary, let summary = article.summary {
-                        SummaryText(summary: summary)
-                    } else {
-                        Text(article.displayTitle
-                            .trimmingCharacters(in: .whitespacesAndNewlines))
-                    }
-                }
-                .font(.subheadline)
-                .foregroundStyle(.primary)
-                .lineLimit(titleLineLimit)
-                .truncationMode(.tail)
+                bodyTextView(shouldDim: shouldDim)
 
                 let carouselURLs = imageLayout == .single ? [] : multipleImageURLs
                 if carouselURLs.count > 1 {
                     Group {
                         if imageLayout == .grid {
-                            FeedImageGridView(urls: carouselURLs)
+                            FeedImageGridView(
+                                urls: carouselURLs,
+                                height: CGFloat(styleOptions.resolvedMediaSize.gridHeight)
+                            )
                         } else {
-                            FeedImageCarouselView(urls: carouselURLs)
+                            FeedImageCarouselView(
+                                urls: carouselURLs,
+                                height: CGFloat(styleOptions.resolvedMediaSize.carouselHeight)
+                            )
                         }
                     }
                     .padding(.top, 4)
@@ -150,10 +150,18 @@ struct FeedArticleRow: View {
                         .frame(height: imageHeight)
                         .overlay(alignment: imageOverlayAlignment) {
                             if let loadedImage {
-                                Image(uiImage: loadedImage)
-                                    .resizable()
-                                    .scaledToFill()
-                                    .debugLayout()
+                                Group {
+                                    if styleOptions.resolvedFeedImageScale == .fit {
+                                        Image(uiImage: loadedImage)
+                                            .resizable()
+                                            .scaledToFit()
+                                    } else {
+                                        Image(uiImage: loadedImage)
+                                            .resizable()
+                                            .scaledToFill()
+                                    }
+                                }
+                                .debugLayout()
                             } else {
                                 Rectangle()
                                     .fill(.secondary.opacity(0.1))
@@ -183,65 +191,74 @@ struct FeedArticleRow: View {
                         .transition(.opacity)
                 }
 
-                HStack {
-                    Button {
-                        if article.isYouTubeURL && ContentOpenMode.opensInReader(article.url) {
-                            feedManager.markRead(article)
-                            MediaPresenter.shared.presentYouTube(article)
-                        } else if article.isYouTubeURL {
-                            YouTubeHelper.openInApp(url: article.url)
-                        } else if let url = URL(string: article.url) {
-                            openURL(url)
-                        }
-                    } label: {
-                        Image(systemName: article.isYouTubeURL && YouTubeHelper.isAppInstalled ? "play.rectangle" : "arrow.up.forward.square")
-                    }
-                    .buttonStyle(.plain)
-
-                    Spacer()
-
-                    Button {
-                        Haptics.impact(.light)
-                        UIPasteboard.general.string = article.url
-                    } label: {
-                        Image(systemName: "square.on.square")
-                    }
-                    .buttonStyle(.plain)
-
-                    Spacer()
-
-                    Button {
-                        Haptics.impact(.light)
-                        feedManager.toggleRead(article)
-                    } label: {
-                        Image(
-                            systemName: feedManager.isRead(article)
-                                ? "envelope" : "envelope.open"
-                        )
-                    }
-                    .buttonStyle(.plain)
-
-                    Spacer()
-
-                    Button {
-                        Haptics.impact(.light)
-                        feedManager.toggleBookmark(article)
-                    } label: {
-                        Image(systemName: feedManager.isBookmarked(article) ? "bookmark.fill" : "bookmark")
-                    }
-                    .buttonStyle(.plain)
-
-                    Spacer()
-
-                    if let shareURL = URL(string: article.url) {
-                        ShareLink(item: shareURL) {
-                            Image(systemName: "square.and.arrow.up")
+                if styleOptions.showActionBar ?? true {
+                    HStack {
+                        Button {
+                            if article.isYouTubeURL && ContentOpenMode.opensInReader(article.url) {
+                                feedManager.markRead(article)
+                                MediaPresenter.shared.presentYouTube(article)
+                            } else if article.isYouTubeURL {
+                                YouTubeHelper.openInApp(url: article.url)
+                            } else if let url = URL(string: article.url) {
+                                openURL(url)
+                            }
+                        } label: {
+                            Image(systemName: article.isYouTubeURL && YouTubeHelper.isAppInstalled ? "play.rectangle" : "arrow.up.forward.square")
                         }
                         .buttonStyle(.plain)
+
+                        Spacer()
+
+                        Button {
+                            Haptics.impact(.light)
+                            UIPasteboard.general.string = article.url
+                        } label: {
+                            Image(systemName: "square.on.square")
+                        }
+                        .buttonStyle(.plain)
+
+                        Spacer()
+
+                        Button {
+                            Haptics.impact(.light)
+                            feedManager.toggleRead(article)
+                        } label: {
+                            Image(
+                                systemName: isRead
+                                    ? "envelope" : "envelope.open"
+                            )
+                        }
+                        .buttonStyle(.plain)
+
+                        Spacer()
+
+                        Button {
+                            Haptics.impact(.light)
+                            feedManager.toggleBookmark(article)
+                        } label: {
+                            Image(systemName: feedManager.isBookmarked(article) ? "bookmark.fill" : "bookmark")
+                        }
+                        .buttonStyle(.plain)
+
+                        Spacer()
+
+                        if let shareURL = URL(string: article.url) {
+                            ShareLink(item: shareURL) {
+                                Image(systemName: "square.and.arrow.up")
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.secondary)
                 }
-                .fontWeight(.semibold)
-                .foregroundStyle(.secondary)
+            }
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.width
+            } action: { newWidth in
+                if abs(contentColumnWidth - newWidth) > 1 {
+                    contentColumnWidth = newWidth
+                }
             }
         }
         .onAppear {
@@ -302,8 +319,47 @@ private extension FeedArticleRow {
         return pixelWidth > 100 || pixelHeight > 100
     }
 
+    @ViewBuilder
+    func bodyTextView(shouldDim: Bool) -> some View {
+        let trimmedTitle = article.displayTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        let primaryColor: Color = shouldDim ? .secondary : .primary
+        switch styleOptions.resolvedFeedBodyMode {
+        case .summaryOrTitle:
+            Group {
+                if article.hasMeaningfulSummary, let summary = article.summary {
+                    SummaryText(summary: summary)
+                } else {
+                    Text(trimmedTitle)
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(primaryColor)
+            .lineLimit(titleLineLimit)
+            .truncationMode(.tail)
+        case .titleAndSummary:
+            Text(trimmedTitle)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(primaryColor)
+                .lineLimit(titleLineLimit)
+                .truncationMode(.tail)
+            if article.hasMeaningfulSummary, let summary = article.summary, !Self.summary(summary, beginsWith: trimmedTitle) {
+                SummaryText(summary: summary)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(titleLineLimit)
+                    .truncationMode(.tail)
+            }
+        case .titleOnly:
+            Text(trimmedTitle)
+                .font(.subheadline)
+                .foregroundStyle(primaryColor)
+                .lineLimit(titleLineLimit)
+                .truncationMode(.tail)
+        }
+    }
+
     var multipleImageURLs: [URL] {
-        feedManager.carouselImageURLs(for: article).compactMap { URL(string: $0) }
+        article.carouselImageURLs.compactMap { URL(string: $0) }
     }
 
     var imageOverlayTitle: String? {
@@ -322,17 +378,23 @@ private extension FeedArticleRow {
     }
 
     var imageHeight: CGFloat {
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            return 200
-        }
         guard let imageAspectRatio else { return 180 }
-        #if os(visionOS)
-        let estimatedWidth: CGFloat = 375 - 86
-        #else
-        let estimatedWidth = (Self.mainScreen?.bounds.width ?? 375) - 86
-        #endif
-        let naturalHeight = estimatedWidth * imageAspectRatio
-        return min(max(naturalHeight, 180), 420)
+        let measuredWidth: CGFloat
+        if contentColumnWidth > 0 {
+            measuredWidth = contentColumnWidth
+        } else {
+            #if os(visionOS)
+            measuredWidth = 375 - 86
+            #else
+            measuredWidth = (Self.mainScreen?.bounds.width ?? 375) - 86
+            #endif
+        }
+        let naturalHeight = measuredWidth * imageAspectRatio
+        let heightCap = styleOptions.resolvedFeedImageHeightCap
+        if heightCap <= 0 {
+            return max(naturalHeight, 180)
+        }
+        return min(max(naturalHeight, 180), CGFloat(heightCap))
     }
 
     var imageOverlayAlignment: Alignment {

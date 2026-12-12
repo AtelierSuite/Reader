@@ -7,6 +7,11 @@ struct InboxStyleView: View {
     var onLoadMore: (() -> Void)?
     var headerView: AnyView?
     var usesStackLayout: Bool = false
+    @AppStorage(DisplayStyleOptions.storageKey(for: .inbox)) private var styleOptions = DisplayStyleOptions()
+
+    private var swapsSwipeActions: Bool {
+        styleOptions.swapSwipeActions ?? false
+    }
 
     var body: some View {
         if usesStackLayout {
@@ -27,10 +32,18 @@ struct InboxStyleView: View {
             ForEach(articles) { article in
                 articleRow(article)
                 .swipeActions(edge: .leading) {
-                    ArticleReadSwipeButton(article: article)
+                    if swapsSwipeActions {
+                        ArticleBookmarkSwipeButton(article: article)
+                    } else {
+                        ArticleReadSwipeButton(article: article)
+                    }
                 }
                 .swipeActions(edge: .trailing) {
-                    ArticleBookmarkSwipeButton(article: article)
+                    if swapsSwipeActions {
+                        ArticleReadSwipeButton(article: article)
+                    } else {
+                        ArticleBookmarkSwipeButton(article: article)
+                    }
                 }
                 .modifier(MoveToFolderSwipeActionModifier(article: article))
                 .listRowBackground(Color.clear)

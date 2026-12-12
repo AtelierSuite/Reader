@@ -7,9 +7,23 @@ struct TimelineStyleView: View {
     var onLoadMore: (() -> Void)?
     var headerView: AnyView?
     var usesStackLayout: Bool = false
-    // Computed in init: regrouping the whole list in body costs a Calendar/ICU
-    // call per article.
-    private let groups: [(key: String, articles: [Article])]
+    @AppStorage(DisplayStyleOptions.storageKey(for: .timeline)) private var styleOptions = DisplayStyleOptions()
+    private let dayGroups: [(key: String, articles: [Article])]
+
+    private var activeGroups: [(key: String, articles: [Article])] {
+        switch styleOptions.resolvedTimelineGrouping {
+        case .day:
+            return dayGroups
+        case .hour:
+            return Self.groupedByHour(from: articles)
+        case .none:
+            return articles.isEmpty ? [] : [(key: "", articles: articles)]
+        }
+    }
+
+    private var showsFeaturedFirst: Bool {
+        styleOptions.showFeaturedFirst ?? true
+    }
 
     init(
         articles: [Article],
@@ -21,7 +35,7 @@ struct TimelineStyleView: View {
         self.onLoadMore = onLoadMore
         self.headerView = headerView
         self.usesStackLayout = usesStackLayout
-        self.groups = Self.groupedArticles(from: articles)
+        self.dayGroups = Self.groupedArticles(from: articles)
     }
 
     var body: some View {
@@ -40,7 +54,7 @@ struct TimelineStyleView: View {
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets())
             }
-            ForEach(Array(groups.enumerated()), id: \.element.key) { groupIndex, group in
+            ForEach(Array(activeGroups.enumerated()), id: \.element.key) { groupIndex, group in
                 Section {
                     ForEach(Array(group.articles.enumerated()), id: \.element.id) { index, article in
                         ZStack {
@@ -53,7 +67,7 @@ struct TimelineStyleView: View {
                                 article: article,
                                 isFirst: index == 0,
                                 isLast: index == group.articles.count - 1,
-                                isFeatured: groupIndex == 0 && index == 0
+                                isFeatured: showsFeaturedFirst && groupIndex == 0 && index == 0
                             )
                             .markReadOnScroll(article: article)
                         }
@@ -66,7 +80,9 @@ struct TimelineStyleView: View {
                         }
                     }
                 } header: {
-                    sectionHeader(group.key)
+                    if !group.key.isEmpty {
+                        sectionHeader(group.key)
+                    }
                 }
             }
 
@@ -89,19 +105,21 @@ struct TimelineStyleView: View {
                 if let headerView {
                     headerView
                 }
-                ForEach(Array(groups.enumerated()), id: \.element.key) { groupIndex, group in
-                    sectionHeader(group.key)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .padding(.top, groupIndex == 0 ? 4 : 12)
-                        .padding(.bottom, 4)
+                ForEach(Array(activeGroups.enumerated()), id: \.element.key) { groupIndex, group in
+                    if !group.key.isEmpty {
+                        sectionHeader(group.key)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 16)
+                            .padding(.top, groupIndex == 0 ? 4 : 12)
+                            .padding(.bottom, 4)
+                    }
                     ForEach(Array(group.articles.enumerated()), id: \.element.id) { index, article in
                         ArticleLink(article: article, label: {
                             TimelineRow(
                                 article: article,
                                 isFirst: index == 0,
                                 isLast: index == group.articles.count - 1,
-                                isFeatured: groupIndex == 0 && index == 0
+                                isFeatured: showsFeaturedFirst && groupIndex == 0 && index == 0
                             )
                             .markReadOnScroll(article: article)
                             .contentShape(.rect)
@@ -137,8 +155,47 @@ struct TimelineStyleView: View {
 
     @ViewBuilder
     private func rowContextMenu(for article: Article) -> some View {
+        ArticleReadMenuButton(article: article)
+        ArticleBookmarkMenuButton(article: article)
         ArticleGoToFeedMenuButton(article: article)
         BookmarkMenuItems(article: article)
+    }
+
+    private static func groupedByHour(from articles: [Article]) -> [(key: String, articles: [Article])] {
+        let calendar = Calendar.current
+        var groups: [(key: String, articles: [Article])] = []
+        var currentKey: String?
+        var currentArticles: [Article] = []
+        var currentHour: DateInterval?
+
+        for article in articles {
+            let key: String
+            if let date = article.publishedDate, let currentHour, let currentKey, currentHour.contains(date) {
+                key = currentKey
+            } else if let date = article.publishedDate {
+                let dayTitle = daySectionTitle(for: date, calendar: calendar)
+                let hourInterval = calendar.dateInterval(of: .hour, for: date)
+                let hourTitle = (hourInterval?.start ?? date).formatted(date: .omitted, time: .shortened)
+                key = "\(dayTitle) · \(hourTitle)"
+                currentHour = hourInterval
+            } else {
+                key = String(localized: "Timeline.Earlier", table: "Articles")
+                currentHour = nil
+            }
+            if key == currentKey {
+                currentArticles.append(article)
+            } else {
+                if let currentKey, !currentArticles.isEmpty {
+                    groups.append((key: currentKey, articles: currentArticles))
+                }
+                currentKey = key
+                currentArticles = [article]
+            }
+        }
+        if let currentKey, !currentArticles.isEmpty {
+            groups.append((key: currentKey, articles: currentArticles))
+        }
+        return groups
     }
 
     private static func groupedArticles(from articles: [Article]) -> [(key: String, articles: [Article])] {

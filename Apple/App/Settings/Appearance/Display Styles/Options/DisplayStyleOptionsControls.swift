@@ -6,8 +6,19 @@ struct DisplayStyleOptionsControls: View {
     let style: FeedDisplayStyle
 
     var body: some View {
-        if style.defaultTitleLines != nil {
-            DisplayStyleTitleLinesPicker(style: style)
+        switch style.optionsStyle {
+        case .inbox:
+            InboxStyleOptionsView()
+        case .compact:
+            CompactStyleOptionsView()
+        case .timeline:
+            TimelineStyleOptionsView()
+        case .feed:
+            FeedStyleOptionsView()
+        default:
+            if style.defaultTitleLines != nil {
+                DisplayStyleTitleLinesPicker(style: style)
+            }
         }
     }
 }

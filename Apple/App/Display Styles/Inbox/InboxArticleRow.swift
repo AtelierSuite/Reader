@@ -15,6 +15,26 @@ struct InboxArticleRow: View {
     private var isSocialFeed: Bool { feed?.isSocialFeed ?? false }
     private var isCircleIcon: Bool { feed?.isCircleIcon ?? false }
 
+    private var thumbnailDimension: CGFloat {
+        CGFloat(styleOptions.resolvedInboxThumbnailSize.inboxDimension)
+    }
+
+    private var thumbnailPlacement: ThumbnailPlacementOption {
+        styleOptions.resolvedInboxThumbnailPlacement
+    }
+
+    private var summaryLineLimit: Int {
+        styleOptions.resolvedSummaryLineSelection(default: 2)
+    }
+
+    private var showsAuthor: Bool {
+        styleOptions.showAuthor ?? true
+    }
+
+    private var showsFeedName: Bool {
+        styleOptions.showFeedName ?? false
+    }
+
     var body: some View {
         let isRead = feedManager.isRead(article)
         return HStack(alignment: .center, spacing: 8) {
@@ -22,51 +42,8 @@ struct InboxArticleRow: View {
                 .padding(.leading, -4)
                 .padding(.top, 6)
 
-            Group {
-                if let imageURL = article.imageURL, let url = URL(string: imageURL) {
-                    CachedAsyncImage(url: url, maxPixelSize: 144) {
-                        FeedIconPlaceholder(
-                            icon: icon,
-                            acronymIcon: acronymIcon,
-                            feedName: feedName,
-                            isCircleIcon: isCircleIcon,
-                            iconSize: 30,
-                            cornerRadius: 8
-                        )
-                    }
-                    .frame(width: 48, height: 48)
-                    .clipShape(.rect(cornerRadius: 8))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 8)
-                            .strokeBorder(.primary.opacity(0.2), lineWidth: 0.5)
-                    }
-                } else if article.isExternalBookmark {
-                    BookmarkSiteIcon(article: article, size: 48, cornerRadius: 8)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 8)
-                                .strokeBorder(.primary.opacity(0.2), lineWidth: 0.5)
-                        }
-                } else {
-                    FeedIconPlaceholder(
-                        icon: icon,
-                        acronymIcon: acronymIcon,
-                        feedName: feedName,
-                        isCircleIcon: isCircleIcon,
-                        iconSize: 30,
-                        cornerRadius: 8
-                    )
-                    .frame(width: 48, height: 48)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 8)
-                            .strokeBorder(.primary.opacity(0.2), lineWidth: 0.5)
-                    }
-                }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if article.isExternalBookmark {
-                    ExternalSourceBadge()
-                        .offset(x: 5, y: 5)
-                }
+            if thumbnailPlacement == .leading {
+                thumbnailView
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -88,34 +65,105 @@ struct InboxArticleRow: View {
                         .lineLimit(styleOptions.resolvedTitleLines(for: .inbox))
                         .foregroundStyle(isRead ? .secondary : .primary)
 
-                    if article.hasMeaningfulSummary, let summary = article.summary {
+                    if summaryLineLimit > 0, article.hasMeaningfulSummary, let summary = article.summary {
                         SummaryText(summary: summary)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                            .lineLimit(2)
+                            .lineLimit(summaryLineLimit)
                     }
                 }
 
-                HStack(spacing: 8) {
-                    if !isSocialFeed, let author = article.author {
-                        Text(author)
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                            .lineLimit(1)
-                    }
-                    if let date = article.publishedDate {
-                        RelativeTimeText(date: date)
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                            .lineLimit(1)
-                    }
-                }
+                metadataRow
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+
+            if thumbnailPlacement == .trailing {
+                thumbnailView
+            }
         }
         .task {
             if let feed {
                 icon = await Iconography.shared.icon(for: feed)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var metadataRow: some View {
+        HStack(spacing: 6) {
+            if !isSocialFeed, showsFeedName, let feedName {
+                if let icon {
+                    IconImage(icon, size: 14, cornerRadius: 3, circle: isCircleIcon)
+                } else if let acronymIcon {
+                    IconImage(acronymIcon, size: 14, cornerRadius: 3, circle: isCircleIcon, skipInset: true)
+                }
+                Text(feedName)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+            }
+            if !isSocialFeed, showsAuthor, let author = article.author {
+                Text(author)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+            }
+            if let date = article.publishedDate {
+                RelativeTimeText(date: date)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    private var thumbnailView: some View {
+        let size = thumbnailDimension
+        let iconDimension = size * 0.625
+        return Group {
+            if let imageURL = article.imageURL, let url = URL(string: imageURL) {
+                CachedAsyncImage(url: url, maxPixelSize: size * 3) {
+                    FeedIconPlaceholder(
+                        icon: icon,
+                        acronymIcon: acronymIcon,
+                        feedName: feedName,
+                        isCircleIcon: isCircleIcon,
+                        iconSize: iconDimension,
+                        cornerRadius: 8
+                    )
+                }
+                .frame(width: size, height: size)
+                .clipShape(.rect(cornerRadius: 8))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(.primary.opacity(0.2), lineWidth: 0.5)
+                }
+            } else if article.isExternalBookmark {
+                BookmarkSiteIcon(article: article, size: size, cornerRadius: 8)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 8)
+                            .strokeBorder(.primary.opacity(0.2), lineWidth: 0.5)
+                    }
+            } else {
+                FeedIconPlaceholder(
+                    icon: icon,
+                    acronymIcon: acronymIcon,
+                    feedName: feedName,
+                    isCircleIcon: isCircleIcon,
+                    iconSize: iconDimension,
+                    cornerRadius: 8
+                )
+                .frame(width: size, height: size)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(.primary.opacity(0.2), lineWidth: 0.5)
+                }
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if article.isExternalBookmark {
+                ExternalSourceBadge()
+                    .offset(x: 5, y: 5)
             }
         }
     }
