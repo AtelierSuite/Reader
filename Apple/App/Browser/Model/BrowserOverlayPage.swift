@@ -20,15 +20,16 @@ private struct BrowserOverlayPageModifier<Item: Equatable>: ViewModifier {
     let identity: (Item) -> BrowserPageIdentity
 
     func body(content: Content) -> some View {
+        let currentIdentity = item.map(identity)
         content
-            .onChange(of: item, initial: true) { _, newItem in
-                guard let newItem else {
+            .onChange(of: currentIdentity, initial: true) { _, newIdentity in
+                guard let newIdentity else {
                     reporter?(overlayID, nil)
                     return
                 }
                 reporter?(overlayID, BrowserOverlayPage(
                     id: overlayID,
-                    identity: identity(newItem),
+                    identity: newIdentity,
                     dismiss: { item = nil }
                 ))
             }

@@ -52,12 +52,14 @@ struct ArticleDetailView: View {
     @State var showingSummary = false
     @State var isBookmarked = false
     @Environment(\.browserPageProgressReporter) var browserPageProgressReporter
+    @Environment(\.browserPageTitleReporter) var browserPageTitleReporter
     @State var summarizationError: String?
     @State var showYouTubeSafari = false
     @State var linkedArticleURL: URL?
     @State var arXivPDFReference: ArXivPDFReference?
     @State var imageViewerURL: URL?
     @State var inAppLinkURL: URL?
+    @State var inAppLinkTitle: String?
     @Namespace private var imageViewerNamespace
     @AppStorage(ArticleWidthStyle.storageKey) var articleWidthStyle: ArticleWidthStyle = .default
     @AppStorage("Intelligence.ContentInsights.Enabled") var contentInsightsEnabled: Bool = false
@@ -181,10 +183,14 @@ struct ArticleDetailView: View {
         .sakuraBackground()
         .navigationTitle(displayTitle)
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { reportBrowserProgress() }
+        .onAppear {
+            reportBrowserProgress()
+            reportBrowserTitle()
+        }
         .onChange(of: isTranslating) { reportBrowserProgress() }
         .onChange(of: isSummarizing) { reportBrowserProgress() }
         .onChange(of: isExtracting) { reportBrowserProgress() }
+        .onChange(of: resolvedBrowserTitle) { reportBrowserTitle() }
         .tabOmniboxAccessory(isEnabled: showsBrowserArticleMenu) {
             browserArticleMenu
         }
@@ -236,11 +242,14 @@ struct ArticleDetailView: View {
                 symbolName: "photo"
             )
         }
+        .onChange(of: inAppLinkURL) { inAppLinkTitle = nil }
         .browserOverlayPage(item: $inAppLinkURL) { url in
             BrowserPageIdentity(
-                title: url.host ?? url.absoluteString,
-                subtitle: url.absoluteString,
-                symbolName: "doc.text"
+                title: inAppLinkTitle ?? url.host ?? url.absoluteString,
+                subtitle: inAppLinkTitle != nil ? url.host : nil,
+                contentTitle: inAppLinkTitle,
+                symbolName: "doc.text",
+                siteURL: url.absoluteString
             )
         }
         .navigationDestination(item: $inAppLinkURL) { url in
@@ -249,6 +258,9 @@ struct ArticleDetailView: View {
                 overrideMode: .viewer,
                 overrideTextMode: .auto
             )
+            .environment(\.browserPageTitleReporter) { title in
+                inAppLinkTitle = title
+            }
         }
         #if !os(visionOS)
         .translationTask(translationConfig) { session in
