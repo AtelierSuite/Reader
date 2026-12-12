@@ -45,6 +45,7 @@ private struct InstagramLoginWebView: WebViewRepresentable {
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
         webView.customUserAgent = sakuraUserAgent
+        context.coordinator.observeCookieStore(config.websiteDataStore.httpCookieStore)
 
         if let loginURL = URL(string: "https://www.instagram.com/accounts/login/") {
             webView.load(URLRequest(url: loginURL))
@@ -52,25 +53,39 @@ private struct InstagramLoginWebView: WebViewRepresentable {
         return webView
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKHTTPCookieStoreObserver {
         @Binding var isLoggedIn: Bool
         private var checkTask: Task<Void, Never>?
+        private weak var observedCookieStore: WKHTTPCookieStore?
 
         init(isLoggedIn: Binding<Bool>) {
             _isLoggedIn = isLoggedIn
         }
 
+        func observeCookieStore(_ cookieStore: WKHTTPCookieStore) {
+            observedCookieStore = cookieStore
+            cookieStore.add(self)
+        }
+
+        func cookiesDidChange(in cookieStore: WKHTTPCookieStore) {
+            scheduleSessionCheck()
+        }
+
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            scheduleSessionCheck()
+        }
+
+        private func scheduleSessionCheck() {
             guard !isLoggedIn else { return }
             checkTask?.cancel()
             checkTask = Task { @MainActor in
-                try? await Task.sleep(for: .seconds(1))
+                try? await Task.sleep(for: .milliseconds(500))
                 guard !Task.isCancelled else { return }
 
                 await InstagramProvider.syncCookiesFromWebKit()
 
-                let loggedIn = InstagramProvider.hasSession()
-                if loggedIn {
+                if InstagramProvider.hasSession() {
+                    observedCookieStore?.remove(self)
                     self.isLoggedIn = true
                 }
             }
