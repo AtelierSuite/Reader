@@ -14,6 +14,7 @@ extension ArticleDetailView {
     }
 
     func triggerTranslation() {
+        translationController.isPresented = true
         let sample = translationSampleText
         Task {
             await translationController.prepareAndTrigger(sampleText: sample)
@@ -21,6 +22,7 @@ extension ArticleDetailView {
     }
 
     func selectTranslationSourceLanguage(_ language: Locale.Language) {
+        translationController.isPresented = true
         let sample = translationSampleText
         Task {
             await translationController.prepareAndTrigger(
@@ -31,6 +33,7 @@ extension ArticleDetailView {
     }
 
     func selectTranslationTargetLanguage(_ language: Locale.Language) {
+        translationController.isPresented = true
         let sample = translationSampleText
         Task {
             await translationController.prepareAndTrigger(

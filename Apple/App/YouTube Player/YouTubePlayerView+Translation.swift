@@ -13,6 +13,7 @@ extension YouTubePlayerView {
     }
 
     func triggerTranslation() {
+        translationController.isPresented = true
         let sample = translationSampleText
         Task {
             await translationController.prepareAndTrigger(sampleText: sample)
@@ -20,6 +21,7 @@ extension YouTubePlayerView {
     }
 
     func selectTranslationSourceLanguage(_ language: Locale.Language) {
+        translationController.isPresented = true
         let sample = translationSampleText
         Task {
             await translationController.prepareAndTrigger(
@@ -30,6 +32,7 @@ extension YouTubePlayerView {
     }
 
     func selectTranslationTargetLanguage(_ language: Locale.Language) {
+        translationController.isPresented = true
         let sample = translationSampleText
         Task {
             await translationController.prepareAndTrigger(

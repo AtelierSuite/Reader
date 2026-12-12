@@ -103,11 +103,13 @@ final class ContentAssistant {
         if hasTranslationForCurrentMode && !isTranslating {
             withAnimation(.smooth.speed(2.0)) {
                 showingTranslation.toggle()
+                isTranslationBannerPresented = showingTranslation
                 if !showingTranslation {
                     translationError = nil
                 }
             }
         } else if !isTranslating {
+            isTranslationBannerPresented = true
             Task {
                 await prepareAndTriggerTranslation(source: source)
             }
@@ -116,6 +118,7 @@ final class ContentAssistant {
 
     func selectSourceLanguage(_ language: Locale.Language, source: String?) {
         guard !isTranslating else { return }
+        isTranslationBannerPresented = true
         Task {
             await prepareAndTriggerTranslation(source: source, overrideSource: language)
         }
@@ -123,6 +126,7 @@ final class ContentAssistant {
 
     func selectTargetLanguage(_ language: Locale.Language, source: String?) {
         guard !isTranslating else { return }
+        isTranslationBannerPresented = true
         Task {
             await prepareAndTriggerTranslation(source: source, overrideTarget: language)
         }
@@ -130,6 +134,7 @@ final class ContentAssistant {
 
     func retryTranslation(source: String?) {
         guard !isTranslating else { return }
+        isTranslationBannerPresented = true
         Task {
             await prepareAndTriggerTranslation(source: source)
         }

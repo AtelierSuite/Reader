@@ -31,7 +31,7 @@ struct TranslationBannerView: View {
                 Button {
                     showingErrorAlert = true
                 } label: {
-                    Image(systemName: "exclamationmark.triangle.fill")
+                    Image(systemName: "translate")
                         .font(.subheadline.weight(.medium))
                 }
                 .buttonStyle(.plain)
@@ -74,6 +74,11 @@ struct TranslationBannerView: View {
             interactive: true
         )
         .foregroundStyle(.white)
+        .onChange(of: controller.errorMessage) { _, newValue in
+            if newValue != nil {
+                showingErrorAlert = true
+            }
+        }
         .alert(
             String(localized: "Article.Translate", table: "Articles"),
             isPresented: $showingErrorAlert

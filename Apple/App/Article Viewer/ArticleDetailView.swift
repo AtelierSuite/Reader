@@ -199,6 +199,9 @@ struct ArticleDetailView: View {
             }
             .animation(.smooth.speed(2.0), value: showingTranslation)
             .animation(.smooth.speed(2.0), value: isTranslating)
+            #if !os(visionOS)
+            .animation(.smooth.speed(2.0), value: translationController.isPresented)
+            #endif
         }
         .sakuraBackground()
         .navigationTitle(displayTitle)
