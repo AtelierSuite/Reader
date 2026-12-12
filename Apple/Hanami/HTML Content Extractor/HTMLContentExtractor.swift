@@ -90,6 +90,7 @@ public nonisolated final class HTMLContentExtractor {
             fromHTML: html,
             baseURL: baseURL,
             excludeTitle: excludeTitle,
+            excludeAuthor: metadata.author,
             preparsedDocument: doc
         )
         return ExtractionResult(
@@ -104,6 +105,7 @@ public nonisolated final class HTMLContentExtractor {
         fromHTML html: String,
         baseURL: URL? = nil,
         excludeTitle: String? = nil,
+        excludeAuthor: String? = nil,
         preparsedDocument: Document? = nil
     ) -> String? {
         guard !html.isEmpty else {
@@ -146,6 +148,7 @@ public nonisolated final class HTMLContentExtractor {
             promoteInlineEmbeds(in: doc, baseURL: baseURL)
             removeNoise(from: doc, scope: .global)
             let element = try findMainContent(from: doc)
+            removeAuthorAvatarImages(from: element, author: excludeAuthor)
             let rawParagraphs = try extractParagraphs(from: element,
                                                       baseURL: baseURL,
                                                       excludeTitle: excludeTitle)
