@@ -4,11 +4,45 @@ import Hanami
 @preconcurrency import Translation
 
 extension PodcastEpisodeView {
+
+    private var translationSampleText: String {
+        if showingSummary, let summarizedText, !summarizedText.isEmpty {
+            return summarizedText
+        }
+        return article.summary ?? ""
+    }
+
     func triggerTranslation() {
-        if translationConfig == nil {
-            translationConfig = .init()
-        } else {
-            translationConfig?.invalidate()
+        let sample = translationSampleText
+        Task {
+            await translationController.prepareAndTrigger(sampleText: sample)
+        }
+    }
+
+    func selectTranslationSourceLanguage(_ language: Locale.Language) {
+        let sample = translationSampleText
+        Task {
+            await translationController.prepareAndTrigger(
+                sampleText: sample,
+                overrideSource: language
+            )
+        }
+    }
+
+    func selectTranslationTargetLanguage(_ language: Locale.Language) {
+        let sample = translationSampleText
+        Task {
+            await translationController.prepareAndTrigger(
+                sampleText: sample,
+                overrideTarget: language
+            )
+        }
+    }
+
+    func dismissTranslation() {
+        withAnimation(.smooth.speed(2.0)) {
+            showingTranslation = false
+            translationController.dismissError()
         }
     }
 
@@ -21,11 +55,19 @@ extension PodcastEpisodeView {
             do {
                 let response = try await session.translate(summarizedText)
                 translatedSummary = response.targetText
+                translationController.recordCompletedLanguages(
+                    source: response.sourceLanguage,
+                    target: response.targetLanguage
+                )
                 showingTranslation = true
                 try? DatabaseManager.shared.cacheTranslatedSummary(
-                    response.targetText, for: article.id
+                    response.targetText,
+                    sourceLanguage: translationController.sourceLanguage?.minimalIdentifier,
+                    targetLanguage: translationController.targetLanguage?.minimalIdentifier,
+                    for: article.id
                 )
             } catch {
+                translationController.recordError(error)
             }
         } else {
             let source = article.summary ?? ""
@@ -33,13 +75,20 @@ extension PodcastEpisodeView {
             do {
                 let response = try await session.translate(source)
                 translatedText = response.targetText
+                translationController.recordCompletedLanguages(
+                    source: response.sourceLanguage,
+                    target: response.targetLanguage
+                )
                 showingTranslation = true
                 try? DatabaseManager.shared.cacheArticleTranslation(
                     title: article.title,
                     text: response.targetText,
+                    sourceLanguage: translationController.sourceLanguage?.minimalIdentifier,
+                    targetLanguage: translationController.targetLanguage?.minimalIdentifier,
                     for: article.id
                 )
             } catch {
+                translationController.recordError(error)
             }
         }
     }

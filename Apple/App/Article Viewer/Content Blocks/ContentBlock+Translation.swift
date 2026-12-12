@@ -55,14 +55,26 @@ extension ContentBlock {
         return segments
     }
 
+    struct TranslationResult: Sendable {
+        let title: String?
+        let text: String
+        let sourceLanguage: Locale.Language?
+        let targetLanguage: Locale.Language?
+    }
+
     static func translateArticleContent(
         title: String?, markerText: String, session: TranslationSession
-    ) async throws -> (title: String?, text: String) {
+    ) async throws -> TranslationResult {
         let segments = translationSegments(from: RubyMarkup.strippingReadings(markerText))
         let requests = translationRequests(title: title, segments: segments)
 
         guard !requests.isEmpty else {
-            return (title: title, text: markerText)
+            return TranslationResult(
+                title: title,
+                text: markerText,
+                sourceLanguage: nil,
+                targetLanguage: nil
+            )
         }
 
         let responses = try await session.translations(from: requests)
@@ -70,7 +82,12 @@ extension ContentBlock {
             responses, fallbackTitle: title
         )
         let rebuilt = rebuildMarkerText(segments: segments, translatedSegments: translatedSegments)
-        return (title: translatedTitle, text: rebuilt)
+        return TranslationResult(
+            title: translatedTitle,
+            text: rebuilt,
+            sourceLanguage: responses.first?.sourceLanguage,
+            targetLanguage: responses.first?.targetLanguage
+        )
     }
 
     private nonisolated static let titleClientIdentifier = "title"

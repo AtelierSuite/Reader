@@ -10,34 +10,40 @@ struct ContentAssistBar: View {
     let source: String?
 
     var body: some View {
-        HStack(spacing: 8) {
-            if !assistant.showingTranslation {
-                Button { assistant.toggleTranslation() } label: {
-                    Label(translateLabel, systemImage: "translate")
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                if !assistant.showingTranslation {
+                    Button { assistant.toggleTranslation(source: source) } label: {
+                        Label(translateLabel, systemImage: "translate")
+                    }
+                    .disabled(assistant.isTranslating)
                 }
-                .disabled(assistant.isTranslating)
-            }
-            if assistant.canSummarize && !assistant.showingSummary {
-                Button { assistant.toggleSummary(source: source) } label: {
-                    Label(summarizeLabel, systemImage: "text.line.3.summary")
+                if assistant.canSummarize && !assistant.showingSummary {
+                    Button { assistant.toggleSummary(source: source) } label: {
+                        Label(summarizeLabel, systemImage: "text.line.3.summary")
+                    }
+                    .disabled(assistant.isSummarizing)
                 }
-                .disabled(assistant.isSummarizing)
-            }
-            if assistant.showingSummary || assistant.showingTranslation {
-                Button { assistant.showOriginal() } label: {
-                    Label(text("Article.ShowOriginal"), systemImage: "arrow.uturn.backward")
+                if assistant.showingSummary || assistant.showingTranslation {
+                    Button { assistant.showOriginal() } label: {
+                        Label(text("Article.ShowOriginal"), systemImage: "arrow.uturn.backward")
+                    }
+                }
+                if assistant.isWorking {
+                    ProgressView().controlSize(.small)
+                    Text(text(assistant.isTranslating ? "Article.Translating" : "Article.Summarizing"))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
                 }
             }
-            if assistant.isWorking {
-                ProgressView().controlSize(.small)
-                Text(text(assistant.isTranslating ? "Article.Translating" : "Article.Summarizing"))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(source == nil)
+
+            if assistant.showsTranslationBanner {
+                ContentTranslationBanner(assistant: assistant, source: source)
             }
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .disabled(source == nil)
         .translationTask(assistant.translationConfiguration) { session in
             await assistant.translate(with: session, source: source)
         }

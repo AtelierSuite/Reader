@@ -46,7 +46,7 @@ struct PodcastEpisodeView: View {
     @State var translatedSummary: String?
     @State var isTranslating = false
     #if !os(visionOS)
-    @State var translationConfig: TranslationSession.Configuration?
+    @State var translationController = TranslationBannerController()
     #endif
     @State var showingTranslation = false
 
@@ -264,7 +264,7 @@ struct PodcastEpisodeView: View {
             }
         }
         #if !os(visionOS)
-        .translationTask(translationConfig) { session in
+        .translationTask(translationController.configuration) { session in
             await handleTranslation(session: session)
         }
         #endif

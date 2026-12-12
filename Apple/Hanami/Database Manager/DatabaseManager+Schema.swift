@@ -46,6 +46,12 @@ public nonisolated extension DatabaseManager {
     var articleTranslatedTitle: SQLite.Expression<String?> { SQLite.Expression<String?>("translated_title") }
     var articleTranslatedText: SQLite.Expression<String?> { SQLite.Expression<String?>("translated_text") }
     var articleTranslatedSummary: SQLite.Expression<String?> { SQLite.Expression<String?>("translated_summary") }
+    var articleTranslatedSourceLanguage: SQLite.Expression<String?> {
+        SQLite.Expression<String?>("translated_source_language")
+    }
+    var articleTranslatedTargetLanguage: SQLite.Expression<String?> {
+        SQLite.Expression<String?>("translated_target_language")
+    }
     var articleParserVersion: SQLite.Expression<Int> { SQLite.Expression<Int>("parser_version") }
     var articleSentimentScore: SQLite.Expression<Double?> { SQLite.Expression<Double?>("sentiment_score") }
     var articleSentimentProcessed: SQLite.Expression<Bool> { SQLite.Expression<Bool>("sentiment_processed") }
