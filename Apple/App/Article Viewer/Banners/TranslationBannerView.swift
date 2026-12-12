@@ -70,7 +70,7 @@ struct TranslationBannerView: View {
 
             Button(action: onShowOriginal) {
                 Image(systemName: "xmark")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.title3.weight(.medium))
                     .frame(width: 44, height: 44)
                     .contentShape(.circle)
             }
