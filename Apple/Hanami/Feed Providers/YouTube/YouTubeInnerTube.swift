@@ -204,7 +204,16 @@ public nonisolated enum YouTubeInnerTube {
             let handle = canonicalPath.flatMap { path in
                 path.hasPrefix("/@") ? String(path.dropFirst()) : nil
             }
-            return YouTubeSubscription(channelID: channelID, title: title, handle: handle)
+            return YouTubeSubscription(
+                channelID: channelID, title: title, handle: handle, avatarURL: avatarURL(from: renderer)
+            )
+        }
+
+        private static func avatarURL(from renderer: [String: Any]) -> URL? {
+            guard let thumbnail = renderer["thumbnail"] as? [String: Any],
+                  let thumbnails = thumbnail["thumbnails"] as? [[String: Any]],
+                  let urlString = thumbnails.last?["url"] as? String else { return nil }
+            return URL(string: urlString.hasPrefix("//") ? "https:" + urlString : urlString)
         }
     }
 }

@@ -16,6 +16,8 @@ struct YouTubeSubscriptionRow: View {
             HStack(spacing: 12) {
                 Image(systemName: isAlreadyAdded || isSelected ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(isSelected && !isAlreadyAdded ? Color.accentColor : Color.secondary)
+                YouTubeChannelAvatar(url: subscription.avatarURL)
+                    .opacity(isAlreadyAdded ? 0.5 : 1)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(subscription.title)
                         .foregroundStyle(isAlreadyAdded ? .secondary : .primary)
