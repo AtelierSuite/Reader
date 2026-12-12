@@ -3,11 +3,16 @@ import Foundation
 public extension InstagramProvider {
 
     nonisolated static func extractPostShortcode(from url: URL) -> String? {
-        guard isInstagramPostURL(url) else { return nil }
-        let components = url.pathComponents
-        guard components.count >= 3 else { return nil }
-        let shortcode = components[2]
-        return shortcode.isEmpty ? nil : shortcode
+        guard isInstagramHost(url.host) else { return nil }
+        let segments = url.path.split(separator: "/").map(String.init)
+        guard let kindIndex = segments.firstIndex(where: {
+            $0 == "p" || $0 == "reel" || $0 == "reels"
+        }), kindIndex + 1 < segments.count else {
+            return nil
+        }
+        let shortcode = segments[kindIndex + 1]
+        guard !shortcode.isEmpty, shortcode != "embed" else { return nil }
+        return shortcode
     }
 
     /// Builds the comments-page URL by inserting `comments/` after the

@@ -40,6 +40,15 @@ public nonisolated extension HTMLContentExtractor {
                 _ = try? element.attr("src", src)
             }
         }
+        if let ampInstagrams = try? doc.select("amp-instagram") {
+            for element in ampInstagrams {
+                let shortcode = (try? element.attr("data-shortcode")) ?? ""
+                guard !shortcode.isEmpty else { continue }
+                let source = "https://www.instagram.com/p/\(shortcode)/embed/"
+                _ = try? element.tagName("iframe")
+                _ = try? element.attr("src", source)
+            }
+        }
         if let ampVideos = try? doc.select("amp-video") {
             for element in ampVideos {
                 _ = try? element.tagName("video")

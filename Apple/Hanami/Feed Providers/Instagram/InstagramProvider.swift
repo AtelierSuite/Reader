@@ -48,14 +48,11 @@ public final class InstagramProvider: Authenticated {
     }
     public nonisolated static func isInstagramHost(_ host: String?) -> Bool {
         guard let host = host?.lowercased() else { return false }
-        return host == "instagram.com" || host == "www.instagram.com"
+        return host == "instagram.com" || host == "www.instagram.com" || host == "instagr.am"
     }
 
     public nonisolated static func isInstagramPostURL(_ url: URL) -> Bool {
-        guard isInstagramHost(url.host) else { return false }
-        let components = url.pathComponents
-        return components.count >= 3
-            && (components[1] == "p" || components[1] == "reel")
+        extractPostShortcode(from: url) != nil
     }
 
     public nonisolated static func profileURL(for handle: String) -> URL? {

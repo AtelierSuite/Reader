@@ -11,6 +11,8 @@ struct XEmbedBlockView: View {
     @State private var tweet: ParsedTweet?
     @State private var isLoading = false
     @State private var loadFailed = false
+    @State private var hasSession = XProvider.hasSession()
+    @State private var isShowingLogin = false
     @State private var imageAspectRatio: CGFloat?
     @State private var imageSize: CGSize?
 
@@ -32,10 +34,25 @@ struct XEmbedBlockView: View {
             }
             .contentShape(.rect(cornerRadius: 12))
             .onTapGesture {
-                if let onTap {
-                    onTap(url)
+                if hasSession {
+                    openPost()
                 } else {
-                    UIApplication.shared.open(url)
+                    isShowingLogin = true
+                }
+            }
+            .sheet(isPresented: $isShowingLogin, onDismiss: {
+                refreshSessionAndLoad()
+            }, content: {
+                XLoginView()
+            })
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: ProviderSessionEvents.sessionEstablishedNotification
+                )
+            ) { notification in
+                if let service = notification.object as? ProviderSessionEvents.Service,
+                   service == .x {
+                    refreshSessionAndLoad()
                 }
             }
             .task { await loadTweet() }
@@ -74,6 +91,18 @@ struct XEmbedBlockView: View {
                     .clipShape(.rect(cornerRadius: 8))
                     .frame(maxWidth: .infinity, alignment: .center)
                 }
+            } else if !hasSession {
+                Button {
+                    isShowingLogin = true
+                } label: {
+                    Label(
+                        String(localized: "Article.Embed.XSignInToView", table: "Articles"),
+                        systemImage: "person.crop.circle"
+                    )
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(.tint)
+                }
+                .buttonStyle(.plain)
             } else if isLoading {
                 HStack(spacing: 8) {
                     ProgressView()
@@ -87,17 +116,22 @@ struct XEmbedBlockView: View {
                     .foregroundStyle(.secondary)
             }
 
-            HStack(spacing: 4) {
-                Text(url.absoluteString)
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Spacer(minLength: 0)
-                Image(systemName: "arrow.up.forward.square")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
+            Button {
+                openPost()
+            } label: {
+                HStack(spacing: 4) {
+                    Text(url.absoluteString)
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 0)
+                    Image(systemName: "arrow.up.forward.square")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
             }
+            .buttonStyle(.plain)
         }
     }
 
@@ -127,12 +161,28 @@ struct XEmbedBlockView: View {
         }
     }
 
+    private func openPost() {
+        if let onTap {
+            onTap(url)
+        } else {
+            UIApplication.shared.open(url)
+        }
+    }
+
+    private func refreshSessionAndLoad() {
+        hasSession = XProvider.hasSession()
+        guard hasSession else { return }
+        loadFailed = false
+        Task { await loadTweet() }
+    }
+
     private func loadTweet() async {
         guard tweet == nil, !loadFailed, !isLoading,
               let tweetID else {
             return
         }
-        guard XProvider.hasSession() else { return }
+        hasSession = XProvider.hasSession()
+        guard hasSession else { return }
         isLoading = true
         defer { isLoading = false }
         let fetcher = XProvider()
