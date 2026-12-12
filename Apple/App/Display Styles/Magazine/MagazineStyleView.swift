@@ -7,11 +7,20 @@ struct MagazineStyleView: View {
     let articles: [Article]
     var onLoadMore: (() -> Void)?
     var headerView: AnyView?
+    @AppStorage(DisplayStyleOptions.storageKey(for: .magazine)) private var styleOptions = DisplayStyleOptions()
 
-    private let columns = [
-        GridItem(.flexible(), spacing: 12),
-        GridItem(.flexible(), spacing: 12)
-    ]
+    private var columns: [GridItem] {
+        switch styleOptions.resolvedColumns(default: .two) {
+        case .automatic:
+            [GridItem(.adaptive(minimum: 160), spacing: 12)]
+        case .two:
+            Array(repeating: GridItem(.flexible(), spacing: 12), count: 2)
+        case .three:
+            Array(repeating: GridItem(.flexible(), spacing: 12), count: 3)
+        case .four, .five:
+            Array(repeating: GridItem(.flexible(), spacing: 12), count: 4)
+        }
+    }
 
     var body: some View {
         ScrollView(.vertical) {

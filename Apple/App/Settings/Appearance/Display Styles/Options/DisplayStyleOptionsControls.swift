@@ -15,6 +15,14 @@ struct DisplayStyleOptionsControls: View {
             TimelineStyleOptionsView()
         case .feed:
             FeedStyleOptionsView()
+        case .feedCompact:
+            CompactFeedStyleOptionsView()
+        case .magazine:
+            MagazineStyleOptionsView()
+        case .masonry:
+            MasonryStyleOptionsView()
+        case .grid:
+            GridStyleOptionsView()
         default:
             if style.defaultTitleLines != nil {
                 DisplayStyleTitleLinesPicker(style: style)
