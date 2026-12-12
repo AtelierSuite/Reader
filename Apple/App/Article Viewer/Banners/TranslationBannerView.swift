@@ -10,17 +10,50 @@ struct TranslationBannerView: View {
     let onSelectTarget: (Locale.Language) -> Void
     let onRetry: () -> Void
     let onShowOriginal: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var hasError: Bool {
+        controller.errorMessage != nil && !isTranslating
+    }
+
+    private var glassTint: Color {
+        .cyan.opacity(colorScheme == .dark ? 0.35 : 0.85)
+    }
 
     var body: some View {
+        Group {
+            if hasError {
+                bannerContent
+                    .compatibleGlassEffect(
+                        in: .rect(cornerRadius: 24),
+                        tint: glassTint,
+                        interactive: true
+                    )
+            } else {
+                bannerContent
+                    .compatibleGlassEffect(
+                        in: .capsule,
+                        tint: glassTint,
+                        interactive: true
+                    )
+            }
+        }
+        .foregroundStyle(.white)
+        .task {
+            await controller.loadSupportedLanguagesIfNeeded()
+        }
+    }
+
+    private var bannerContent: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 if isTranslating {
                     ProgressView()
                         .controlSize(.small)
+                        .tint(.white)
                 } else {
                     Image(systemName: "translate")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline.weight(.medium))
                 }
 
                 languageMenu(
@@ -32,7 +65,7 @@ struct TranslationBannerView: View {
 
                 Image(systemName: "arrow.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.white.opacity(0.75))
 
                 languageMenu(
                     title: targetDisplayName,
@@ -41,12 +74,14 @@ struct TranslationBannerView: View {
                     onSelect: onSelectTarget
                 )
 
-                Spacer(minLength: 4)
+                if hasError {
+                    Spacer(minLength: 4)
+                }
 
                 Button(action: onShowOriginal) {
                     Image(systemName: "xmark.circle.fill")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white.opacity(0.85))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "Article.ShowOriginal", table: "Articles"))
@@ -56,28 +91,23 @@ struct TranslationBannerView: View {
                 HStack(alignment: .center, spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.caption)
-                        .foregroundStyle(.orange)
                     Text(errorMessage)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white.opacity(0.9))
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 4)
                     Button(String(localized: "Article.Translation.Retry", table: "Articles"), action: onRetry)
                         .font(.caption.weight(.semibold))
-                        .buttonStyle(.borderless)
+                        .foregroundStyle(.white)
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(.white.opacity(0.2), in: .capsule)
                 }
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(.secondary.opacity(0.1), in: .rect(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(.primary.opacity(0.08), lineWidth: 0.5)
-        )
-        .task {
-            await controller.loadSupportedLanguagesIfNeeded()
-        }
     }
 
     private var sourceDisplayName: String {
@@ -120,12 +150,12 @@ struct TranslationBannerView: View {
                     .lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.white.opacity(0.75))
             }
-            .foregroundStyle(.primary)
-            .padding(.horizontal, 8)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
             .padding(.vertical, 4)
-            .background(.primary.opacity(0.06), in: .capsule)
+            .background(.white.opacity(0.18), in: .capsule)
         }
         .disabled(isTranslating || controller.supportedLanguages.isEmpty)
         .accessibilityLabel(accessibilityLabel)

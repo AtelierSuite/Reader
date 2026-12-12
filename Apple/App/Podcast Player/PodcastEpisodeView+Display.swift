@@ -56,22 +56,6 @@ extension PodcastEpisodeView {
 
     var episodeNotes: some View {
         VStack(alignment: .leading, spacing: 8) {
-            #if !os(visionOS)
-            if translationController.shouldShowBanner(
-                isTranslating: isTranslating,
-                showingTranslation: showingTranslation
-            ) {
-                TranslationBannerView(
-                    controller: translationController,
-                    isTranslating: isTranslating,
-                    onSelectSource: { selectTranslationSourceLanguage($0) },
-                    onSelectTarget: { selectTranslationTargetLanguage($0) },
-                    onRetry: { triggerTranslation() },
-                    onShowOriginal: { dismissTranslation() }
-                )
-                .transition(.blurReplace)
-            }
-            #endif
             if showingSummary && summarizedText != nil {
                 Text(
                     String(
