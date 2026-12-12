@@ -16,6 +16,22 @@ extension ArticleDetailView {
         browserPageProgressReporter?(.indeterminate)
     }
 
+    var resolvedBrowserTitle: String? {
+        guard article.isEphemeral else { return nil }
+        if let translated = showingTranslation ? translatedTitle : nil {
+            return translated
+        }
+        if article.isXPostURL || article.isInstagramPostURL || article.isBlueskyPostURL || isInsecureArticle {
+            return displayTitle
+        }
+        return extractedPageTitle
+    }
+
+    func reportBrowserTitle() {
+        guard let title = resolvedBrowserTitle else { return }
+        browserPageTitleReporter?(title)
+    }
+
     /// The browser hides the top bar, so the viewer's trailing actions go in
     /// the omnibox instead.
     var showsBrowserArticleMenu: Bool {
