@@ -8,13 +8,33 @@ class ActionViewController: UIViewController {
         super.viewDidLoad()
 
         let hostingController = UIHostingController(
-            rootView: ActionExtensionView(extensionContext: extensionContext)
+            rootView: ActionExtensionView(
+                extensionContext: extensionContext,
+                onOpenURL: { [weak self] url in
+                    self?.openURLInHostApp(url)
+                }
+            )
         )
         addChild(hostingController)
         hostingController.view.frame = view.bounds
         hostingController.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(hostingController.view)
         hostingController.didMove(toParent: self)
+    }
+
+    private func openURLInHostApp(_ url: URL) {
+        var responder: UIResponder? = self
+        while let current = responder {
+            if let application = current as? UIApplication {
+                application.open(url, options: [:]) { [weak self] _ in
+                    self?.extensionContext?.completeRequest(returningItems: nil)
+                }
+                return
+            }
+            responder = current.next
+        }
+        extensionContext?.open(url)
+        extensionContext?.completeRequest(returningItems: nil)
     }
 }
 
@@ -38,6 +58,7 @@ class ActionExtensionModel {
 struct ActionExtensionView: View {
 
     weak var extensionContext: NSExtensionContext?
+    let onOpenURL: (URL) -> Void
     @State private var model = ActionExtensionModel()
 
     var body: some View {
@@ -227,6 +248,6 @@ struct ActionExtensionView: View {
             URLQueryItem(name: "url", value: model.sharedPageURL?.absoluteString ?? feed.url)
         ]
         guard let appURL = components.url else { return }
-        extensionContext?.open(appURL)
+        onOpenURL(appURL)
     }
 }

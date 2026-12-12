@@ -119,7 +119,7 @@ struct ListWidgetProvider: AppIntentTimelineProvider {
             listID: listID, feedIDs: feedIDs, limit: totalLimit, database: database
         )
         let totalPages = max(1, Int(ceil(Double(dbArticles.count) / Double(perPage))))
-        let currentPage = min(params.storedPage, totalPages - 1)
+        let currentPage = max(0, min(params.storedPage, totalPages - 1))
         let pageStart = currentPage * perPage
         let pageArticles = Array(dbArticles.dropFirst(pageStart).prefix(perPage))
 
@@ -245,12 +245,13 @@ struct ListWidgetProvider: AppIntentTimelineProvider {
             return cached
         }
         var rawData: Data?
-        if WidgetImageBudget.isWithinBudget(byteCount: database.cachedImageByteCount(for: urlString)),
-           let cached = try? database.cachedImageData(for: urlString) {
-            rawData = cached
+        if let cachedByteCount = database.cachedImageByteCount(for: urlString) {
+            if WidgetImageBudget.isWithinBudget(byteCount: cachedByteCount),
+               let cached = try? database.cachedImageData(for: urlString) {
+                rawData = cached
+            }
         } else if !articleSetUnchanged {
-            if let (data, _) = try? await URLSession.sakuraImages.data(for: .sakuraImage(url: imageURL)),
-               WidgetImageBudget.isWithinBudget(data) {
+            if let data = await WidgetImageBudget.downloadBounded(url: imageURL) {
                 try? database.cacheImageData(data, for: urlString)
                 rawData = data
             }

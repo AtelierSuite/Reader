@@ -67,7 +67,10 @@ public nonisolated enum BookmarkExporter {
             lines.append("    <DT><H3>\(escaped(group.name))</H3>")
             lines.append("    <DL><p>")
             for item in group.items {
-                let seconds = Int(item.savedDate?.timeIntervalSince1970 ?? 0)
+                let rawTimestamp = item.savedDate?.timeIntervalSince1970 ?? 0
+                let seconds = rawTimestamp.isFinite
+                    ? Int(min(max(rawTimestamp, Double(Int.min / 2)), Double(Int.max / 2)))
+                    : 0
                 let tags = item.tags.joined(separator: ",")
                 lines.append("        <DT><A HREF=\"\(escaped(item.url))\" ADD_DATE=\"\(seconds)\" TAGS=\"\(escaped(tags))\">\(escaped(item.title))</A>")
             }
