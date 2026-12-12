@@ -31,6 +31,8 @@ struct DisplayStyleOptionsControls: View {
             PodcastStyleOptionsView()
         case .cards:
             CardsStyleOptionsView()
+        case .scroll:
+            ScrollStyleOptionsView()
         default:
             if style.defaultTitleLines != nil {
                 DisplayStyleTitleLinesPicker(style: style)
