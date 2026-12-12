@@ -37,11 +37,10 @@ private struct SheetSearchableModifier: ViewModifier {
         #else
         if isPresented {
             content
-                .searchable(
-                    text: $text,
-                    placement: .navigationBarDrawer(displayMode: .always),
-                    prompt: Text(prompt)
-                )
+                .searchable(text: $text, prompt: Text(prompt))
+                .toolbar {
+                    DefaultToolbarItem(kind: .search, placement: .bottomBar)
+                }
         } else {
             content
         }

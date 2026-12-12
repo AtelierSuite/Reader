@@ -35,6 +35,18 @@ struct ListEditSheet: View {
 
     private var isEditing: Bool { list != nil }
 
+    private var isFilteringFeeds: Bool {
+        showsBottomFeedSearch && !trimmedFeedSearchText.isEmpty
+    }
+
+    private var showsBottomFeedSearch: Bool {
+        #if os(macOS)
+        false
+        #else
+        !isEditing && !feedManager.feeds.isEmpty
+        #endif
+    }
+
     private var nameAlreadyExists: Bool {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return false }
@@ -51,66 +63,70 @@ struct ListEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField(
-                        String(localized: "ListEdit.NamePlaceholder", table: "Lists"),
-                        text: $name,
-                        prompt: Text(String(localized: "ListEdit.NamePlaceholder", table: "Lists"))
-                    )
-                    .labelsHidden()
-                    .focused($isNameFieldFocused)
-                    if nameAlreadyExists {
-                        Text(String(localized: "ListEdit.NameExists", table: "Lists"))
-                            .font(.caption)
-                            .foregroundStyle(.red)
-                    }
-                }
-
-                Section(String(localized: "ListEdit.Icon", table: "Lists")) {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHGrid(
-                            rows: Array(repeating: GridItem(.fixed(44), spacing: 12), count: 4),
-                            spacing: 12
-                        ) {
-                            ForEach(ListIcon.allCases) { icon in
-                                Button {
-                                    selectedIcon = icon.rawValue
-                                } label: {
-                                    Image(systemName: icon.rawValue)
-                                        .font(.title2)
-                                        .frame(width: 44, height: 44)
-                                        .background(
-                                            selectedIcon == icon.rawValue
-                                                ? AnyShapeStyle(.tint.opacity(0.4))
-                                                : AnyShapeStyle(.clear)
-                                        )
-                                        .clipShape(.rect(cornerRadius: 12))
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(icon.rawValue)
-                            }
+                if !isFilteringFeeds {
+                    Section {
+                        TextField(
+                            String(localized: "ListEdit.NamePlaceholder", table: "Lists"),
+                            text: $name,
+                            prompt: Text(String(localized: "ListEdit.NamePlaceholder", table: "Lists"))
+                        )
+                        .labelsHidden()
+                        .focused($isNameFieldFocused)
+                        if nameAlreadyExists {
+                            Text(String(localized: "ListEdit.NameExists", table: "Lists"))
+                                .font(.caption)
+                                .foregroundStyle(.red)
                         }
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 18)
                     }
-                    .listRowInsets(EdgeInsets())
+
+                    Section(String(localized: "ListEdit.Icon", table: "Lists")) {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            LazyHGrid(
+                                rows: Array(repeating: GridItem(.fixed(44), spacing: 12), count: 4),
+                                spacing: 12
+                            ) {
+                                ForEach(ListIcon.allCases) { icon in
+                                    Button {
+                                        selectedIcon = icon.rawValue
+                                    } label: {
+                                        Image(systemName: icon.rawValue)
+                                            .font(.title2)
+                                            .frame(width: 44, height: 44)
+                                            .background(
+                                                selectedIcon == icon.rawValue
+                                                    ? AnyShapeStyle(.tint.opacity(0.4))
+                                                    : AnyShapeStyle(.clear)
+                                            )
+                                            .clipShape(.rect(cornerRadius: 12))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel(icon.rawValue)
+                                }
+                            }
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 18)
+                        }
+                        .listRowInsets(EdgeInsets())
+                    }
                 }
 
                 if !isEditing {
-                    Section(String(localized: "ListEdit.DisplayStyle", table: "Lists")) {
-                        Toggle(String(localized: "ListEdit.DisplayStyle.UseDefault", table: "Lists"),
-                               isOn: $useDefaultDisplayStyle)
-                        if !useDefaultDisplayStyle {
-                            Picker(
-                                String(localized: "ListEdit.DisplayStyle", table: "Lists"),
-                                selection: $selectedStyle
-                            ) {
-                                ForEach(FeedDisplayStyleSection.allCases, id: \.self) { section in
-                                    Section(section.localizedTitle) {
-                                        ForEach(section.styles.filter {
-                                            $0 != .video && $0 != .podcast
-                                        }, id: \.self) { style in
-                                            Text(style.localizedName).tag(style)
+                    if !isFilteringFeeds {
+                        Section(String(localized: "ListEdit.DisplayStyle", table: "Lists")) {
+                            Toggle(String(localized: "ListEdit.DisplayStyle.UseDefault", table: "Lists"),
+                                   isOn: $useDefaultDisplayStyle)
+                            if !useDefaultDisplayStyle {
+                                Picker(
+                                    String(localized: "ListEdit.DisplayStyle", table: "Lists"),
+                                    selection: $selectedStyle
+                                ) {
+                                    ForEach(FeedDisplayStyleSection.allCases, id: \.self) { section in
+                                        Section(section.localizedTitle) {
+                                            ForEach(section.styles.filter {
+                                                $0 != .video && $0 != .podcast
+                                            }, id: \.self) { style in
+                                                Text(style.localizedName).tag(style)
+                                            }
                                         }
                                     }
                                 }
@@ -123,10 +139,12 @@ struct ListEditSheet: View {
                             Text(String(localized: "ListEdit.Feeds.Empty", table: "Lists"))
                                 .foregroundStyle(.secondary)
                         } else {
+                            #if os(macOS)
                             SheetSearchField(
                                 text: $feedSearchText,
                                 prompt: String(localized: "FeedList.SearchPrompt", table: "Feeds")
                             )
+                            #endif
                             if filteredFeeds.isEmpty {
                                 ContentUnavailableView.search(text: trimmedFeedSearchText)
                             } else {
@@ -163,6 +181,11 @@ struct ListEditSheet: View {
                         ? String(localized: "ListEdit.Title.Edit", table: "Lists")
                         : String(localized: "ListEdit.Title.New", table: "Lists"))
             .compatibleSoftScrollEdgeEffectStyle()
+            .sheetSearchable(
+                text: $feedSearchText,
+                prompt: String(localized: "FeedList.SearchPrompt", table: "Feeds"),
+                isPresented: showsBottomFeedSearch
+            )
             .sheetActions {
                 Button(role: .cancel) {
                     dismiss()
