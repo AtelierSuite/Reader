@@ -54,10 +54,10 @@ struct BrowserLocationDescription: Equatable {
                 title: String(localized: "Location.Analytics", table: "Browser"),
                 symbolName: "chart.bar.xaxis"
             )
-        case .search(let query):
+        case .search(let query, let scope):
             BrowserLocationDescription(
                 title: query,
-                subtitle: String(localized: "Location.SearchSubtitle", table: "Browser"),
+                subtitle: scope.searchSubtitle(in: feedManager),
                 symbolName: "magnifyingglass",
                 feed: nil
             )

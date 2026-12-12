@@ -59,13 +59,14 @@ struct BrowserRootContentView: View {
                     title: String(localized: "Location.Analytics", table: "Browser"),
                     symbolName: "chart.bar.xaxis"
                 )
-        case .search(let query):
-            BrowserSearchResultsView(query: query)
+        case .search(let query, let scope):
+            BrowserSearchResultsView(query: query, scope: scope)
                 .browserPage(
                     title: query,
-                    subtitle: String(localized: "Location.SearchSubtitle", table: "Browser"),
+                    subtitle: scope.searchSubtitle(in: feedManager),
                     symbolName: "magnifyingglass",
-                    searchQuery: query
+                    searchQuery: query,
+                    searchScope: scope
                 )
         case .feed(let feedID):
             feedContent(feedID)

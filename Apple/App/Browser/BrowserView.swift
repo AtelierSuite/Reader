@@ -32,8 +32,15 @@ struct BrowserView: View {
         }
         .environment(omnibox)
         .environment(\.browserOmniboxAction) {
+            let displayedTab = store.displayedTab
+            let contextualScope = BrowserSearchScope.contextualScope(for: displayedTab)
+            let initialScope = displayedTab.pageIdentity?.searchScope ?? .everything
             withAnimation(BrowserOmniboxModel.transition) {
-                omnibox.activate(with: store.displayedTab.pageIdentity?.searchQuery ?? "")
+                omnibox.activate(
+                    with: displayedTab.pageIdentity?.searchQuery ?? "",
+                    contextualScope: contextualScope,
+                    initialScope: initialScope
+                )
             }
         }
         .environment(\.browserOmniboxSubmit) {
@@ -117,8 +124,10 @@ struct BrowserView: View {
         let trimmed = omnibox.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         // Site addresses stay in the omnibox, where their feeds are found.
-        guard BrowserAddressInput.siteHost(from: trimmed) == nil else { return }
-        store.navigate(to: .search(trimmed))
+        if !omnibox.scope.isScoped, BrowserAddressInput.siteHost(from: trimmed) != nil {
+            return
+        }
+        store.navigate(to: .search(trimmed, omnibox.scope))
         withAnimation(BrowserOmniboxModel.transition) {
             omnibox.deactivate()
         }

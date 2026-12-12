@@ -25,7 +25,7 @@ struct BrowserOmniboxActions {
         case .feed(let feed): store.navigate(to: .feed(feed.id))
         case .list(let list): store.navigate(to: .list(list.id))
         case .article(let article): store.push(article)
-        case .searchContent(let query): store.navigate(to: .search(query))
+        case .searchContent(let query): store.navigate(to: .search(query, omnibox.scope))
         case .openPage(let urlString): store.openPage(urlString)
         case .addBookmark(let urlString):
             Task { await feedManager.addExternalBookmark(url: urlString) }
@@ -39,8 +39,15 @@ struct BrowserOmniboxActions {
             omnibox.contentMatches = []
             return
         }
+        let feedIDs = omnibox.scope.resolvedFeedIDs(in: feedManager)
+        let bookmarkFolderID = omnibox.scope.bookmarkFolderID
         let found = await Task.detached(priority: .userInitiated) {
-            (try? DatabaseManager.shared.searchArticles(query: query, limit: 4)) ?? []
+            (try? DatabaseManager.shared.searchArticles(
+                query: query,
+                feedIDs: feedIDs,
+                bookmarkFolderID: bookmarkFolderID,
+                limit: 4
+            )) ?? []
         }.value
         guard !Task.isCancelled else { return }
         omnibox.contentMatches = found

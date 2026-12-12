@@ -18,6 +18,7 @@ struct BrowserPageIdentity: @MainActor TabPageIdentity {
     /// Set by a search page, so tapping the bar reopens with the same term
     /// rather than an empty field.
     var searchQuery: String?
+    var searchScope: BrowserSearchScope?
     /// How to push this page again after a relaunch. Nil for a tab's root,
     /// which is restored from its location instead.
     var pathToken: BrowserPathToken?
@@ -91,7 +92,8 @@ extension View {
         feedID: Int64? = nil,
         siteURL: String? = nil,
         feedSection: FeedSection? = nil,
-        searchQuery: String? = nil
+        searchQuery: String? = nil,
+        searchScope: BrowserSearchScope? = nil
     ) -> some View {
         modifier(BrowserPageModifier(identity: BrowserPageIdentity(
             title: title,
@@ -101,7 +103,8 @@ extension View {
             feedID: feedID,
             siteURL: siteURL,
             feedSection: feedSection,
-            searchQuery: searchQuery
+            searchQuery: searchQuery,
+            searchScope: searchScope
         )))
     }
 }

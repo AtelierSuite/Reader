@@ -26,8 +26,13 @@ struct BrowserOmniboxView: View {
             .suggestions(
                 for: omnibox.query,
                 contentMatches: omnibox.contentMatches,
-                discoveredFeedURLs: omnibox.discoveredFeedURLs
+                discoveredFeedURLs: omnibox.discoveredFeedURLs,
+                scope: omnibox.scope
             )
+    }
+
+    private var searchTaskKey: OmniboxSearchTaskKey {
+        OmniboxSearchTaskKey(query: omnibox.query, scope: omnibox.scope)
     }
 
     private var isQueryEmpty: Bool {
@@ -58,13 +63,26 @@ struct BrowserOmniboxView: View {
             // An inset rather than a stack sibling, so the scroll views run on
             // behind the field instead of being clipped at its top edge.
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                fieldBar
+                VStack(spacing: 10) {
+                    if let contextualScope = omnibox.contextualScope {
+                        BrowserOmniboxScopePicker(
+                            scope: Bindable(omnibox).scope,
+                            contextualScope: contextualScope
+                        )
+                        .padding(.horizontal, 16)
+                    }
+                    fieldBar
+                }
             }
         }
-        .task(id: omnibox.query) {
+        .task(id: searchTaskKey) {
             await BrowserOmniboxActions(store: store, omnibox: omnibox, feedManager: feedManager).refreshContentMatches()
         }
-        .task(id: omnibox.query) {
+        .task(id: searchTaskKey) {
+            if omnibox.scope.isScoped {
+                omnibox.discovery = nil
+                return
+            }
             await BrowserOmniboxDiscovery(omnibox: omnibox, feedManager: feedManager).refresh()
         }
     }
@@ -151,7 +169,7 @@ struct BrowserOmniboxView: View {
         case .article(let article):
             store.push(article)
         case .searchContent(let query):
-            store.navigate(to: .search(query))
+            store.navigate(to: .search(query, omnibox.scope))
         case .openPage(let urlString):
             store.openPage(urlString)
         case .addBookmark(let urlString):

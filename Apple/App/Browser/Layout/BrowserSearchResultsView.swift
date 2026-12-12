@@ -7,16 +7,31 @@ struct BrowserSearchResultsView: View {
     @Environment(FeedManager.self) private var feedManager
     @AppStorage("Search.DisplayStyle") private var searchDisplayStyle: FeedDisplayStyle = .inbox
     let query: String
+    var scope: BrowserSearchScope = .everything
     var recordsSearchTerm = true
     @State private var results: [Article] = []
 
     /// Ranked, then cut to one row: the grid is a fixed four columns.
     private var matchingFeeds: [Feed] {
-        feedManager.feeds
+        let candidateFeeds: [Feed]
+        switch scope {
+        case .everything:
+            candidateFeeds = feedManager.feeds
+        case .list, .feedSection:
+            let allowedFeedIDs = Set(scope.resolvedFeedIDs(in: feedManager) ?? [])
+            candidateFeeds = feedManager.feeds.filter { allowedFeedIDs.contains($0.id) }
+        case .feed, .bookmarkFolder:
+            return []
+        }
+        return candidateFeeds
             .compactMap { feed in feed.searchRank(for: query).map { (feed, $0) } }
             .sorted { $0.1 < $1.1 }
             .prefix(BrowserSearchFeedsSection.limit)
             .map(\.0)
+    }
+
+    private var searchTaskKey: OmniboxSearchTaskKey {
+        OmniboxSearchTaskKey(query: query, scope: scope)
     }
 
     private var hasImages: Bool {
@@ -52,9 +67,15 @@ struct BrowserSearchResultsView: View {
             .pageMenu {
                 BrowserPageDisplayMenu(options: browserDisplayStyleOptions)
             }
-            .task(id: query) {
+            .task(id: searchTaskKey) {
+                let feedIDs = scope.resolvedFeedIDs(in: feedManager)
+                let bookmarkFolderID = scope.bookmarkFolderID
                 let found = await Task.detached(priority: .userInitiated) { [query] in
-                    (try? DatabaseManager.shared.searchArticles(query: query)) ?? []
+                    (try? DatabaseManager.shared.searchArticles(
+                        query: query,
+                        feedIDs: feedIDs,
+                        bookmarkFolderID: bookmarkFolderID
+                    )) ?? []
                 }.value
                 guard !Task.isCancelled else { return }
                 withAnimation(.smooth.speed(2.0)) {

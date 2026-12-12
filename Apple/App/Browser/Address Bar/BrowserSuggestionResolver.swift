@@ -16,13 +16,14 @@ struct BrowserSuggestionResolver {
     func suggestions(
         for query: String,
         contentMatches: [Article],
-        discoveredFeedURLs: Set<String> = []
+        discoveredFeedURLs: Set<String> = [],
+        scope: BrowserSearchScope = .everything
     ) -> [BrowserSuggestion] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return emptyQuerySuggestions() }
 
         var results: [BrowserSuggestion] = []
-        if let urlString = BrowserAddressInput.normalizedURLString(from: trimmed) {
+        if !scope.isScoped, let urlString = BrowserAddressInput.normalizedURLString(from: trimmed) {
             results.append(BrowserSuggestion(
                 id: "openPage:\(urlString)",
                 kind: .openPage(urlString),
@@ -40,11 +41,13 @@ struct BrowserSuggestionResolver {
                 section: .actions
             ))
         }
-        results += matchingFeeds(trimmed, discoveredFeedURLs: discoveredFeedURLs).map {
+        results += matchingFeeds(trimmed, discoveredFeedURLs: discoveredFeedURLs, scope: scope).map {
             BrowserSuggestion(id: "feed:\($0.id)", kind: .feed($0), section: .feeds)
         }
-        results += matchingLists(trimmed).map {
-            BrowserSuggestion(id: "list:\($0.id)", kind: .list($0), section: .lists)
+        if !scope.isScoped {
+            results += matchingLists(trimmed).map {
+                BrowserSuggestion(id: "list:\($0.id)", kind: .list($0), section: .lists)
+            }
         }
         results += contentMatches.map {
             BrowserSuggestion(id: "article:\($0.id)", kind: .article($0), section: .content)
@@ -58,13 +61,29 @@ struct BrowserSuggestionResolver {
         }
     }
 
-    private func matchingFeeds(_ query: String, discoveredFeedURLs: Set<String>) -> [Feed] {
+    private func matchingFeeds(
+        _ query: String,
+        discoveredFeedURLs: Set<String>,
+        scope: BrowserSearchScope
+    ) -> [Feed] {
+        let allowedFeedIDs: Set<Int64>?
+        switch scope {
+        case .everything:
+            allowedFeedIDs = nil
+        case .list, .feedSection:
+            allowedFeedIDs = Set(scope.resolvedFeedIDs(in: feedManager) ?? [])
+        case .feed, .bookmarkFolder:
+            return []
+        }
         let needle = query.lowercased()
         return feedManager.feeds
-            .filter {
-                discoveredFeedURLs.contains($0.url)
-                    || $0.title.lowercased().contains(needle)
-                    || $0.domain.lowercased().contains(needle)
+            .filter { feed in
+                if let allowedFeedIDs, !allowedFeedIDs.contains(feed.id) {
+                    return false
+                }
+                return discoveredFeedURLs.contains(feed.url)
+                    || feed.title.lowercased().contains(needle)
+                    || feed.domain.lowercased().contains(needle)
             }
             .prefix(BrowserSuggestionResolver.feedLimit)
             .map { $0 }

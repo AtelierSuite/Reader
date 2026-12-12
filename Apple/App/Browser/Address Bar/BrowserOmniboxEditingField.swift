@@ -21,7 +21,8 @@ struct BrowserOmniboxEditingField: View {
             .suggestions(
                 for: omnibox.query,
                 contentMatches: omnibox.contentMatches,
-                discoveredFeedURLs: omnibox.discoveredFeedURLs
+                discoveredFeedURLs: omnibox.discoveredFeedURLs,
+                scope: omnibox.scope
             )
     }
 
@@ -30,6 +31,7 @@ struct BrowserOmniboxEditingField: View {
             .onKeyPress(.downArrow) { moveSelection(forward: true) }
             .onKeyPress(.upArrow) { moveSelection(forward: false) }
             .onChange(of: omnibox.query) { omnibox.selectedSuggestionID = nil }
+            .onChange(of: omnibox.scope) { omnibox.selectedSuggestionID = nil }
     }
 
     private func submit() {
