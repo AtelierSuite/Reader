@@ -19,16 +19,6 @@ public nonisolated extension HTMLContentExtractor {
 
     private static let noiseImageExtensions: Set<String> = ["gif", "svg"]
 
-    private static let smallImageDimensionLimit = 150
-
-    private static let singleDimensionQueryKeys: Set<String> = [
-        "w", "width", "imwidth", "h", "height"
-    ]
-
-    private static let pairDimensionQueryKeys: Set<String> = [
-        "resize", "fit", "size"
-    ]
-
     /// Rejects tracking pixels, chrome, and ad-server images. Matching is done
     /// on host labels and path tokens so words like `upload`, `download`, or
     /// `silicon` are not mistaken for `ad.` or `icon`.
@@ -52,37 +42,7 @@ public nonisolated extension HTMLContentExtractor {
            noiseImageExtensions.contains(fileExtension) {
             return false
         }
-        if hasSmallQueryDimension(in: path) {
-            return false
-        }
         return true
-    }
-
-    private static func hasSmallQueryDimension(in path: String) -> Bool {
-        guard let questionIndex = path.firstIndex(of: "?") else { return false }
-        let query = path[path.index(after: questionIndex)...]
-        for pair in query.split(separator: "&") {
-            let parts = pair.split(separator: "=", maxSplits: 1)
-            guard parts.count == 2 else { continue }
-            let key = String(parts[0])
-            let value = String(parts[1])
-            if singleDimensionQueryKeys.contains(key),
-               let dimension = Int(value),
-               dimension > 0,
-               dimension <= smallImageDimensionLimit {
-                return true
-            }
-            if pairDimensionQueryKeys.contains(key) {
-                let dimensions = value
-                    .split { $0 == "," || $0 == "x" }
-                    .compactMap { Int($0) }
-                    .filter { $0 > 0 }
-                if !dimensions.isEmpty, dimensions.allSatisfy({ $0 <= smallImageDimensionLimit }) {
-                    return true
-                }
-            }
-        }
-        return false
     }
 
     private static func hostAndPath(of url: String) -> (host: String?, path: String) {

@@ -3,10 +3,11 @@ import SwiftSoup
 
 public nonisolated extension HTMLContentExtractor {
 
-    private static let elementSmallSingleAxisLimit = 150
-    private static let elementSmallSquareLimit = 160
-    private static let elementTinyAxisLimit = 80
-    private static let sizesSmallPixelLimit = 150
+    private static let authorCardContainerTags: Set<String> = [
+        "div", "section", "figure", "li", "header"
+    ]
+
+    private static let authorCardMaxTextLength = 160
 
     private static let authorLinkPathSegments: Set<String> = [
         "author", "authors", "auteur", "auteurs",
@@ -33,6 +34,51 @@ public nonisolated extension HTMLContentExtractor {
         " avatar", " headshot", " portrait", " photo", " profile"
     ]
 
+    static func removeAuthorCards(from root: Element, author: String?) {
+        let authorNames = author.map(normalizedAuthorNames(from:)) ?? []
+        var cardsToRemove: [Element] = []
+        var seenCards: Set<ObjectIdentifier> = []
+
+        if let anchors = try? root.select("a[href]").array() {
+            for anchor in anchors {
+                guard anchor.parent() != nil else { continue }
+                let href = (try? anchor.attr("href")) ?? ""
+                let anchorText = ((try? anchor.text()) ?? "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                    .lowercased()
+                let isAuthorAnchor = hrefLooksLikeAuthorProfile(href)
+                    || (!anchorText.isEmpty && authorNames.contains(anchorText))
+                guard isAuthorAnchor else { continue }
+                if let card = enclosingAuthorCard(for: anchor, inside: root) {
+                    if seenCards.insert(ObjectIdentifier(card)).inserted {
+                        cardsToRemove.append(card)
+                    }
+                }
+            }
+        }
+
+        if !authorNames.isEmpty, let images = try? root.select("img, amp-img").array() {
+            for image in images {
+                guard image.parent() != nil else { continue }
+                let altText = ((try? image.attr("alt")) ?? "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                    .lowercased()
+                guard !altText.isEmpty, altMatchesAuthor(altText, authorNames: authorNames) else {
+                    continue
+                }
+                if let card = enclosingAuthorCard(for: image, inside: root) {
+                    if seenCards.insert(ObjectIdentifier(card)).inserted {
+                        cardsToRemove.append(card)
+                    }
+                }
+            }
+        }
+
+        for card in cardsToRemove {
+            try? card.remove()
+        }
+    }
+
     static func removeAuthorAvatarImages(from element: Element, author: String?) {
         guard let author else { return }
         let authorNames = normalizedAuthorNames(from: author)
@@ -52,6 +98,47 @@ public nonisolated extension HTMLContentExtractor {
                 try? image.remove()
             }
         }
+    }
+
+    static func isLikelyContentImage(_ url: String, element: Element) -> Bool {
+        guard isLikelyContentImage(url) else { return false }
+        let imageElement = resolvedImageElement(from: element)
+        if isDecorativeElement(imageElement) { return false }
+        if isTrackingPixelDimensions(imageElement) { return false }
+        if hasNonContentImageClasses(element) || hasNonContentImageClasses(imageElement) {
+            return false
+        }
+        if isInsideAuthorLink(element) { return false }
+        return true
+    }
+
+    private static func enclosingAuthorCard(for node: Element, inside root: Element) -> Element? {
+        var bestCandidate: Element?
+        var current = node.parent()
+        while let candidate = current, candidate !== root {
+            let tagName = candidate.tagName().lowercased()
+            if tagName == "article" || tagName == "main" || tagName == "body" {
+                break
+            }
+            if authorCardContainerTags.contains(tagName) {
+                guard isCompactAuthorCard(candidate) else { break }
+                bestCandidate = candidate
+            }
+            current = candidate.parent()
+        }
+        return bestCandidate
+    }
+
+    private static func isCompactAuthorCard(_ element: Element) -> Bool {
+        guard paragraphCharacterCount(in: element) == 0 else { return false }
+        let textLength = ((try? element.text()) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .count
+        guard textLength <= authorCardMaxTextLength else { return false }
+        let imageCount = (try? element.select("img, amp-img").size()) ?? 0
+        guard imageCount <= 1 else { return false }
+        let headingCount = (try? element.select("h1, h2, h3").size()) ?? 0
+        return headingCount == 0
     }
 
     private static func normalizedAuthorNames(from author: String) -> [String] {
@@ -78,19 +165,6 @@ public nonisolated extension HTMLContentExtractor {
         return false
     }
 
-    static func isLikelyContentImage(_ url: String, element: Element) -> Bool {
-        guard isLikelyContentImage(url) else { return false }
-        let imageElement = resolvedImageElement(from: element)
-        if isDecorativeElement(imageElement) { return false }
-        if hasSmallDeclaredDimensions(imageElement) { return false }
-        if hasSmallSizesAttribute(imageElement) { return false }
-        if hasNonContentImageClasses(element) || hasNonContentImageClasses(imageElement) {
-            return false
-        }
-        if isInsideAuthorLink(element) { return false }
-        return true
-    }
-
     private static func resolvedImageElement(from element: Element) -> Element {
         if element.tagName().lowercased() == "picture",
            let nested = try? element.select("img, amp-img").first() {
@@ -109,24 +183,11 @@ public nonisolated extension HTMLContentExtractor {
         return false
     }
 
-    private static func hasSmallDeclaredDimensions(_ element: Element) -> Bool {
+    private static func isTrackingPixelDimensions(_ element: Element) -> Bool {
         let widthValue = parsePixelAttribute("width", on: element)
         let heightValue = parsePixelAttribute("height", on: element)
-        if let widthValue, let heightValue {
-            if max(widthValue, heightValue) <= elementSmallSquareLimit {
-                return true
-            }
-            if min(widthValue, heightValue) <= elementTinyAxisLimit {
-                return true
-            }
-            return false
-        }
-        if let widthValue, widthValue <= elementSmallSingleAxisLimit {
-            return true
-        }
-        if let heightValue, heightValue <= elementSmallSingleAxisLimit {
-            return true
-        }
+        if let widthValue, widthValue <= 1 { return true }
+        if let heightValue, heightValue <= 1 { return true }
         return false
     }
 
@@ -137,26 +198,6 @@ public nonisolated extension HTMLContentExtractor {
         let numeric = trimmed.hasSuffix("px") ? String(trimmed.dropLast(2)) : trimmed
         guard let parsed = Double(numeric), parsed > 0 else { return nil }
         return Int(parsed.rounded())
-    }
-
-    private static func hasSmallSizesAttribute(_ element: Element) -> Bool {
-        guard let raw = try? element.attr("sizes") else { return false }
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !trimmed.isEmpty else { return false }
-        var maxPixels = 0
-        for entry in trimmed.split(separator: ",") {
-            guard let lengthToken = entry.split(whereSeparator: \.isWhitespace).last else {
-                return false
-            }
-            let lengthString = String(lengthToken)
-            guard lengthString.hasSuffix("px"),
-                  let pixels = Double(lengthString.dropLast(2)),
-                  pixels > 0 else {
-                return false
-            }
-            maxPixels = max(maxPixels, Int(pixels.rounded()))
-        }
-        return maxPixels > 0 && maxPixels <= sizesSmallPixelLimit
     }
 
     private static func hasNonContentImageClasses(_ element: Element) -> Bool {

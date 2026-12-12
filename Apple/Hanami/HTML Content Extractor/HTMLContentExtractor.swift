@@ -148,6 +148,7 @@ public nonisolated final class HTMLContentExtractor {
             promoteInlineEmbeds(in: doc, baseURL: baseURL)
             removeNoise(from: doc, scope: .global)
             let element = try findMainContent(from: doc)
+            removeAuthorCards(from: element, author: excludeAuthor)
             removeAuthorAvatarImages(from: element, author: excludeAuthor)
             let rawParagraphs = try extractParagraphs(from: element,
                                                       baseURL: baseURL,
