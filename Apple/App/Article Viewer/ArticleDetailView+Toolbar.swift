@@ -122,6 +122,12 @@ extension ArticleDetailView {
             translatedSummary = translation.summary
             hasCachedTranslation = translation.title != nil || translation.text != nil
             showingTranslation = hasCachedTranslation
+            #if !os(visionOS)
+            translationController.applyCachedLanguages(
+                sourceIdentifier: translation.sourceLanguage,
+                targetIdentifier: translation.targetLanguage
+            )
+            #endif
         }
         if let summary, !summary.isEmpty {
             hasCachedSummary = true

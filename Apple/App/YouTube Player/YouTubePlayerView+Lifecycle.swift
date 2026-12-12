@@ -49,6 +49,12 @@ extension YouTubePlayerView {
            let cached = try? DatabaseManager.shared.cachedArticleTranslation(for: article.id) {
             if cached.text != nil { hasCachedTranslation = true }
             translatedText = cached.text
+            #if !os(visionOS)
+            translationController.applyCachedLanguages(
+                sourceIdentifier: cached.sourceLanguage,
+                targetIdentifier: cached.targetLanguage
+            )
+            #endif
         }
         if !article.isEphemeral,
            let cached = try? DatabaseManager.shared.cachedArticleSummary(for: article.id),

@@ -98,6 +98,12 @@ extension PodcastEpisodeView {
         if let cached = try? DatabaseManager.shared.cachedArticleTranslation(for: article.id),
            let text = cached.text, !text.isEmpty {
             translatedText = text
+            #if !os(visionOS)
+            translationController.applyCachedLanguages(
+                sourceIdentifier: cached.sourceLanguage,
+                targetIdentifier: cached.targetLanguage
+            )
+            #endif
         }
         isDownloaded = downloadManager.isDownloaded(articleID: article.id)
         await refreshTranscript()

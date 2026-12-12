@@ -51,7 +51,7 @@ struct YouTubePlayerView: View {
     @State var translatedSummary: String?
     @State var isTranslating = false
     #if !os(visionOS)
-    @State var translationConfig: TranslationSession.Configuration?
+    @State var translationController = TranslationBannerController()
     #endif
     @State var showingTranslation = false
     @State var hasCachedTranslation = false
@@ -157,6 +157,25 @@ struct YouTubePlayerView: View {
                 .padding()
             }
             .ignoresSafeArea(.all, edges: [.top])
+            #if !os(visionOS)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if translationController.shouldShowBanner(
+                    isTranslating: isTranslating,
+                    showingTranslation: showingTranslation
+                ) {
+                    TranslationBannerView(
+                        controller: translationController,
+                        isTranslating: isTranslating,
+                        onSelectSource: { selectTranslationSourceLanguage($0) },
+                        onSelectTarget: { selectTranslationTargetLanguage($0) },
+                        onRetry: { triggerTranslation() },
+                        onShowOriginal: { dismissTranslation() }
+                    )
+                    .padding()
+                    .transition(.blurReplace)
+                }
+            }
+            #endif
         }
         .sakuraBackground()
         .navigationBarTitleDisplayMode(.inline)
@@ -258,7 +277,7 @@ struct YouTubePlayerView: View {
             }
         }
         #if !os(visionOS)
-        .translationTask(translationConfig) { session in
+        .translationTask(translationController.configuration) { session in
             await handleTranslation(session: session)
         }
         #endif

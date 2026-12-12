@@ -42,7 +42,7 @@ struct ArticleDetailView: View {
     @State var translatedSummary: String?
     @State var isTranslating = false
     #if !os(visionOS)
-    @State var translationConfig: TranslationSession.Configuration?
+    @State var translationController = TranslationBannerController()
     #endif
     @State var showingTranslation = false
     @State var hasCachedTranslation = false
@@ -164,19 +164,45 @@ struct ArticleDetailView: View {
             await refreshArticleContent()
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if isInsecureArticle {
-                InsecureBannerView(articleURL: article.url)
-                    .padding()
-            } else if isPaywalled {
-                PaywallBannerView(articleURL: article.url)
-                    .padding()
-                    .animation(.smooth.speed(2.0), value: isPaywalled)
-            } else if isChallenged {
-                BotChallengeBannerView {
-                    showingChallengeVerification = true
+            VStack(spacing: 8) {
+                #if !os(visionOS)
+                if translationController.shouldShowBanner(
+                    isTranslating: isTranslating,
+                    showingTranslation: showingTranslation
+                ) {
+                    TranslationBannerView(
+                        controller: translationController,
+                        isTranslating: isTranslating,
+                        onSelectSource: { selectTranslationSourceLanguage($0) },
+                        onSelectTarget: { selectTranslationTargetLanguage($0) },
+                        onRetry: { triggerTranslation() },
+                        onShowOriginal: { dismissTranslation() }
+                    )
+                    .padding(.horizontal)
+                    .padding(.top)
+                    .padding(.bottom, isInsecureArticle || isPaywalled || isChallenged ? 0 : 16)
+                    .transition(.blurReplace)
                 }
-                .padding()
+                #endif
+                if isInsecureArticle {
+                    InsecureBannerView(articleURL: article.url)
+                        .padding()
+                } else if isPaywalled {
+                    PaywallBannerView(articleURL: article.url)
+                        .padding()
+                        .animation(.smooth.speed(2.0), value: isPaywalled)
+                } else if isChallenged {
+                    BotChallengeBannerView {
+                        showingChallengeVerification = true
+                    }
+                    .padding()
+                }
             }
+            .animation(.smooth.speed(2.0), value: showingTranslation)
+            .animation(.smooth.speed(2.0), value: isTranslating)
+            #if !os(visionOS)
+            .animation(.smooth.speed(2.0), value: translationController.isPresented)
+            #endif
         }
         .sakuraBackground()
         .navigationTitle(displayTitle)
@@ -251,7 +277,7 @@ struct ArticleDetailView: View {
             )
         }
         #if !os(visionOS)
-        .translationTask(translationConfig) { session in
+        .translationTask(translationController.configuration) { session in
             await handleTranslation(session: session)
         }
         #endif
