@@ -69,7 +69,7 @@ struct ContentTranslationBanner: View {
         if let sourceLanguage = assistant.sourceLanguage {
             return TranslationLanguageResolver.displayName(for: sourceLanguage)
         }
-        return text("Article.Translation.AutoDetect")
+        return text("Article.Translation.SourceLanguage")
     }
 
     private var targetDisplayName: String {

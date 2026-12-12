@@ -42,7 +42,7 @@ extension PodcastEpisodeView {
     func dismissTranslation() {
         withAnimation(.smooth.speed(2.0)) {
             showingTranslation = false
-            translationController.dismissError()
+            translationController.dismiss()
         }
     }
 

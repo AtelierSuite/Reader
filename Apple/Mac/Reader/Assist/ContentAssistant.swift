@@ -29,9 +29,10 @@ final class ContentAssistant {
     private(set) var sourceLanguage: Locale.Language?
     private(set) var targetLanguage: Locale.Language?
     private(set) var supportedLanguages: [Locale.Language] = []
+    private(set) var isTranslationBannerPresented = false
 
     var showsTranslationBanner: Bool {
-        showingTranslation || isTranslating || translationError != nil
+        isTranslationBannerPresented || showingTranslation || isTranslating || translationError != nil
     }
 
     init(article: Article, translatesTitle: Bool) {
@@ -150,6 +151,7 @@ final class ContentAssistant {
         withAnimation(.smooth.speed(2.0)) {
             showingSummary = false
             showingTranslation = false
+            isTranslationBannerPresented = false
             translationError = nil
         }
     }
@@ -194,7 +196,14 @@ final class ContentAssistant {
             withAnimation(.smooth.speed(2.0)) { showingTranslation = true }
         } catch {
             log("Translation", "failed: \(error)")
-            translationError = TranslationLanguageResolver.failureReason(for: error).localizedMessage
+            let reason = TranslationLanguageResolver.failureReason(for: error)
+            if reason == .unableToIdentifyLanguage {
+                sourceLanguage = nil
+                translationError = nil
+                isTranslationBannerPresented = true
+            } else {
+                translationError = reason.localizedMessage
+            }
         }
     }
 
@@ -228,6 +237,7 @@ final class ContentAssistant {
         overrideSource: Locale.Language? = nil,
         overrideTarget: Locale.Language? = nil
     ) async {
+        isTranslationBannerPresented = true
         translationError = nil
         await loadSupportedLanguagesIfNeeded()
 
@@ -265,19 +275,21 @@ final class ContentAssistant {
         sourceLanguage = resolvedSource
         targetLanguage = resolvedTarget
 
-        if let resolvedSource, let resolvedTarget {
-            if TranslationLanguageResolver.languagesMatch(resolvedSource, resolvedTarget) {
-                translationError = TranslationFailureReason.sameSourceAndTarget.localizedMessage
-                return
-            }
-            let pairSupported = await TranslationLanguageResolver.isPairSupported(
-                from: resolvedSource,
-                to: resolvedTarget
-            )
-            if !pairSupported {
-                translationError = TranslationFailureReason.unsupportedLanguagePairing.localizedMessage
-                return
-            }
+        guard let resolvedSource, let resolvedTarget else {
+            return
+        }
+
+        if TranslationLanguageResolver.languagesMatch(resolvedSource, resolvedTarget) {
+            translationError = TranslationFailureReason.sameSourceAndTarget.localizedMessage
+            return
+        }
+        let pairSupported = await TranslationLanguageResolver.isPairSupported(
+            from: resolvedSource,
+            to: resolvedTarget
+        )
+        if !pairSupported {
+            translationError = TranslationFailureReason.unsupportedLanguagePairing.localizedMessage
+            return
         }
 
         if translationConfiguration == nil

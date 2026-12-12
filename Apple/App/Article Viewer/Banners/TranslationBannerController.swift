@@ -13,9 +13,10 @@ final class TranslationBannerController {
     var targetLanguage: Locale.Language?
     var supportedLanguages: [Locale.Language] = []
     var errorMessage: String?
+    var isPresented = false
 
     func shouldShowBanner(isTranslating: Bool, showingTranslation: Bool) -> Bool {
-        showingTranslation || isTranslating || errorMessage != nil
+        isPresented || showingTranslation || isTranslating || errorMessage != nil
     }
 
     func loadSupportedLanguagesIfNeeded() async {
@@ -50,6 +51,7 @@ final class TranslationBannerController {
         overrideSource: Locale.Language? = nil,
         overrideTarget: Locale.Language? = nil
     ) async {
+        isPresented = true
         errorMessage = nil
         await loadSupportedLanguagesIfNeeded()
 
@@ -79,19 +81,21 @@ final class TranslationBannerController {
         sourceLanguage = resolvedSource
         targetLanguage = resolvedTarget
 
-        if let resolvedSource, let resolvedTarget {
-            if TranslationLanguageResolver.languagesMatch(resolvedSource, resolvedTarget) {
-                errorMessage = TranslationFailureReason.sameSourceAndTarget.localizedMessage
-                return
-            }
-            let pairSupported = await TranslationLanguageResolver.isPairSupported(
-                from: resolvedSource,
-                to: resolvedTarget
-            )
-            if !pairSupported {
-                errorMessage = TranslationFailureReason.unsupportedLanguagePairing.localizedMessage
-                return
-            }
+        guard let resolvedSource, let resolvedTarget else {
+            return
+        }
+
+        if TranslationLanguageResolver.languagesMatch(resolvedSource, resolvedTarget) {
+            errorMessage = TranslationFailureReason.sameSourceAndTarget.localizedMessage
+            return
+        }
+        let pairSupported = await TranslationLanguageResolver.isPairSupported(
+            from: resolvedSource,
+            to: resolvedTarget
+        )
+        if !pairSupported {
+            errorMessage = TranslationFailureReason.unsupportedLanguagePairing.localizedMessage
+            return
         }
 
         if configuration == nil
@@ -118,14 +122,23 @@ final class TranslationBannerController {
 
     func recordError(_ error: Error) {
         log("Translation", "failed: \(error)")
-        errorMessage = TranslationLanguageResolver.failureReason(for: error).localizedMessage
+        let reason = TranslationLanguageResolver.failureReason(for: error)
+        if reason == .unableToIdentifyLanguage {
+            sourceLanguage = nil
+            errorMessage = nil
+            isPresented = true
+            return
+        }
+        errorMessage = reason.localizedMessage
     }
 
-    func dismissError() {
+    func dismiss() {
+        isPresented = false
         errorMessage = nil
     }
 
     func reset() {
+        isPresented = false
         sourceLanguage = nil
         targetLanguage = nil
         errorMessage = nil

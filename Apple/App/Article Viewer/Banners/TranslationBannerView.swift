@@ -11,6 +11,7 @@ struct TranslationBannerView: View {
     let onRetry: () -> Void
     let onShowOriginal: () -> Void
     @Environment(\.colorScheme) private var colorScheme
+    @State private var showingErrorAlert = false
 
     private var hasError: Bool {
         controller.errorMessage != nil && !isTranslating
@@ -21,100 +22,77 @@ struct TranslationBannerView: View {
     }
 
     var body: some View {
-        Group {
-            if hasError {
-                bannerContent
-                    .compatibleGlassEffect(
-                        in: .rect(cornerRadius: 24),
-                        tint: glassTint,
-                        interactive: true
-                    )
-            } else {
-                bannerContent
-                    .compatibleGlassEffect(
-                        in: .capsule,
-                        tint: glassTint,
-                        interactive: true
-                    )
-            }
-        }
-        .foregroundStyle(.white)
-        .task {
-            await controller.loadSupportedLanguagesIfNeeded()
-        }
-    }
-
-    private var bannerContent: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                if isTranslating {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(.white)
-                } else {
-                    Image(systemName: "translate")
+        HStack(spacing: 8) {
+            if isTranslating {
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(.white)
+            } else if hasError {
+                Button {
+                    showingErrorAlert = true
+                } label: {
+                    Image(systemName: "exclamationmark.triangle.fill")
                         .font(.subheadline.weight(.medium))
                 }
-
-                languageMenu(
-                    title: sourceDisplayName,
-                    accessibilityLabel: String(localized: "Article.Translation.SourceLanguage", table: "Articles"),
-                    selectedLanguage: controller.sourceLanguage,
-                    onSelect: onSelectSource
-                )
-
-                Image(systemName: "arrow.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.75))
-
-                languageMenu(
-                    title: targetDisplayName,
-                    accessibilityLabel: String(localized: "Article.Translation.TargetLanguage", table: "Articles"),
-                    selectedLanguage: controller.targetLanguage,
-                    onSelect: onSelectTarget
-                )
-
-                if hasError {
-                    Spacer(minLength: 4)
-                }
-
-                Button(action: onShowOriginal) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.85))
-                }
                 .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Article.ShowOriginal", table: "Articles"))
+            } else {
+                Image(systemName: "translate")
+                    .font(.subheadline.weight(.medium))
             }
 
-            if let errorMessage = controller.errorMessage, !isTranslating {
-                HStack(alignment: .center, spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.caption)
-                    Text(errorMessage)
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.9))
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 4)
-                    Button(String(localized: "Article.Translation.Retry", table: "Articles"), action: onRetry)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .buttonStyle(.plain)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(.white.opacity(0.2), in: .capsule)
-                }
+            languageMenu(
+                title: sourceDisplayName,
+                accessibilityLabel: String(localized: "Article.Translation.SourceLanguage", table: "Articles"),
+                selectedLanguage: controller.sourceLanguage,
+                onSelect: onSelectSource
+            )
+
+            Image(systemName: "arrow.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.75))
+
+            languageMenu(
+                title: targetDisplayName,
+                accessibilityLabel: String(localized: "Article.Translation.TargetLanguage", table: "Articles"),
+                selectedLanguage: controller.targetLanguage,
+                onSelect: onSelectTarget
+            )
+
+            Button(action: onShowOriginal) {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.85))
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Article.ShowOriginal", table: "Articles"))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
+        .compatibleGlassEffect(
+            in: .capsule,
+            tint: glassTint,
+            interactive: true
+        )
+        .foregroundStyle(.white)
+        .alert(
+            String(localized: "Article.Translate", table: "Articles"),
+            isPresented: $showingErrorAlert
+        ) {
+            Button(String(localized: "Article.Translation.Retry", table: "Articles"), action: onRetry)
+            Button(String(localized: "Shared.OK"), role: .cancel) {}
+        } message: {
+            Text(controller.errorMessage ?? "")
+        }
+        .task {
+            await controller.loadSupportedLanguagesIfNeeded()
+        }
     }
 
     private var sourceDisplayName: String {
         if let sourceLanguage = controller.sourceLanguage {
             return TranslationLanguageResolver.displayName(for: sourceLanguage)
         }
-        return String(localized: "Article.Translation.AutoDetect", table: "Articles")
+        return String(localized: "Article.Translation.SourceLanguage", table: "Articles")
     }
 
     private var targetDisplayName: String {
@@ -130,7 +108,8 @@ struct TranslationBannerView: View {
         selectedLanguage: Locale.Language?,
         onSelect: @escaping (Locale.Language) -> Void
     ) -> some View {
-        Menu {
+        let isSelected = selectedLanguage != nil
+        return Menu {
             ForEach(controller.supportedLanguages, id: \.minimalIdentifier) { language in
                 Button {
                     onSelect(language)
@@ -146,16 +125,16 @@ struct TranslationBannerView: View {
         } label: {
             HStack(spacing: 4) {
                 Text(title)
-                    .font(.subheadline.weight(.medium))
+                    .font(.subheadline.weight(isSelected ? .medium : .regular))
                     .lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.75))
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(.white.opacity(isSelected ? 1.0 : 0.72))
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
-            .background(.white.opacity(0.18), in: .capsule)
+            .background(.white.opacity(isSelected ? 0.18 : 0.10), in: .capsule)
         }
         .disabled(isTranslating || controller.supportedLanguages.isEmpty)
         .accessibilityLabel(accessibilityLabel)
