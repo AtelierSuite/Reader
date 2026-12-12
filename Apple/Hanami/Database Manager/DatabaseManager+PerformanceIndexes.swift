@@ -8,8 +8,12 @@ nonisolated extension DatabaseManager {
 
     func scheduleBackgroundMaintenance() {
         Task.detached(priority: .utility) { [self] in
-            createPerformanceIndexes()
-            trimImageCacheToLimit()
+            await withBackgroundActivity(reason: "database-maintenance") {
+                guard !Task.isCancelled else { return }
+                self.createPerformanceIndexes()
+                guard !Task.isCancelled else { return }
+                self.trimImageCacheToLimit()
+            }
         }
     }
 

@@ -178,7 +178,11 @@ public nonisolated final class DatabaseManager: @unchecked Sendable {
         guard stored < current else { return }
         defaults.set(current, forKey: key)
         Task.detached(priority: .utility) { [weak self] in
-            try? self?.invalidateSimilarContentCache()
+            guard let databaseManager = self else { return }
+            await withBackgroundActivity(reason: "similar-content-cache-invalidation") {
+                guard !Task.isCancelled else { return }
+                try? databaseManager.invalidateSimilarContentCache()
+            }
         }
     }
 

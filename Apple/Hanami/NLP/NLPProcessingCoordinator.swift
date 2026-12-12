@@ -31,12 +31,31 @@ public enum NLPProcessingCoordinator {
         let startTime = Date()
         log("NLPCoordinator", "processNewArticlesIfEnabled: starting")
 
-        await Task.detached(priority: .utility) {
+        await runUnprocessedBatch(
+            database: database,
+            since: sevenDaysAgo,
+            startTime: startTime,
+            onBegin: onBegin,
+            onProgress: onProgress
+        )
+    }
+
+    @concurrent
+    private nonisolated static func runUnprocessedBatch(
+        database: DatabaseManager,
+        since sevenDaysAgo: Date,
+        startTime: Date,
+        onBegin: @escaping @Sendable (Int) async -> Void,
+        onProgress: @escaping @Sendable (Int) async -> Void
+    ) async {
+        await withBackgroundActivity(reason: "nlp-processing") {
+            guard !Task.isCancelled else { return }
             let toProcess = (try? database.unprocessedNLPArticles(since: sevenDaysAgo, limit: 200)) ?? []
 
             log("NLPCoordinator", "processNewArticlesIfEnabled: \(toProcess.count) articles to process")
 
             await onBegin(toProcess.count)
+            guard !Task.isCancelled else { return }
 
             let requests = toProcess.map {
                 NLPArticleProcessor.Request(
@@ -47,7 +66,7 @@ public enum NLPProcessingCoordinator {
 
             let elapsed = Date().timeIntervalSince(startTime)
             log("NLPCoordinator", "processNewArticlesIfEnabled: finished \(toProcess.count) articles in \(String(format: "%.2f", elapsed))s")
-        }.value
+        }
     }
 
     /// Processes the given article IDs inline as part of a per-feed refresh pipeline.

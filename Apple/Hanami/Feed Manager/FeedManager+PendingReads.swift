@@ -60,9 +60,11 @@ public extension FeedManager {
         unflushedReadIDs.removeAll()
         readMaskRevision += 1
 
-        let dbm = database
+        let databaseManager = database
         Task.detached(priority: .utility) {
-            try? dbm.markArticlesRead(ids: idArray, read: true)
+            await withBackgroundActivity(reason: "flush-pending-reads") {
+                try? databaseManager.markArticlesRead(ids: idArray, read: true)
+            }
         }
     }
 
