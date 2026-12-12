@@ -8,6 +8,11 @@ struct PodcastEpisodeRow: View {
     private let audioPlayer = AudioPlayer.shared
     private let downloadManager = PodcastDownloadManager.shared
     private let networkMonitor = NetworkMonitor.shared
+    @AppStorage(DisplayStyleOptions.storageKey(for: .podcast)) private var styleOptions = DisplayStyleOptions()
+
+    private var showsArtwork: Bool { styleOptions.showThumbnail ?? true }
+    private var showsDownloadButton: Bool { styleOptions.showDownloadButton ?? true }
+    private var summaryLineLimit: Int { styleOptions.resolvedSummaryLineSelection(default: 0) }
 
     private nonisolated static let episodeDateStyle = Date.FormatStyle(
         date: .abbreviated,
@@ -32,21 +37,23 @@ struct PodcastEpisodeRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            if let imageURL = article.imageURL, let url = URL(string: imageURL) {
-                CachedAsyncImage(url: url, maxPixelSize: 180) {
+            if showsArtwork {
+                if let imageURL = article.imageURL, let url = URL(string: imageURL) {
+                    CachedAsyncImage(url: url, maxPixelSize: 180) {
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(.secondary.opacity(0.15))
+                    }
+                    .frame(width: 60, height: 60)
+                    .clipShape(.rect(cornerRadius: 8))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 8)
+                            .strokeBorder(.primary.opacity(0.2), lineWidth: 0.5)
+                    }
+                } else {
                     RoundedRectangle(cornerRadius: 8)
                         .fill(.secondary.opacity(0.15))
+                        .frame(width: 60, height: 60)
                 }
-                .frame(width: 60, height: 60)
-                .clipShape(.rect(cornerRadius: 8))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 8)
-                        .strokeBorder(.primary.opacity(0.2), lineWidth: 0.5)
-                }
-            } else {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(.secondary.opacity(0.15))
-                    .frame(width: 60, height: 60)
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -63,6 +70,13 @@ struct PodcastEpisodeRow: View {
                     .foregroundStyle(feedManager.isRead(article) ? .secondary : .primary)
                     .lineLimit(2)
 
+                if summaryLineLimit > 0, article.hasMeaningfulSummary, let summary = article.summary {
+                    SummaryText(summary: summary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(summaryLineLimit)
+                }
+
                 if let duration = article.duration {
                     Text(formatDuration(duration))
                         .font(.caption)
@@ -73,7 +87,9 @@ struct PodcastEpisodeRow: View {
             Spacer(minLength: 0)
 
             if article.isPodcastEpisode {
-                PodcastDownloadButton(article: article, size: 32, lineWidth: 3)
+                if showsDownloadButton {
+                    PodcastDownloadButton(article: article, size: 32, lineWidth: 3)
+                }
                 Button {
                     handlePlay()
                 } label: {

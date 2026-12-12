@@ -8,6 +8,11 @@ struct PodcastStyleView: View {
     let articles: [Article]
     var onLoadMore: (() -> Void)?
     var headerView: AnyView?
+    @AppStorage(DisplayStyleOptions.storageKey(for: .podcast)) private var styleOptions = DisplayStyleOptions()
+
+    private var swapsSwipeActions: Bool {
+        styleOptions.swapSwipeActions ?? false
+    }
 
     var body: some View {
         List {
@@ -19,23 +24,12 @@ struct PodcastStyleView: View {
             }
             ForEach(articles) { article in
                 ZStack {
-                    if let iPadArticleSelection {
-                        Button {
-                            feedManager.markRead(article)
-                            iPadArticleSelection.wrappedValue = article
-                        } label: {
-                            EmptyView()
-                        }
-                        .opacity(0)
-                    } else {
-                        Button {
-                            feedManager.markRead(article)
-                            MediaPresenter.shared.presentPodcast(article)
-                        } label: {
-                            EmptyView()
-                        }
-                        .opacity(0)
+                    Button {
+                        handleRowTap(for: article)
+                    } label: {
+                        EmptyView()
                     }
+                    .opacity(0)
 
                     PodcastEpisodeRow(article: article)
                         .markReadOnScroll(article: article)
@@ -45,9 +39,22 @@ struct PodcastStyleView: View {
                 .listRowSeparator(.hidden, edges: .top)
                 .listRowSeparator(.visible, edges: .bottom)
                 .swipeActions(edge: .leading) {
-                    ArticleReadSwipeButton(
-                        article: article, readSymbol: "arrow.uturn.backward", unreadSymbol: "checkmark"
-                    )
+                    if swapsSwipeActions {
+                        ArticleBookmarkSwipeButton(article: article)
+                    } else {
+                        ArticleReadSwipeButton(
+                            article: article, readSymbol: "arrow.uturn.backward", unreadSymbol: "checkmark"
+                        )
+                    }
+                }
+                .swipeActions(edge: .trailing) {
+                    if swapsSwipeActions {
+                        ArticleReadSwipeButton(
+                            article: article, readSymbol: "arrow.uturn.backward", unreadSymbol: "checkmark"
+                        )
+                    } else {
+                        ArticleBookmarkSwipeButton(article: article)
+                    }
                 }
                 .contextMenu {
                     ArticleReadMenuButton(article: article, labelStyle: .playedUnplayed)
@@ -68,5 +75,44 @@ struct PodcastStyleView: View {
         .listStyle(.plain)
         .trackScrollActivity()
         .loadsMoreNearEnd(onLoadMore)
+    }
+
+    private func handleRowTap(for article: Article) {
+        if styleOptions.resolvedPodcastTapAction == .play, article.isPodcastEpisode {
+            let audioPlayer = AudioPlayer.shared
+            if audioPlayer.currentArticleID == article.id {
+                audioPlayer.togglePlayPause()
+                return
+            }
+            let playbackURL: URL?
+            if let localURL = PodcastDownloadManager.shared.localFileURL(for: article.id) {
+                playbackURL = localURL
+            } else if let audioURLString = article.audioURL {
+                playbackURL = URL(string: audioURLString)
+            } else {
+                playbackURL = nil
+            }
+            if let playbackURL {
+                feedManager.markRead(article)
+                let feed = feedManager.feed(forArticle: article)
+                audioPlayer.play(
+                    url: playbackURL,
+                    articleID: article.id,
+                    feedID: article.feedID,
+                    episodeTitle: article.displayTitle,
+                    feedTitle: feed?.title ?? "",
+                    artworkURL: article.imageURL,
+                    feedIconURL: feed?.iconURL,
+                    episodeDuration: article.duration
+                )
+                return
+            }
+        }
+        feedManager.markRead(article)
+        if let iPadArticleSelection {
+            iPadArticleSelection.wrappedValue = article
+        } else {
+            MediaPresenter.shared.presentPodcast(article)
+        }
     }
 }

@@ -23,6 +23,14 @@ struct DisplayStyleOptionsControls: View {
             MasonryStyleOptionsView()
         case .grid:
             GridStyleOptionsView()
+        case .photos:
+            PhotosStyleOptionsView()
+        case .video:
+            VideoStyleOptionsView()
+        case .podcast:
+            PodcastStyleOptionsView()
+        case .cards:
+            CardsStyleOptionsView()
         default:
             if style.defaultTitleLines != nil {
                 DisplayStyleTitleLinesPicker(style: style)

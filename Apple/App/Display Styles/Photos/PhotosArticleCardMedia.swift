@@ -8,6 +8,8 @@ struct PhotosArticleCardMedia: View {
     let maxPixelSize: CGFloat
     @Binding var photoImage: UIImage?
     @Binding var imageAspectRatio: CGFloat?
+    var aspectCap: ImageAspectRatioOption = .portrait
+    var onDoubleTap: (() -> Void)?
     @State private var currentPage: Int = 0
 
     private static let minimumAspectRatio: CGFloat = 4.0 / 5.0
@@ -20,12 +22,22 @@ struct PhotosArticleCardMedia: View {
 
     // Manga and illustration pages are tall, and cropping them to 4:5 cuts panels off.
     private var minimumAspectRatio: CGFloat {
-        let showsWholePages = feedManager.feed(forArticle: article).map { PixivProvider.isFeedURL($0.url) } ?? false
-        return showsWholePages ? Self.minimumPageAspectRatio : Self.minimumAspectRatio
+        switch aspectCap {
+        case .square:
+            return 1.0
+        case .original:
+            return 0.25
+        default:
+            let showsWholePages = feedManager.feed(forArticle: article).map { PixivProvider.isFeedURL($0.url) } ?? false
+            return showsWholePages ? Self.minimumPageAspectRatio : Self.minimumAspectRatio
+        }
     }
 
     private var effectiveAspectRatio: CGFloat {
-        max(imageAspectRatio ?? Self.minimumAspectRatio, minimumAspectRatio)
+        if aspectCap == .square {
+            return 1.0
+        }
+        return max(imageAspectRatio ?? Self.minimumAspectRatio, minimumAspectRatio)
     }
 
     var body: some View {
@@ -79,35 +91,39 @@ struct PhotosArticleCardMedia: View {
     }
 
     private func singleImageView(_ image: UIImage?) -> some View {
-        Color.clear
-            .aspectRatio(effectiveAspectRatio, contentMode: .fit)
-            .overlay {
-                if let image {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .debugLayout()
-                } else {
-                    Rectangle()
-                        .fill(.secondary.opacity(0.1))
+        ArticleLink(article: article, label: {
+            Color.clear
+                .aspectRatio(effectiveAspectRatio, contentMode: .fit)
+                .overlay {
+                    if let image {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .debugLayout()
+                    } else {
+                        Rectangle()
+                            .fill(.secondary.opacity(0.1))
+                    }
                 }
-            }
-            .frame(maxWidth: .infinity)
-            .clipped()
-            .allowsHitTesting(false)
-            .overlay {
-                if article.url.contains("/reel/") {
-                    ArticleLink(article: article, label: {
+                .frame(maxWidth: .infinity)
+                .clipped()
+                .overlay {
+                    if article.url.contains("/reel/") {
                         Image(systemName: "play.fill")
                             .font(.title)
                             .foregroundStyle(.white)
                             .padding(16)
                             .background(.black.opacity(0.45), in: .circle)
-                    })
-                    .buttonStyle(.plain)
+                    }
                 }
+        })
+        .buttonStyle(.plain)
+        .simultaneousGesture(
+            TapGesture(count: 2).onEnded {
+                onDoubleTap?()
             }
-            .padding(.bottom, 10)
-            .transition(.opacity)
+        )
+        .padding(.bottom, 10)
+        .transition(.opacity)
     }
 }
