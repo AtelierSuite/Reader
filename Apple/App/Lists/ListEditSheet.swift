@@ -13,8 +13,21 @@ struct ListEditSheet: View {
     @State private var useDefaultDisplayStyle: Bool = true
     @State private var selectedStyle: FeedDisplayStyle = .inbox
     @State private var selectedFeedIDs: Set<Int64> = []
+    @State private var feedSearchText = ""
     @State private var hasInitialized = false
     @FocusState private var isNameFieldFocused: Bool
+
+    private var trimmedFeedSearchText: String {
+        feedSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var filteredFeeds: [Feed] {
+        guard !trimmedFeedSearchText.isEmpty else { return feedManager.feeds }
+        return feedManager.feeds.filter { feed in
+            feed.title.localizedCaseInsensitiveContains(trimmedFeedSearchText)
+                || feed.domain.localizedCaseInsensitiveContains(trimmedFeedSearchText)
+        }
+    }
 
     private var resolvedDisplayStyle: String? {
         useDefaultDisplayStyle ? nil : selectedStyle.rawValue
@@ -110,29 +123,37 @@ struct ListEditSheet: View {
                             Text(String(localized: "ListEdit.Feeds.Empty", table: "Lists"))
                                 .foregroundStyle(.secondary)
                         } else {
-                            ForEach(feedManager.feeds) { feed in
-                                Button {
-                                    if selectedFeedIDs.contains(feed.id) {
-                                        selectedFeedIDs.remove(feed.id)
-                                    } else {
-                                        selectedFeedIDs.insert(feed.id)
-                                    }
-                                } label: {
-                                    HStack(spacing: 12) {
-                                        FeedIcon(feed: feed, size: 28, cornerRadius: 6)
-                                        Text(feed.title)
-                                            .font(.body)
-                                            .lineLimit(1)
-                                            .foregroundStyle(.primary)
-                                        Spacer()
+                            SheetSearchField(
+                                text: $feedSearchText,
+                                prompt: String(localized: "FeedList.SearchPrompt", table: "Feeds")
+                            )
+                            if filteredFeeds.isEmpty {
+                                ContentUnavailableView.search(text: trimmedFeedSearchText)
+                            } else {
+                                ForEach(filteredFeeds) { feed in
+                                    Button {
                                         if selectedFeedIDs.contains(feed.id) {
-                                            Image(systemName: "checkmark")
-                                                .foregroundStyle(.accent)
+                                            selectedFeedIDs.remove(feed.id)
+                                        } else {
+                                            selectedFeedIDs.insert(feed.id)
                                         }
+                                    } label: {
+                                        HStack(spacing: 12) {
+                                            FeedIcon(feed: feed, size: 28, cornerRadius: 6)
+                                            Text(feed.title)
+                                                .font(.body)
+                                                .lineLimit(1)
+                                                .foregroundStyle(.primary)
+                                            Spacer()
+                                            if selectedFeedIDs.contains(feed.id) {
+                                                Image(systemName: "checkmark")
+                                                    .foregroundStyle(.accent)
+                                            }
+                                        }
+                                        .contentShape(.rect)
                                     }
-                                    .contentShape(.rect)
+                                    .buttonStyle(.plain)
                                 }
-                                .buttonStyle(.plain)
                             }
                         }
                     }
