@@ -23,8 +23,29 @@ struct ScrollArticlePage: View {
     @State private var isCircleIcon = false
     @State private var backgroundImage: UIImage?
     @State private var expandedArticle: Article?
+    @AppStorage(DisplayStyleOptions.storageKey(for: .scroll)) private var styleOptions = DisplayStyleOptions()
 
     @Namespace private var headerNamespace
+
+    private var blurHeightFraction: CGFloat {
+        CGFloat(styleOptions.resolvedMediaSize.scrollBlurFraction)
+    }
+
+    private var summaryLineSelection: Int {
+        styleOptions.resolvedSummaryLineSelection(default: 5)
+    }
+
+    private var showsSideButtons: Bool {
+        styleOptions.showActionBar ?? true
+    }
+
+    private var showsFeedName: Bool {
+        styleOptions.showFeedName ?? false
+    }
+
+    private var showsDate: Bool {
+        styleOptions.showDate ?? false
+    }
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -33,7 +54,7 @@ struct ScrollArticlePage: View {
                 .clipped()
 
             ScrollStyleProgressiveBlurView()
-                .frame(width: pageSize.width, height: pageSize.height * (isExpanded ? 1.0 : 0.5))
+                .frame(width: pageSize.width, height: pageSize.height * (isExpanded ? 1.0 : blurHeightFraction))
                 .opacity(isExpanded ? 1.0 : 0.6)
                 .allowsHitTesting(false)
 
@@ -162,38 +183,59 @@ struct ScrollArticlePage: View {
                 .contentShape(.rect)
                 .onTapGesture { onTapContent() }
 
-            ScrollActionButtonsColumn(
-                article: article,
-                icon: icon,
-                acronymIcon: acronymIcon,
-                feedName: feedName,
-                isVideoFeed: isVideoFeed,
-                onOpenFeed: {
-                    if let feed, let navigateToFeed {
+            if showsSideButtons {
+                ScrollActionButtonsColumn(
+                    article: article,
+                    icon: icon,
+                    acronymIcon: acronymIcon,
+                    feedName: feedName,
+                    isVideoFeed: isVideoFeed,
+                    onOpenFeed: {
+                        if let feed, let navigateToFeed {
+                            Haptics.impact(.light)
+                            navigateToFeed(feed)
+                        }
+                    },
+                    onOpen: { openArticleURL() },
+                    onCopy: {
                         Haptics.impact(.light)
-                        navigateToFeed(feed)
-                    }
-                },
-                onOpen: { openArticleURL() },
-                onCopy: {
-                    Haptics.impact(.light)
-                    UIPasteboard.general.string = article.url
-                },
-                onToggleBookmark: {
-                    Haptics.impact(.light)
-                    feedManager.toggleBookmark(article)
-                },
-                shareURL: URL(string: article.url)
-            )
+                        UIPasteboard.general.string = article.url
+                    },
+                    onToggleBookmark: {
+                        Haptics.impact(.light)
+                        feedManager.toggleBookmark(article)
+                    },
+                    shareURL: URL(string: article.url)
+                )
+            }
         }
         .padding(.leading, 20)
-        .padding(.trailing, 12)
+        .padding(.trailing, showsSideButtons ? 12 : 20)
         .padding(.bottom, 16 + contextInsets.bottom)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
 
     private var compactTextBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if showsFeedName || showsDate {
+                HStack(spacing: 6) {
+                    if showsFeedName, let feedName {
+                        Text(feedName)
+                            .fontWeight(.semibold)
+                            .lineLimit(1)
+                    }
+                    if showsFeedName && showsDate && feedName != nil && article.publishedDate != nil {
+                        Text("·")
+                    }
+                    if showsDate, let date = article.publishedDate {
+                        RelativeTimeText(date: date)
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.85))
+                .shadow(color: .black.opacity(0.6), radius: 3, y: 1)
+            }
+
             Text(article.displayTitle)
                 .font(.body.weight(.bold))
                 .foregroundStyle(.white)
@@ -202,11 +244,11 @@ struct ScrollArticlePage: View {
                 .shadow(color: .black.opacity(0.6), radius: 4, y: 1)
                 .matchedGeometryEffect(id: "headerTitle", in: headerNamespace)
 
-            if let summary = article.summary, !summary.isEmpty {
+            if summaryLineSelection != 0, let summary = article.summary, !summary.isEmpty {
                 SummaryText(summary: summary)
                     .font(.body)
                     .foregroundStyle(.white.opacity(0.9))
-                    .lineLimit(5)
+                    .lineLimit(summaryLineSelection < 0 ? nil : summaryLineSelection)
                     .multilineTextAlignment(.leading)
                     .shadow(color: .black.opacity(0.6), radius: 4, y: 1)
             }
@@ -214,7 +256,7 @@ struct ScrollArticlePage: View {
     }
 
     private func openArticleURL() {
-        feedManager.markReadOnScroll(article)
+        feedManager.markRead(article)
         if article.isYouTubeURL {
             YouTubeHelper.openInApp(url: article.url)
             return

@@ -60,10 +60,7 @@ nonisolated extension MastodonProvider {
         if spoilerText.isEmpty {
             return cleanedText.isEmpty ? nil : cleanedText
         }
-        if cleanedText.isEmpty {
-            return spoilerText
-        }
-        return "\(spoilerText)\n\n\(cleanedText)"
+        return "{{SPOILER}}\(ArticleMarker.escape(spoilerText)){{/SPOILER}}"
     }
 
     private static func makeContentHTML(
@@ -71,17 +68,16 @@ nonisolated extension MastodonProvider {
         spoilerText: String,
         mediaAttachments: [MastodonMediaAttachment]
     ) -> String? {
-        var html = ""
-        if !spoilerText.isEmpty {
-            html += "<p><strong>\(htmlEscape(spoilerText))</strong></p>"
-        }
-        html += rawHTML
+        var bodyHTML = rawHTML
         for attachment in mediaAttachments where attachment.type == "image" {
             guard let sourceURL = attachment.url ?? attachment.previewURL else { continue }
             let altText = attachment.description ?? ""
-            html += "<figure><img src=\"\(htmlEscape(sourceURL))\" alt=\"\(htmlEscape(altText))\"></figure>"
+            bodyHTML += "<figure><img src=\"\(htmlEscape(sourceURL))\" alt=\"\(htmlEscape(altText))\"></figure>"
         }
-        return html.isEmpty ? nil : html
+        if !spoilerText.isEmpty {
+            return "<details class=\"sakura-spoiler\"><summary>\(htmlEscape(spoilerText))</summary>\(bodyHTML)</details>"
+        }
+        return bodyHTML.isEmpty ? nil : bodyHTML
     }
 
     private static func htmlEscape(_ value: String) -> String {

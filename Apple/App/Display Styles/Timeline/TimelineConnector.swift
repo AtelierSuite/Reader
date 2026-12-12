@@ -6,6 +6,7 @@ struct TimelineConnector: View {
     let isFirst: Bool
     let isLast: Bool
     let isRead: Bool
+    var dotColor: Color = .blue
 
     private static let dotSize: CGFloat = 10
     private static let dotCenterY: CGFloat = 19
@@ -15,7 +16,7 @@ struct TimelineConnector: View {
             connectorLine(isVisible: !isFirst)
                 .frame(height: Self.dotCenterY - Self.dotSize / 2)
             Circle()
-                .fill(isRead ? Color.blue.opacity(0.3) : Color.blue)
+                .fill(isRead ? dotColor.opacity(0.3) : dotColor)
                 .frame(width: Self.dotSize, height: Self.dotSize)
             connectorLine(isVisible: !isLast)
                 .frame(maxHeight: .infinity)

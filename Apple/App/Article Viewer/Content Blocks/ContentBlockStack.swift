@@ -65,18 +65,36 @@ struct ContentBlockStack: View {
                 )
             case .math(let latex):
                 MathBlockView(latex: latex)
+            case .spoiler(let label, let content):
+                SpoilerBlockView(
+                    label: label,
+                    content: content,
+                    textStyle: textStyle,
+                    font: font,
+                    imageNamespace: imageNamespace,
+                    onImageTap: onImageTap,
+                    onLinkTap: onLinkTap
+                )
             }
         }
     }
 
     @ViewBuilder
     private func textView(_ content: String) -> some View {
-        switch textStyle {
-        case .primary:
-            SelectableText(content, font: font, onLinkTap: onLinkTap)
-        case .white:
-            SelectableText(content, font: font, textColor: .white, onLinkTap: onLinkTap)
+        if InlineImageMarkup.containsInlineImages(content) {
+            InlineImageText(text: content, lineHeight: font.lineHeight)
+                .font(Font(font))
+                .foregroundStyle(textStyle == .white ? .white : .primary)
+                .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            switch textStyle {
+            case .primary:
+                SelectableText(content, font: font, onLinkTap: onLinkTap)
+            case .white:
+                SelectableText(content, font: font, textColor: .white, onLinkTap: onLinkTap)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 }

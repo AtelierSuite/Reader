@@ -107,6 +107,8 @@ struct FeedStyleView: View {
 
     @ViewBuilder
     private func rowContextMenu(for article: Article) -> some View {
+        ArticleReadMenuButton(article: article)
+        ArticleBookmarkMenuButton(article: article)
         ArticleGoToFeedMenuButton(article: article)
         BookmarkMenuItems(article: article)
     }

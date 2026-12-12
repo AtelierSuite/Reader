@@ -10,6 +10,7 @@ struct PhotosArticleCardHeader: View {
     let icon: UIImage?
     let acronymIcon: UIImage?
     let skipIconInset: Bool
+    var showUnreadDot: Bool = true
 
     var body: some View {
         let isRead = feedManager.isRead(article)
@@ -33,7 +34,7 @@ struct PhotosArticleCardHeader: View {
 
             Spacer()
 
-            if !isRead {
+            if showUnreadDot && !isRead {
                 UnreadDotView(isRead: isRead)
             }
 

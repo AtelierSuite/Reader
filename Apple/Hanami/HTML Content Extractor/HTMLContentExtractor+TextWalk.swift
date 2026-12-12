@@ -7,22 +7,31 @@ nonisolated extension HTMLContentExtractor {
         from element: Element,
         baseURL: URL?
     ) -> (text: String, hasPlaceholders: Bool) {
-        var walker = DOMTextWalker(baseURL: baseURL)
+        let hasTextInContainer = !((try? element.text()) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .isEmpty
+        var walker = DOMTextWalker(baseURL: baseURL, hasSurroundingText: hasTextInContainer)
         walker.walkChildren(of: element)
         return (walker.output, walker.hasPlaceholders)
     }
 
     private struct DOMTextWalker {
         private static let maxDepth = 256
+        private static let inlineEmojiClasses: Set<String> = [
+            "emoji", "custom_emoji", "custom-emoji", "emojione", "twemoji", "g-emoji", "wp-smiley"
+        ]
+        private static let maxInlineImagePixels: Double = 48
 
         let baseURL: URL?
+        let hasSurroundingText: Bool
         var output = ""
         var hasPlaceholders = false
         private var lastWasSpace = true
         private var consecutiveBreaks = 0
 
-        init(baseURL: URL?) {
+        init(baseURL: URL?, hasSurroundingText: Bool = false) {
             self.baseURL = baseURL
+            self.hasSurroundingText = hasSurroundingText
         }
 
         mutating func walkChildren(of element: Element, depth: Int = 0) {
@@ -116,15 +125,61 @@ nonisolated extension HTMLContentExtractor {
         private mutating func appendImage(from element: Element) {
             guard let rawSource = HTMLContentExtractor.bestImageURL(from: element),
                   !rawSource.isEmpty,
-                  HTMLContentExtractor.isLikelyContentImage(rawSource, element: element),
                   let resolved = HTMLContentExtractor.resolveURL(rawSource, against: baseURL) else {
                 return
             }
+            if Self.isInlineImage(element, hasSurroundingText: hasSurroundingText) {
+                let altText = ((try? element.attr("alt")) ?? "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                    .replacingOccurrences(of: "|", with: "")
+                hasPlaceholders = true
+                output.append(HTMLContentExtractor.inlineImgOpenPlaceholder)
+                output.append(resolved)
+                if !altText.isEmpty {
+                    output.append("|")
+                    output.append(ArticleMarker.escape(altText))
+                }
+                output.append(HTMLContentExtractor.inlineImgClosePlaceholder)
+                lastWasSpace = false
+                return
+            }
+            guard HTMLContentExtractor.isLikelyContentImage(rawSource, element: element) else { return }
             hasPlaceholders = true
             output.append(HTMLContentExtractor.imgOpenPlaceholder)
             output.append(resolved)
             output.append(HTMLContentExtractor.imgClosePlaceholder)
             lastWasSpace = false
+        }
+
+        private static func isInlineImage(_ element: Element, hasSurroundingText: Bool) -> Bool {
+            let classTokens = ((try? element.className()) ?? "")
+                .lowercased()
+                .split(whereSeparator: \.isWhitespace)
+                .map(String.init)
+            if classTokens.contains(where: { inlineEmojiClasses.contains($0) }) {
+                return true
+            }
+            guard hasSurroundingText else { return false }
+            let widthAttr = ((try? element.attr("width")) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let heightAttr = ((try? element.attr("height")) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let widthValue = parsePixelDimension(widthAttr)
+            let heightValue = parsePixelDimension(heightAttr)
+            if let widthValue, let heightValue, widthValue <= 2 && heightValue <= 2 {
+                return false
+            }
+            if let widthValue, widthValue > 2, widthValue <= maxInlineImagePixels {
+                return true
+            }
+            if let heightValue, heightValue > 2, heightValue <= maxInlineImagePixels {
+                return true
+            }
+            return false
+        }
+
+        private static func parsePixelDimension(_ rawValue: String) -> Double? {
+            guard !rawValue.isEmpty else { return nil }
+            let trimmed = rawValue.lowercased().replacingOccurrences(of: "px", with: "")
+            return Double(trimmed)
         }
 
         private mutating func appendAnchor(_ anchor: Element) {

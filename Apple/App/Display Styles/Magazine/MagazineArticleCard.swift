@@ -12,13 +12,24 @@ struct MagazineArticleCard: View {
     @State private var isVideoFeed = false
     @State private var isCircleIcon = false
     @State private var shouldCenterImage = false
+    @AppStorage(DisplayStyleOptions.storageKey(for: .magazine)) private var styleOptions = DisplayStyleOptions()
+
+    private var showsFeedIcon: Bool { styleOptions.showFeedIcon ?? true }
+    private var showsFeedName: Bool { styleOptions.showFeedName ?? false }
+    private var showsDate: Bool { styleOptions.showDate ?? true }
+    private var overlaysText: Bool { styleOptions.overlayText ?? false }
+    private var summaryLineLimit: Int { styleOptions.resolvedSummaryLineSelection(default: 0) }
+    private var imageRatio: CGFloat {
+        CGFloat(styleOptions.resolvedImageAspectRatio(default: .standard).widthToHeightRatio ?? (4.0 / 3.0))
+    }
 
     var body: some View {
+        let isRead = feedManager.isRead(article)
         VStack(alignment: .leading, spacing: 6) {
             ZStack(alignment: .bottomLeading) {
                 if let imageURL = article.imageURL, let url = URL(string: imageURL) {
                     Color.clear
-                        .frame(height: 120)
+                        .aspectRatio(imageRatio, contentMode: .fit)
                         .overlay {
                             CachedAsyncImage(url: url, maxPixelSize: 800,
                                              alignment: shouldCenterImage ? .center : .top) {
@@ -26,6 +37,7 @@ struct MagazineArticleCard: View {
                                     .fill(.secondary.opacity(0.15))
                             }
                         }
+                        .blur(radius: article.hasSpoiler ? 16 : 0)
                         .clipped()
                         .clipShape(.rect(cornerRadius: 12))
                         .overlay {
@@ -36,16 +48,31 @@ struct MagazineArticleCard: View {
                     magazineFallbackBackground
                 }
 
-                if let icon = icon {
-                    IconImage(icon, size: 20, cornerRadius: 4,
-                                 circle: isVideoFeed, skipInset: skipIconInset)
-                        .padding(6)
-                } else if let acronymIcon {
-                    IconImage(acronymIcon, size: 20, cornerRadius: 4,
-                                 circle: isVideoFeed, skipInset: true)
-                        .padding(6)
-                } else if let feedName {
-                    InitialsAvatarView(feedName, size: 20, circle: isVideoFeed, cornerRadius: 4)
+                if overlaysText {
+                    LinearGradient(
+                        colors: [.black.opacity(0.75), .black.opacity(0.2), .clear],
+                        startPoint: .bottom,
+                        endPoint: .top
+                    )
+                    .clipShape(.rect(cornerRadius: 12))
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        if showsFeedIcon {
+                            feedIconOverlay
+                        }
+                        Text(article.displayTitle)
+                            .font(.subheadline)
+                            .fontWeight(isRead ? .regular : .semibold)
+                            .lineLimit(styleOptions.resolvedTitleLines(for: .magazine) ?? 2)
+                            .multilineTextAlignment(.leading)
+                            .foregroundStyle(.white.opacity(isRead ? 0.7 : 1.0))
+                        if showsFeedName || showsDate {
+                            metadataOverlayRow
+                        }
+                    }
+                    .padding(10)
+                } else if showsFeedIcon {
+                    feedIconOverlay
                         .padding(6)
                 }
             }
@@ -57,21 +84,41 @@ struct MagazineArticleCard: View {
                     .shadow(color: .black.opacity(0.05), radius: 2, y: 1)
             }
 
-            HStack(spacing: 4) {
-                Text(article.displayTitle)
-                    .font(.subheadline)
-                    .fontWeight(feedManager.isRead(article) ? .regular : .semibold)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                    .foregroundStyle(feedManager.isRead(article) ? .secondary : .primary)
+            if !overlaysText {
+                HStack(spacing: 4) {
+                    Text(article.displayTitle)
+                        .font(.subheadline)
+                        .fontWeight(isRead ? .regular : .semibold)
+                        .lineLimit(styleOptions.resolvedTitleLines(for: .magazine) ?? 2)
+                        .multilineTextAlignment(.leading)
+                        .foregroundStyle(isRead ? .secondary : .primary)
 
-                Spacer(minLength: 0)
-            }
+                    Spacer(minLength: 0)
+                }
 
-            if let date = article.publishedDate {
-                RelativeTimeText(date: date)
+                if summaryLineLimit > 0, article.hasMeaningfulSummary, let summary = article.summary {
+                    SummaryText(summary: summary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(summaryLineLimit)
+                }
+
+                if showsFeedName || showsDate {
+                    HStack(spacing: 4) {
+                        if showsFeedName, let feedName {
+                            Text(feedName)
+                                .lineLimit(1)
+                        }
+                        if showsFeedName && showsDate && feedName != nil && article.publishedDate != nil {
+                            Text("·")
+                        }
+                        if showsDate, let date = article.publishedDate {
+                            RelativeTimeText(date: date)
+                        }
+                    }
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
+                }
             }
 
             Spacer(minLength: 0)
@@ -93,6 +140,36 @@ struct MagazineArticleCard: View {
         }
     }
 
+    @ViewBuilder
+    private var feedIconOverlay: some View {
+        if let icon {
+            IconImage(icon, size: 20, cornerRadius: 4,
+                      circle: isVideoFeed, skipInset: skipIconInset)
+        } else if let acronymIcon {
+            IconImage(acronymIcon, size: 20, cornerRadius: 4,
+                      circle: isVideoFeed, skipInset: true)
+        } else if let feedName {
+            InitialsAvatarView(feedName, size: 20, circle: isVideoFeed, cornerRadius: 4)
+        }
+    }
+
+    private var metadataOverlayRow: some View {
+        HStack(spacing: 4) {
+            if showsFeedName, let feedName {
+                Text(feedName)
+                    .lineLimit(1)
+            }
+            if showsFeedName && showsDate && feedName != nil && article.publishedDate != nil {
+                Text("·")
+            }
+            if showsDate, let date = article.publishedDate {
+                RelativeTimeText(date: date)
+            }
+        }
+        .font(.caption2)
+        .foregroundStyle(.white.opacity(0.8))
+    }
+
     private var magazineFallbackBackground: some View {
         FeedIconPlaceholder(
             icon: icon,
@@ -103,6 +180,6 @@ struct MagazineArticleCard: View {
             cornerRadius: 12,
             fallback: .symbol("doc.text")
         )
-        .frame(height: 120)
+        .aspectRatio(imageRatio, contentMode: .fit)
     }
 }

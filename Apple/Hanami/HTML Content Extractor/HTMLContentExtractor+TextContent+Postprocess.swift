@@ -12,6 +12,8 @@ public nonisolated extension HTMLContentExtractor {
         result = result.replacingOccurrences(of: subClosePlaceholder, with: "{{/SUB}}")
         result = result.replacingOccurrences(of: imgOpenPlaceholder, with: "{{IMG}}")
         result = result.replacingOccurrences(of: imgClosePlaceholder, with: "{{/IMG}}")
+        result = result.replacingOccurrences(of: inlineImgOpenPlaceholder, with: InlineImageMarkup.openMarker)
+        result = result.replacingOccurrences(of: inlineImgClosePlaceholder, with: InlineImageMarkup.closeMarker)
         result = result.replacingOccurrences(of: imgLinkOpenPlaceholder, with: "{{IMGLINK}}")
         result = result.replacingOccurrences(of: imgLinkClosePlaceholder, with: "{{/IMGLINK}}")
         result = result.replacingOccurrences(of: rubyOpenPlaceholder, with: RubyMarkup.openMarker)

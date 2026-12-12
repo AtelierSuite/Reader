@@ -7,6 +7,27 @@ struct CompactFeedArticleRow: View {
     @Environment(\.navigateToFeed) var navigateToFeed
     let article: Article
     @State private var icon: UIImage?
+    @AppStorage(DisplayStyleOptions.storageKey(for: .feedCompact)) private var styleOptions = DisplayStyleOptions()
+
+    private var thumbnailDimension: CGFloat {
+        CGFloat(styleOptions.resolvedCompactFeedThumbnailSize.compactFeedDimension)
+    }
+
+    private var thumbnailPlacement: ThumbnailPlacementOption {
+        styleOptions.resolvedCompactFeedThumbnailPlacement
+    }
+
+    private var summaryLineLimit: Int {
+        styleOptions.resolvedSummaryLineSelection(default: 0)
+    }
+
+    private var showsActionBar: Bool {
+        styleOptions.showActionBar ?? true
+    }
+
+    private var dimsReadItems: Bool {
+        styleOptions.dimReadItems ?? false
+    }
 
     // Read straight from the feed so the row is complete on its first layout.
     private var feed: Feed? { feedManager.feed(forArticle: article) }
@@ -107,12 +128,14 @@ struct CompactFeedArticleRow: View {
 
     @ViewBuilder
     private var thumbnail: some View {
+        let size = thumbnailDimension
         if let imageURL = article.imageURL, let url = URL(string: imageURL) {
-            CachedAsyncImage(url: url, maxPixelSize: 216, alignment: .center, placeholder: {
+            CachedAsyncImage(url: url, maxPixelSize: size * 3, alignment: .center, placeholder: {
                 Color.secondary.opacity(0.1)
-                    .frame(width: 72, height: 72)
+                    .frame(width: size, height: size)
             })
-            .frame(width: 72, height: 72)
+            .frame(width: size, height: size)
+            .blur(radius: article.hasSpoiler ? 12 : 0)
             .clipShape(.rect(cornerRadius: 10))
             .overlay {
                 RoundedRectangle(cornerRadius: 10)
@@ -131,29 +154,47 @@ struct CompactFeedArticleRow: View {
     }
 
     var body: some View {
+        let isRead = feedManager.isRead(article)
+        let shouldDim = dimsReadItems && isRead
         VStack(alignment: .leading, spacing: 8) {
             feedHeaderRow
 
             HStack(alignment: .top, spacing: 10) {
-                VStack(alignment: .leading, spacing: 8) {
+                if thumbnailPlacement == .leading {
+                    thumbnail
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
                     Text(article.displayTitle.trimmingCharacters(in: .whitespacesAndNewlines))
                         .font(.subheadline)
-                        .foregroundStyle(.primary)
-                        .lineLimit(3)
+                        .foregroundStyle(shouldDim ? .secondary : .primary)
+                        .lineLimit(styleOptions.resolvedTitleLines(for: .feedCompact))
                         .truncationMode(.tail)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Spacer(minLength: 0)
+                    if summaryLineLimit > 0, article.hasMeaningfulSummary, let summary = article.summary {
+                        SummaryText(summary: summary)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(summaryLineLimit)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
 
-                    CompactFeedArticleRowActions(
-                        article: article,
-                        opensInExternalApp: opensInExternalApp
-                    )
+                    if showsActionBar {
+                        Spacer(minLength: 0)
+
+                        CompactFeedArticleRowActions(
+                            article: article,
+                            opensInExternalApp: opensInExternalApp
+                        )
+                    }
                 }
                 .frame(maxHeight: .infinity)
 
-                thumbnail
+                if thumbnailPlacement == .trailing {
+                    thumbnail
+                }
             }
         }
         .task {
