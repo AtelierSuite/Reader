@@ -128,7 +128,7 @@ public nonisolated extension HTMLContentExtractor {
               let src = bestImageURL(from: imgElement), !src.isEmpty else {
             return nil
         }
-        guard isLikelyContentImage(src) else {
+        guard isLikelyContentImage(src, element: imgElement) else {
             log("Image", "Skipped non-content <\(tag)>: \(src)")
             return nil
         }

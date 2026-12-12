@@ -37,10 +37,19 @@ private struct BrowserPageReporterKey: EnvironmentKey {
     static let defaultValue: ((BrowserPageIdentity) -> Void)? = nil
 }
 
+private struct BrowserPageTitleReporterKey: EnvironmentKey {
+    static let defaultValue: ((String?) -> Void)? = nil
+}
+
 extension EnvironmentValues {
     var browserPageReporter: ((BrowserPageIdentity) -> Void)? {
         get { self[BrowserPageReporterKey.self] }
         set { self[BrowserPageReporterKey.self] = newValue }
+    }
+
+    var browserPageTitleReporter: ((String?) -> Void)? {
+        get { self[BrowserPageTitleReporterKey.self] }
+        set { self[BrowserPageTitleReporterKey.self] = newValue }
     }
 }
 

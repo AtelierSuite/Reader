@@ -8,16 +8,33 @@ struct YouTubeSubscriptionsSheet: View {
 
     @State private var subscriptions: [YouTubeSubscription] = []
     @State private var selectedChannelIDs: Set<String> = []
+    @State private var searchText = ""
     @State private var isLoading = true
     @State private var didFailToLoad = false
+
+    private var trimmedSearchText: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var filteredSubscriptions: [YouTubeSubscription] {
+        guard !trimmedSearchText.isEmpty else { return subscriptions }
+        return subscriptions.filter { subscription in
+            subscription.title.localizedCaseInsensitiveContains(trimmedSearchText)
+                || (subscription.handle?.localizedCaseInsensitiveContains(trimmedSearchText) ?? false)
+        }
+    }
 
     private var importableSubscriptions: [YouTubeSubscription] {
         subscriptions.filter { !feedManager.hasYouTubeSubscriptionFeed($0) }
     }
 
-    private var isEverythingSelected: Bool {
-        !importableSubscriptions.isEmpty
-            && importableSubscriptions.allSatisfy { selectedChannelIDs.contains($0.channelID) }
+    private var visibleImportableSubscriptions: [YouTubeSubscription] {
+        filteredSubscriptions.filter { !feedManager.hasYouTubeSubscriptionFeed($0) }
+    }
+
+    private var isEverythingVisibleSelected: Bool {
+        !visibleImportableSubscriptions.isEmpty
+            && visibleImportableSubscriptions.allSatisfy { selectedChannelIDs.contains($0.channelID) }
     }
 
     var body: some View {
@@ -72,27 +89,38 @@ struct YouTubeSubscriptionsSheet: View {
             )
         } else {
             List {
-                if !importableSubscriptions.isEmpty {
+                if !visibleImportableSubscriptions.isEmpty {
                     Section {
-                        Button(isEverythingSelected
+                        Button(isEverythingVisibleSelected
                                ? String(localized: "YouTube.ImportSubscriptions.DeselectAll", table: "Integrations")
                                : String(localized: "YouTube.ImportSubscriptions.SelectAll", table: "Integrations")) {
                             toggleSelectAll()
                         }
                     }
                 }
-                Section {
-                    ForEach(subscriptions) { subscription in
-                        YouTubeSubscriptionRow(
-                            subscription: subscription,
-                            isAlreadyAdded: feedManager.hasYouTubeSubscriptionFeed(subscription),
-                            isSelected: selectedChannelIDs.contains(subscription.channelID)
-                        ) {
-                            toggleSelection(of: subscription)
+                if !filteredSubscriptions.isEmpty {
+                    Section {
+                        ForEach(filteredSubscriptions) { subscription in
+                            YouTubeSubscriptionRow(
+                                subscription: subscription,
+                                isAlreadyAdded: feedManager.hasYouTubeSubscriptionFeed(subscription),
+                                isSelected: selectedChannelIDs.contains(subscription.channelID)
+                            ) {
+                                toggleSelection(of: subscription)
+                            }
                         }
                     }
                 }
             }
+            .overlay {
+                if filteredSubscriptions.isEmpty {
+                    ContentUnavailableView.search(text: trimmedSearchText)
+                }
+            }
+            .sheetSearchable(
+                text: $searchText,
+                prompt: String(localized: "Tabs.Search")
+            )
         }
     }
 
@@ -105,10 +133,11 @@ struct YouTubeSubscriptionsSheet: View {
     }
 
     private func toggleSelectAll() {
-        if isEverythingSelected {
-            selectedChannelIDs.removeAll()
+        let visibleChannelIDs = visibleImportableSubscriptions.map(\.channelID)
+        if isEverythingVisibleSelected {
+            selectedChannelIDs.subtract(visibleChannelIDs)
         } else {
-            selectedChannelIDs = Set(importableSubscriptions.map(\.channelID))
+            selectedChannelIDs.formUnion(visibleChannelIDs)
         }
     }
 

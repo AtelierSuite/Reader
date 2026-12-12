@@ -70,7 +70,7 @@ public nonisolated extension HTMLContentExtractor {
         for image in images {
             guard image.parent() != nil else { continue }
             guard let rawSrc = bestImageURL(from: image), !rawSrc.isEmpty,
-                  isLikelyContentImage(rawSrc),
+                  isLikelyContentImage(rawSrc, element: image),
                   let resolved = resolveURL(rawSrc, against: baseURL) else {
                 _ = try? image.remove()
                 continue

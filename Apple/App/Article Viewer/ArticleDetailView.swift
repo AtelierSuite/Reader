@@ -42,7 +42,7 @@ struct ArticleDetailView: View {
     @State var translatedSummary: String?
     @State var isTranslating = false
     #if !os(visionOS)
-    @State var translationConfig: TranslationSession.Configuration?
+    @State var translationController = TranslationBannerController()
     #endif
     @State var showingTranslation = false
     @State var hasCachedTranslation = false
@@ -52,12 +52,14 @@ struct ArticleDetailView: View {
     @State var showingSummary = false
     @State var isBookmarked = false
     @Environment(\.browserPageProgressReporter) var browserPageProgressReporter
+    @Environment(\.browserPageTitleReporter) var browserPageTitleReporter
     @State var summarizationError: String?
     @State var showYouTubeSafari = false
     @State var linkedArticleURL: URL?
     @State var arXivPDFReference: ArXivPDFReference?
     @State var imageViewerURL: URL?
     @State var inAppLinkURL: URL?
+    @State var inAppLinkTitle: String?
     @Namespace private var imageViewerNamespace
     @AppStorage(ArticleWidthStyle.storageKey) var articleWidthStyle: ArticleWidthStyle = .default
     @AppStorage("Intelligence.ContentInsights.Enabled") var contentInsightsEnabled: Bool = false
@@ -164,27 +166,57 @@ struct ArticleDetailView: View {
             await refreshArticleContent()
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if isInsecureArticle {
-                InsecureBannerView(articleURL: article.url)
-                    .padding()
-            } else if isPaywalled {
-                PaywallBannerView(articleURL: article.url)
-                    .padding()
-                    .animation(.smooth.speed(2.0), value: isPaywalled)
-            } else if isChallenged {
-                BotChallengeBannerView {
-                    showingChallengeVerification = true
+            VStack(spacing: 8) {
+                #if !os(visionOS)
+                if translationController.shouldShowBanner(
+                    isTranslating: isTranslating,
+                    showingTranslation: showingTranslation
+                ) {
+                    TranslationBannerView(
+                        controller: translationController,
+                        isTranslating: isTranslating,
+                        onSelectSource: { selectTranslationSourceLanguage($0) },
+                        onSelectTarget: { selectTranslationTargetLanguage($0) },
+                        onRetry: { triggerTranslation() },
+                        onShowOriginal: { dismissTranslation() }
+                    )
+                    .padding(.horizontal)
+                    .padding(.top)
+                    .padding(.bottom, isInsecureArticle || isPaywalled || isChallenged ? 0 : 16)
+                    .transition(.blurReplace)
                 }
-                .padding()
+                #endif
+                if isInsecureArticle {
+                    InsecureBannerView(articleURL: article.url)
+                        .padding()
+                } else if isPaywalled {
+                    PaywallBannerView(articleURL: article.url)
+                        .padding()
+                        .animation(.smooth.speed(2.0), value: isPaywalled)
+                } else if isChallenged {
+                    BotChallengeBannerView {
+                        showingChallengeVerification = true
+                    }
+                    .padding()
+                }
             }
+            .animation(.smooth.speed(2.0), value: showingTranslation)
+            .animation(.smooth.speed(2.0), value: isTranslating)
+            #if !os(visionOS)
+            .animation(.smooth.speed(2.0), value: translationController.isPresented)
+            #endif
         }
         .sakuraBackground()
         .navigationTitle(displayTitle)
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { reportBrowserProgress() }
+        .onAppear {
+            reportBrowserProgress()
+            reportBrowserTitle()
+        }
         .onChange(of: isTranslating) { reportBrowserProgress() }
         .onChange(of: isSummarizing) { reportBrowserProgress() }
         .onChange(of: isExtracting) { reportBrowserProgress() }
+        .onChange(of: resolvedBrowserTitle) { reportBrowserTitle() }
         .tabOmniboxAccessory(isEnabled: showsBrowserArticleMenu) {
             browserArticleMenu
         }
@@ -236,11 +268,14 @@ struct ArticleDetailView: View {
                 symbolName: "photo"
             )
         }
+        .onChange(of: inAppLinkURL) { inAppLinkTitle = nil }
         .browserOverlayPage(item: $inAppLinkURL) { url in
             BrowserPageIdentity(
-                title: url.host ?? url.absoluteString,
-                subtitle: url.absoluteString,
-                symbolName: "doc.text"
+                title: inAppLinkTitle ?? url.host ?? url.absoluteString,
+                subtitle: inAppLinkTitle != nil ? url.host : nil,
+                contentTitle: inAppLinkTitle,
+                symbolName: "doc.text",
+                siteURL: url.absoluteString
             )
         }
         .navigationDestination(item: $inAppLinkURL) { url in
@@ -249,9 +284,12 @@ struct ArticleDetailView: View {
                 overrideMode: .viewer,
                 overrideTextMode: .auto
             )
+            .environment(\.browserPageTitleReporter) { title in
+                inAppLinkTitle = title
+            }
         }
         #if !os(visionOS)
-        .translationTask(translationConfig) { session in
+        .translationTask(translationController.configuration) { session in
             await handleTranslation(session: session)
         }
         #endif

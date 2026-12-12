@@ -34,6 +34,12 @@ struct ImageBlockView: View {
         aspectRatio ?? (16 / 9)
     }
 
+    private var naturalWidthCap: CGFloat {
+        guard let loadedImage else { return .infinity }
+        let pixelWidth = loadedImage.size.width * loadedImage.scale
+        return pixelWidth > 0 ? pixelWidth : .infinity
+    }
+
     @ViewBuilder
     private var imageView: some View {
         CachedAsyncImage(url: url, onImageLoaded: { image in
@@ -48,7 +54,7 @@ struct ImageBlockView: View {
                 .fill(.secondary.opacity(0.1))
         })
         .aspectRatio(effectiveAspectRatio, contentMode: .fit)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: naturalWidthCap)
         .clipShape(.rect(cornerRadius: 12))
         .overlay {
             RoundedRectangle(cornerRadius: 12)

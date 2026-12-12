@@ -15,6 +15,7 @@ nonisolated extension DatabaseManager {
         try createPodcastTranscriptsTable()
         try createPodcastAutoDownloadsTable()
         migrateNotificationColumns()
+        migrateTranslationLanguageColumns()
         if !Self.isRunningInAppExtension {
             migrateReadingTracking()
         }
@@ -74,6 +75,8 @@ nonisolated extension DatabaseManager {
             table.column(articleTranslatedTitle)
             table.column(articleTranslatedText)
             table.column(articleTranslatedSummary)
+            table.column(articleTranslatedSourceLanguage)
+            table.column(articleTranslatedTargetLanguage)
             table.column(articleParserVersion, defaultValue: 0)
             table.column(articleSentimentScore)
             table.column(articleSentimentProcessed, defaultValue: false)

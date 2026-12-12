@@ -15,19 +15,10 @@ struct BrowserArticleDestinations: ViewModifier {
                     .environment(\.browserPathToken, .article(article.id))
             }
             .navigationDestination(for: EphemeralArticleDestination.self) { destination in
-                ArticleDestinationView(
-                    article: destination.article,
-                    overrideMode: destination.mode,
-                    overrideTextMode: destination.textMode
+                BrowserEphemeralArticleDestination(
+                    destination: destination,
+                    path: $path
                 )
-                .browserNavigationEnvironment(path: $path)
-                .browserPage(
-                    title: destination.article.title,
-                    subtitle: URL(string: destination.article.url)?.host,
-                    symbolName: "doc.text",
-                    siteURL: destination.article.url
-                )
-                .environment(\.browserPathToken, .ephemeralArticle(url: destination.article.url))
             }
     }
 
@@ -49,6 +40,61 @@ struct BrowserArticleDestinations: ViewModifier {
                 feedID: feed?.id,
                 siteURL: feed == nil ? article.url : nil
             )
+    }
+}
+
+private struct BrowserEphemeralArticleDestination: View {
+
+    let destination: EphemeralArticleDestination
+    @Binding var path: NavigationPath
+    @State private var resolvedTitle: String?
+
+    private var initialTitle: String? {
+        let trimmed = destination.article.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed != destination.article.url else { return nil }
+        return trimmed
+    }
+
+    private var host: String? {
+        URL(string: destination.article.url)?.host
+    }
+
+    private var effectiveTitle: String? {
+        resolvedTitle ?? initialTitle
+    }
+
+    var body: some View {
+        ArticleDestinationView(
+            article: destination.article,
+            overrideMode: destination.mode,
+            overrideTextMode: destination.textMode
+        )
+        .environment(\.browserPageTitleReporter) { title in
+            resolvedTitle = title
+        }
+        .browserNavigationEnvironment(path: $path)
+        .browserPage(
+            title: effectiveTitle ?? host ?? destination.article.url,
+            subtitle: effectiveTitle != nil ? host : nil,
+            contentTitle: effectiveTitle,
+            symbolName: "doc.text",
+            siteURL: destination.article.url
+        )
+        .environment(\.browserPathToken, .ephemeralArticle(url: destination.article.url))
+        .task(id: destination.article.url) {
+            guard destination.mode != .viewer,
+                  effectiveTitle == nil,
+                  let url = URL(string: destination.article.url) else { return }
+            let request = URLRequest.sakura(url: url)
+            guard let (data, response) = try? await HTTPSPreferringSession.shared.data(for: request),
+                  let html = HTMLDataDecoder.decode(data, response: response),
+                  !BotChallengeDetector.looksLikeChallenge(html, response: response),
+                  let pageTitle = await HTMLContentExtractor.pageTitle(offMainActorFromHTML: html)
+            else { return }
+            if resolvedTitle == nil {
+                resolvedTitle = pageTitle
+            }
+        }
     }
 }
 

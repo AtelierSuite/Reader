@@ -9,23 +9,48 @@ struct ListFeedSelectionSheet: View {
     let list: FeedList
 
     @State private var selectedFeedIDs: Set<Int64> = []
+    @State private var searchText = ""
     @State private var hasInitialized = false
+
+    private var trimmedSearchText: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var filteredFeeds: [Feed] {
+        guard !trimmedSearchText.isEmpty else { return feedManager.feeds }
+        return feedManager.feeds.filter { feed in
+            feed.title.localizedCaseInsensitiveContains(trimmedSearchText)
+                || feed.domain.localizedCaseInsensitiveContains(trimmedSearchText)
+        }
+    }
 
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    if feedManager.feeds.isEmpty {
+                if feedManager.feeds.isEmpty {
+                    Section {
                         Text(String(localized: "ListEdit.Feeds.Empty", table: "Lists"))
                             .foregroundStyle(.secondary)
-                    } else {
-                        ForEach(feedManager.feeds) { feed in
+                    }
+                } else if !filteredFeeds.isEmpty {
+                    Section {
+                        ForEach(filteredFeeds) { feed in
                             feedRow(feed)
                         }
                     }
                 }
             }
+            .overlay {
+                if !feedManager.feeds.isEmpty && filteredFeeds.isEmpty {
+                    ContentUnavailableView.search(text: trimmedSearchText)
+                }
+            }
             .settingsListStyle()
+            .sheetSearchable(
+                text: $searchText,
+                prompt: String(localized: "FeedList.SearchPrompt", table: "Feeds"),
+                isPresented: !feedManager.feeds.isEmpty
+            )
             .navigationTitle(String(localized: "ListEdit.Feeds", table: "Lists"))
             .inlineNavigationTitle()
             .compatibleSoftScrollEdgeEffectStyle()

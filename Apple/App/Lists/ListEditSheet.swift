@@ -13,14 +13,39 @@ struct ListEditSheet: View {
     @State private var useDefaultDisplayStyle: Bool = true
     @State private var selectedStyle: FeedDisplayStyle = .inbox
     @State private var selectedFeedIDs: Set<Int64> = []
+    @State private var feedSearchText = ""
     @State private var hasInitialized = false
     @FocusState private var isNameFieldFocused: Bool
+
+    private var trimmedFeedSearchText: String {
+        feedSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var filteredFeeds: [Feed] {
+        guard !trimmedFeedSearchText.isEmpty else { return feedManager.feeds }
+        return feedManager.feeds.filter { feed in
+            feed.title.localizedCaseInsensitiveContains(trimmedFeedSearchText)
+                || feed.domain.localizedCaseInsensitiveContains(trimmedFeedSearchText)
+        }
+    }
 
     private var resolvedDisplayStyle: String? {
         useDefaultDisplayStyle ? nil : selectedStyle.rawValue
     }
 
     private var isEditing: Bool { list != nil }
+
+    private var isFilteringFeeds: Bool {
+        showsBottomFeedSearch && !trimmedFeedSearchText.isEmpty
+    }
+
+    private var showsBottomFeedSearch: Bool {
+        #if os(macOS)
+        false
+        #else
+        !isEditing && !feedManager.feeds.isEmpty
+        #endif
+    }
 
     private var nameAlreadyExists: Bool {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
@@ -38,66 +63,70 @@ struct ListEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField(
-                        String(localized: "ListEdit.NamePlaceholder", table: "Lists"),
-                        text: $name,
-                        prompt: Text(String(localized: "ListEdit.NamePlaceholder", table: "Lists"))
-                    )
-                    .labelsHidden()
-                    .focused($isNameFieldFocused)
-                    if nameAlreadyExists {
-                        Text(String(localized: "ListEdit.NameExists", table: "Lists"))
-                            .font(.caption)
-                            .foregroundStyle(.red)
-                    }
-                }
-
-                Section(String(localized: "ListEdit.Icon", table: "Lists")) {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHGrid(
-                            rows: Array(repeating: GridItem(.fixed(44), spacing: 12), count: 4),
-                            spacing: 12
-                        ) {
-                            ForEach(ListIcon.allCases) { icon in
-                                Button {
-                                    selectedIcon = icon.rawValue
-                                } label: {
-                                    Image(systemName: icon.rawValue)
-                                        .font(.title2)
-                                        .frame(width: 44, height: 44)
-                                        .background(
-                                            selectedIcon == icon.rawValue
-                                                ? AnyShapeStyle(.tint.opacity(0.4))
-                                                : AnyShapeStyle(.clear)
-                                        )
-                                        .clipShape(.rect(cornerRadius: 12))
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(icon.rawValue)
-                            }
+                if !isFilteringFeeds {
+                    Section {
+                        TextField(
+                            String(localized: "ListEdit.NamePlaceholder", table: "Lists"),
+                            text: $name,
+                            prompt: Text(String(localized: "ListEdit.NamePlaceholder", table: "Lists"))
+                        )
+                        .labelsHidden()
+                        .focused($isNameFieldFocused)
+                        if nameAlreadyExists {
+                            Text(String(localized: "ListEdit.NameExists", table: "Lists"))
+                                .font(.caption)
+                                .foregroundStyle(.red)
                         }
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 18)
                     }
-                    .listRowInsets(EdgeInsets())
+
+                    Section(String(localized: "ListEdit.Icon", table: "Lists")) {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            LazyHGrid(
+                                rows: Array(repeating: GridItem(.fixed(44), spacing: 12), count: 4),
+                                spacing: 12
+                            ) {
+                                ForEach(ListIcon.allCases) { icon in
+                                    Button {
+                                        selectedIcon = icon.rawValue
+                                    } label: {
+                                        Image(systemName: icon.rawValue)
+                                            .font(.title2)
+                                            .frame(width: 44, height: 44)
+                                            .background(
+                                                selectedIcon == icon.rawValue
+                                                    ? AnyShapeStyle(.tint.opacity(0.4))
+                                                    : AnyShapeStyle(.clear)
+                                            )
+                                            .clipShape(.rect(cornerRadius: 12))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel(icon.rawValue)
+                                }
+                            }
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 18)
+                        }
+                        .listRowInsets(EdgeInsets())
+                    }
                 }
 
                 if !isEditing {
-                    Section(String(localized: "ListEdit.DisplayStyle", table: "Lists")) {
-                        Toggle(String(localized: "ListEdit.DisplayStyle.UseDefault", table: "Lists"),
-                               isOn: $useDefaultDisplayStyle)
-                        if !useDefaultDisplayStyle {
-                            Picker(
-                                String(localized: "ListEdit.DisplayStyle", table: "Lists"),
-                                selection: $selectedStyle
-                            ) {
-                                ForEach(FeedDisplayStyleSection.allCases, id: \.self) { section in
-                                    Section(section.localizedTitle) {
-                                        ForEach(section.styles.filter {
-                                            $0 != .video && $0 != .podcast
-                                        }, id: \.self) { style in
-                                            Text(style.localizedName).tag(style)
+                    if !isFilteringFeeds {
+                        Section(String(localized: "ListEdit.DisplayStyle", table: "Lists")) {
+                            Toggle(String(localized: "ListEdit.DisplayStyle.UseDefault", table: "Lists"),
+                                   isOn: $useDefaultDisplayStyle)
+                            if !useDefaultDisplayStyle {
+                                Picker(
+                                    String(localized: "ListEdit.DisplayStyle", table: "Lists"),
+                                    selection: $selectedStyle
+                                ) {
+                                    ForEach(FeedDisplayStyleSection.allCases, id: \.self) { section in
+                                        Section(section.localizedTitle) {
+                                            ForEach(section.styles.filter {
+                                                $0 != .video && $0 != .podcast
+                                            }, id: \.self) { style in
+                                                Text(style.localizedName).tag(style)
+                                            }
                                         }
                                     }
                                 }
@@ -110,29 +139,39 @@ struct ListEditSheet: View {
                             Text(String(localized: "ListEdit.Feeds.Empty", table: "Lists"))
                                 .foregroundStyle(.secondary)
                         } else {
-                            ForEach(feedManager.feeds) { feed in
-                                Button {
-                                    if selectedFeedIDs.contains(feed.id) {
-                                        selectedFeedIDs.remove(feed.id)
-                                    } else {
-                                        selectedFeedIDs.insert(feed.id)
-                                    }
-                                } label: {
-                                    HStack(spacing: 12) {
-                                        FeedIcon(feed: feed, size: 28, cornerRadius: 6)
-                                        Text(feed.title)
-                                            .font(.body)
-                                            .lineLimit(1)
-                                            .foregroundStyle(.primary)
-                                        Spacer()
+                            #if os(macOS)
+                            SheetSearchField(
+                                text: $feedSearchText,
+                                prompt: String(localized: "FeedList.SearchPrompt", table: "Feeds")
+                            )
+                            #endif
+                            if filteredFeeds.isEmpty {
+                                ContentUnavailableView.search(text: trimmedFeedSearchText)
+                            } else {
+                                ForEach(filteredFeeds) { feed in
+                                    Button {
                                         if selectedFeedIDs.contains(feed.id) {
-                                            Image(systemName: "checkmark")
-                                                .foregroundStyle(.accent)
+                                            selectedFeedIDs.remove(feed.id)
+                                        } else {
+                                            selectedFeedIDs.insert(feed.id)
                                         }
+                                    } label: {
+                                        HStack(spacing: 12) {
+                                            FeedIcon(feed: feed, size: 28, cornerRadius: 6)
+                                            Text(feed.title)
+                                                .font(.body)
+                                                .lineLimit(1)
+                                                .foregroundStyle(.primary)
+                                            Spacer()
+                                            if selectedFeedIDs.contains(feed.id) {
+                                                Image(systemName: "checkmark")
+                                                    .foregroundStyle(.accent)
+                                            }
+                                        }
+                                        .contentShape(.rect)
                                     }
-                                    .contentShape(.rect)
+                                    .buttonStyle(.plain)
                                 }
-                                .buttonStyle(.plain)
                             }
                         }
                     }
@@ -142,6 +181,11 @@ struct ListEditSheet: View {
                         ? String(localized: "ListEdit.Title.Edit", table: "Lists")
                         : String(localized: "ListEdit.Title.New", table: "Lists"))
             .compatibleSoftScrollEdgeEffectStyle()
+            .sheetSearchable(
+                text: $feedSearchText,
+                prompt: String(localized: "FeedList.SearchPrompt", table: "Feeds"),
+                isPresented: showsBottomFeedSearch
+            )
             .sheetActions {
                 Button(role: .cancel) {
                     dismiss()

@@ -30,6 +30,9 @@ extension ArticleDetailView: ExtractsArticle {
         translatedSummary = nil
         showingTranslation = false
         hasCachedTranslation = false
+        #if !os(visionOS)
+        translationController.reset()
+        #endif
         summarizedText = nil
         hasCachedSummary = false
         showingSummary = false

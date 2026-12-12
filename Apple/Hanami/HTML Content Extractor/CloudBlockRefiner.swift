@@ -73,6 +73,10 @@ public nonisolated enum CloudBlockRefiner {
         if let tailStart = tail.min(), let lastTextIndex = textIndexes.last {
             removed.formUnion(tailStart...lastTextIndex)
         }
+        let head = droppedHead(of: textIndexes, dropping: dropped)
+        if let headStart = head.min(), let headEnd = head.max(), headStart < headEnd {
+            removed.formUnion(headStart...headEnd)
+        }
         let refinedText = pieces.enumerated()
             .filter { !removed.contains($0.offset) }
             .map { _, piece in
@@ -92,6 +96,10 @@ public nonisolated enum CloudBlockRefiner {
             }
         }
         return refinedText
+    }
+
+    private static func droppedHead(of textIndexes: [Int], dropping dropped: Set<Int>) -> Set<Int> {
+        Set(textIndexes.prefix { dropped.contains($0) })
     }
 
     private static func droppedTail(of textIndexes: [Int], dropping dropped: Set<Int>) -> Set<Int> {

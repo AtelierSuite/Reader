@@ -57,33 +57,67 @@ public nonisolated extension DatabaseManager {
 
     // MARK: - Translation Cache
 
+    func migrateTranslationLanguageColumns() {
+        _ = try? database.run(articles.addColumn(articleTranslatedSourceLanguage))
+        _ = try? database.run(articles.addColumn(articleTranslatedTargetLanguage))
+    }
+
     func cachedArticleTranslation(
         for articleId: Int64
     ) throws -> CachedArticleTranslation? {
         let query = articles
             .filter(articleID == articleId)
-            .select(articleTranslatedTitle, articleTranslatedText, articleTranslatedSummary)
+            .select(
+                articleTranslatedTitle,
+                articleTranslatedText,
+                articleTranslatedSummary,
+                articleTranslatedSourceLanguage,
+                articleTranslatedTargetLanguage
+            )
         guard let row = try readDatabase.pluck(query) else { return nil }
         let title = row[articleTranslatedTitle]
         let text = row[articleTranslatedText]
         let summary = row[articleTranslatedSummary]
+        let sourceLanguage = row[articleTranslatedSourceLanguage]
+        let targetLanguage = row[articleTranslatedTargetLanguage]
         guard title != nil || text != nil || summary != nil else { return nil }
-        return CachedArticleTranslation(title: title, text: text, summary: summary)
+        return CachedArticleTranslation(
+            title: title,
+            text: text,
+            summary: summary,
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage
+        )
     }
 
     func cacheArticleTranslation(
-        title: String?, text: String?, for articleId: Int64
+        title: String?,
+        text: String?,
+        sourceLanguage: String? = nil,
+        targetLanguage: String? = nil,
+        for articleId: Int64
     ) throws {
         let target = articles.filter(articleID == articleId)
         try database.run(target.update(
             articleTranslatedTitle <- title,
-            articleTranslatedText <- text
+            articleTranslatedText <- text,
+            articleTranslatedSourceLanguage <- sourceLanguage,
+            articleTranslatedTargetLanguage <- targetLanguage
         ))
     }
 
-    func cacheTranslatedSummary(_ summary: String, for articleId: Int64) throws {
+    func cacheTranslatedSummary(
+        _ summary: String,
+        sourceLanguage: String? = nil,
+        targetLanguage: String? = nil,
+        for articleId: Int64
+    ) throws {
         let target = articles.filter(articleID == articleId)
-        try database.run(target.update(articleTranslatedSummary <- summary))
+        try database.run(target.update(
+            articleTranslatedSummary <- summary,
+            articleTranslatedSourceLanguage <- sourceLanguage,
+            articleTranslatedTargetLanguage <- targetLanguage
+        ))
     }
 
     func clearCachedArticleTranslation(for articleId: Int64) throws {
@@ -91,7 +125,9 @@ public nonisolated extension DatabaseManager {
         try database.run(target.update(
             articleTranslatedTitle <- nil,
             articleTranslatedText <- nil,
-            articleTranslatedSummary <- nil
+            articleTranslatedSummary <- nil,
+            articleTranslatedSourceLanguage <- nil,
+            articleTranslatedTargetLanguage <- nil
         ))
     }
 }

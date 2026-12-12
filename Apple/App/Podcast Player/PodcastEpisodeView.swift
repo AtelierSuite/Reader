@@ -46,7 +46,7 @@ struct PodcastEpisodeView: View {
     @State var translatedSummary: String?
     @State var isTranslating = false
     #if !os(visionOS)
-    @State var translationConfig: TranslationSession.Configuration?
+    @State var translationController = TranslationBannerController()
     #endif
     @State var showingTranslation = false
 
@@ -210,6 +210,25 @@ struct PodcastEpisodeView: View {
             .overlay(alignment: .bottom) {
                 followAlongOverlay(scrollProxy: scrollProxy)
             }
+            #if !os(visionOS)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if translationController.shouldShowBanner(
+                    isTranslating: isTranslating,
+                    showingTranslation: showingTranslation
+                ) {
+                    TranslationBannerView(
+                        controller: translationController,
+                        isTranslating: isTranslating,
+                        onSelectSource: { selectTranslationSourceLanguage($0) },
+                        onSelectTarget: { selectTranslationTargetLanguage($0) },
+                        onRetry: { triggerTranslation() },
+                        onShowOriginal: { dismissTranslation() }
+                    )
+                    .padding()
+                    .transition(.blurReplace)
+                }
+            }
+            #endif
         }
         .sakuraBackground()
         .navigationBarTitleDisplayMode(.inline)
@@ -264,7 +283,7 @@ struct PodcastEpisodeView: View {
             }
         }
         #if !os(visionOS)
-        .translationTask(translationConfig) { session in
+        .translationTask(translationController.configuration) { session in
             await handleTranslation(session: session)
         }
         #endif

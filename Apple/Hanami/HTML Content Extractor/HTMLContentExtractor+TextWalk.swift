@@ -143,7 +143,7 @@ nonisolated extension HTMLContentExtractor {
                 lastWasSpace = false
                 return
             }
-            guard HTMLContentExtractor.isLikelyContentImage(rawSource) else { return }
+            guard HTMLContentExtractor.isLikelyContentImage(rawSource, element: element) else { return }
             hasPlaceholders = true
             output.append(HTMLContentExtractor.imgOpenPlaceholder)
             output.append(resolved)
@@ -189,7 +189,7 @@ nonisolated extension HTMLContentExtractor {
                 if childTag == "img" || childTag == "amp-img" || childTag == "picture" {
                     guard let rawSource = HTMLContentExtractor.bestImageURL(from: onlyChild),
                           !rawSource.isEmpty,
-                          HTMLContentExtractor.isLikelyContentImage(rawSource),
+                          HTMLContentExtractor.isLikelyContentImage(rawSource, element: onlyChild),
                           let resolvedImage = HTMLContentExtractor.resolveURL(rawSource, against: baseURL) else {
                         return
                     }
