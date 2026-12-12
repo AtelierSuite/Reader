@@ -9,18 +9,45 @@ public nonisolated final class DatabaseManager: @unchecked Sendable {
         AppGroup.storageURL.appendingPathComponent("Sakura.feeds").path
     }()
 
-    public private(set) var database: Connection
+    private let connectionLock = NSLock()
+    private var primaryConnection: Connection
+    private var readOnlyConnection: Connection
+    private var cachedImageConnection: Connection?
+
+    public var database: Connection {
+        connectionLock.withLock { primaryConnection }
+    }
 
     /// Main-thread reads use their own connection so they don't queue behind
     /// refresh transactions on `database`; WAL lets it read during a write.
-    public private(set) var readDatabase: Connection
+    public var readDatabase: Connection {
+        connectionLock.withLock { readOnlyConnection }
+    }
+
+    var imageDatabase: Connection {
+        connectionLock.withLock {
+            if let existing = cachedImageConnection {
+                return existing
+            }
+            if let created = Self.makeImageCacheConnection() {
+                cachedImageConnection = created
+                return created
+            }
+            return primaryConnection
+        }
+    }
 
     private init() {
         do {
-            database = try Connection(Self.databasePath)
-            try Self.applyConnectionPragmas(database)
-            readDatabase = try Self.makeReadConnection()
-            try createTables()
+            let databaseExisted = FileManager.default.fileExists(atPath: Self.databasePath)
+            let primary = try Connection(Self.databasePath)
+            try Self.applyConnectionPragmas(primary)
+            let reader = try Self.makeReadConnection()
+            primaryConnection = primary
+            readOnlyConnection = reader
+            if !Self.isRunningInAppExtension || !databaseExisted {
+                try createTables()
+            }
             if !Self.isRunningInAppExtension {
                 runVersionedMigrations()
                 scheduleBackgroundMaintenance()
@@ -64,9 +91,14 @@ public nonisolated final class DatabaseManager: @unchecked Sendable {
 
     /// Replaces the current database connection and re-creates tables.
     public func reconnect() throws {
-        database = try Connection(Self.databasePath)
-        try Self.applyConnectionPragmas(database)
-        readDatabase = try Self.makeReadConnection()
+        let primary = try Connection(Self.databasePath)
+        try Self.applyConnectionPragmas(primary)
+        let reader = try Self.makeReadConnection()
+        connectionLock.withLock {
+            primaryConnection = primary
+            readOnlyConnection = reader
+            cachedImageConnection = nil
+        }
         try createTables()
     }
 
@@ -78,11 +110,21 @@ public nonisolated final class DatabaseManager: @unchecked Sendable {
         return connection
     }
 
+    private static func makeImageCacheConnection() -> Connection? {
+        guard let connection = try? Connection(databasePath) else { return nil }
+        connection.busyTimeout = 5.0
+        _ = try? connection.run("PRAGMA journal_mode = WAL")
+        _ = try? connection.run("PRAGMA synchronous = NORMAL")
+        applyDataProtection(atPath: databasePath)
+        DatabaseSuspensionGate.shared.register(connection)
+        return connection
+    }
+
     /// Enables WAL mode and raises busy timeout so reads don't stall behind writes.
     private static func applyConnectionPragmas(_ connection: Connection) throws {
+        connection.busyTimeout = 5.0
         try connection.run("PRAGMA journal_mode = WAL")
         try connection.run("PRAGMA synchronous = NORMAL")
-        connection.busyTimeout = 5.0
         applyDataProtection(atPath: databasePath)
         DatabaseSuspensionGate.shared.register(connection)
     }
