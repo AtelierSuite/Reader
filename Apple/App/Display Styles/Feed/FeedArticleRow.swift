@@ -143,6 +143,7 @@ struct FeedArticleRow: View {
                             )
                         }
                     }
+                    .blur(radius: article.hasSpoiler ? 20 : 0)
                     .padding(.top, 4)
                 } else if loadedImage != nil || reservesImageSpace {
                     Color.clear
@@ -167,6 +168,7 @@ struct FeedArticleRow: View {
                                     .fill(.secondary.opacity(0.1))
                             }
                         }
+                        .blur(radius: article.hasSpoiler ? 20 : 0)
                         .clipped()
                         .clipShape(.rect(cornerRadius: 12))
                         .overlay {

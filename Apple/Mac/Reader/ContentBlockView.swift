@@ -36,6 +36,8 @@ struct ContentBlockView: View {
                 .italic()
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
+        case .spoiler(let label, let content):
+            SpoilerBlockView(label: label, content: content)
         case .video(let url, _, _), .audio(let url), .xPost(let url), .embed(_, let url):
             ExternalContentLink(url: url)
         case .youtube(let videoID):

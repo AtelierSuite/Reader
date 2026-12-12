@@ -67,6 +67,7 @@ struct PhotosArticleCardMedia: View {
             .tabViewStyle(.page(indexDisplayMode: .never))
             .aspectRatio(effectiveAspectRatio, contentMode: .fit)
             .frame(maxWidth: .infinity)
+            .blur(radius: article.hasSpoiler ? 20 : 0)
             .clipped()
             .overlay(alignment: .bottom) {
                 PageDotsView(count: urls.count, current: currentPage)
@@ -106,6 +107,7 @@ struct PhotosArticleCardMedia: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
+                .blur(radius: article.hasSpoiler ? 20 : 0)
                 .clipped()
                 .overlay {
                     if article.url.contains("/reel/") {

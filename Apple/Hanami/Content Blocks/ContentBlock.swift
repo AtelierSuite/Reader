@@ -22,6 +22,7 @@ public enum ContentBlock: Identifiable {
     case table(header: [String], rows: [[String]])
     case definitionList(items: [DefinitionListItem])
     case math(String)
+    case spoiler(label: String, content: String)
 
     public nonisolated struct DefinitionListItem: Hashable, Sendable {
         public let term: String
@@ -49,11 +50,12 @@ public enum ContentBlock: Identifiable {
         case .definitionList(let items):
             return "dl-\(items.hashValue)"
         case .math(let latex): return "math-\(latex.hashValue)"
+        case .spoiler(let label, let content): return "spoiler-\(label.hashValue)-\(content.hashValue)"
         }
     }
 
     nonisolated private static let blockRegex = try? NSRegularExpression(
-        pattern: #"\{\{(IMG|CODE|VIDEO|AUDIO|YOUTUBE|XPOST|EMBED|TABLE|DL|MATH)\}\}(.*?)\{\{/\1\}\}"#,
+        pattern: #"\{\{(SPOILER|IMG|CODE|VIDEO|AUDIO|YOUTUBE|XPOST|EMBED|TABLE|DL|MATH)\}\}(.*?)\{\{/\1\}\}"#,
         options: .dotMatchesLineSeparators
     )
 
@@ -153,6 +155,8 @@ public enum ContentBlock: Identifiable {
             return parseDefinitionListMarker(content)
         case "MATH":
             return trimmed.isEmpty ? nil : .math(ArticleMarker.unescape(trimmed))
+        case "SPOILER":
+            return parseSpoilerMarker(content)
         default:
             return imageBlock(content: content, linkRegex: linkRegex)
         }
@@ -234,5 +238,14 @@ public enum ContentBlock: Identifiable {
         }
         guard !items.isEmpty else { return nil }
         return .definitionList(items: items)
+    }
+
+    nonisolated private static func parseSpoilerMarker(_ content: String) -> ContentBlock? {
+        let parts = content.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
+        guard let rawLabel = parts.first else { return nil }
+        let label = ArticleMarker.unescape(String(rawLabel).trimmingCharacters(in: .whitespacesAndNewlines))
+        let body = parts.count > 1 ? String(parts[1]).trimmingCharacters(in: .whitespacesAndNewlines) : ""
+        guard !label.isEmpty || !body.isEmpty else { return nil }
+        return .spoiler(label: label, content: body)
     }
 }

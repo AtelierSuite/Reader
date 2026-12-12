@@ -13,7 +13,7 @@ extension ContentBlock {
     }
 
     nonisolated private static let preservedMarkerExpression = try? NSRegularExpression(
-        pattern: #"\{\{(IMG|CODE|VIDEO|YOUTUBE|XPOST|EMBED|TABLE|DL|MATH)\}\}.*?\{\{/\1\}\}"#,
+        pattern: #"\{\{(SPOILER|IMG|CODE|VIDEO|YOUTUBE|XPOST|EMBED|TABLE|DL|MATH)\}\}.*?\{\{/\1\}\}"#,
         options: .dotMatchesLineSeparators
     )
 

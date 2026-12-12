@@ -32,6 +32,9 @@ public extension ContentBlock {
             of: #"(?s)\{\{DL\}\}.+?\{\{/DL\}\}"#, with: "", options: .regularExpression
         )
         .replacingOccurrences(
+            of: #"(?s)\{\{SPOILER\}\}([^\n]*?)(?:\n.*?)?\{\{/SPOILER\}\}"#, with: "$1", options: .regularExpression
+        )
+        .replacingOccurrences(
             of: #"\{\{MATH\}\}.+?\{\{/MATH\}\}"#, with: "", options: .regularExpression
         )
         .replacingOccurrences(of: "{{CODE}}", with: "")
@@ -67,6 +70,7 @@ public extension ContentBlock {
         }
 
     nonisolated private static let markdownStripPatterns: [(pattern: String, replacement: String)] = [
+        (#"(?s)\{\{SPOILER\}\}([^\n]*?)(?:\n.*?)?\{\{/SPOILER\}\}"#, "$1"),
         (#"\{\{IMG\}\}.+?\{\{/IMG\}\}"#, ""),
         (#"\{\{IMGLINK\}\}.+?\{\{/IMGLINK\}\}"#, ""),
         (#"\{\{VIDEO\}\}.+?\{\{/VIDEO\}\}"#, ""),

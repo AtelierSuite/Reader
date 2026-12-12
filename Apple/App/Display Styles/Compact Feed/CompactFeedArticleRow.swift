@@ -135,6 +135,7 @@ struct CompactFeedArticleRow: View {
                     .frame(width: size, height: size)
             })
             .frame(width: size, height: size)
+            .blur(radius: article.hasSpoiler ? 12 : 0)
             .clipShape(.rect(cornerRadius: 10))
             .overlay {
                 RoundedRectangle(cornerRadius: 10)

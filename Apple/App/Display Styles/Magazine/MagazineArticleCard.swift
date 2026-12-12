@@ -37,6 +37,7 @@ struct MagazineArticleCard: View {
                                     .fill(.secondary.opacity(0.15))
                             }
                         }
+                        .blur(radius: article.hasSpoiler ? 16 : 0)
                         .clipped()
                         .clipShape(.rect(cornerRadius: 12))
                         .overlay {

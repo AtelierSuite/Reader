@@ -25,8 +25,8 @@ nonisolated enum MisskeyDialect: FeedDialect {
         if let warning {
             let label = "CW: \(warning)"
             refined.title = String(label.prefix(FeedDialectText.postTitleLength))
-            refined.summary = label
-            refined.content = "<p><strong>\(FeedDialectText.escaped(label))</strong></p><hr>" + note
+            refined.summary = "{{SPOILER}}\(ArticleMarker.escape(label)){{/SPOILER}}"
+            refined.content = "<details class=\"sakura-spoiler\"><summary>\(FeedDialectText.escaped(label))</summary>\(note)</details>"
         } else {
             refined.title = FeedDialectText.postTitle(from: noteText) ?? withoutCustomEmoji(article.title)
             refined.summary = FeedDialectText.summary(fromHTML: note, baseURL: URL(string: article.url))

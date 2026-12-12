@@ -14,17 +14,21 @@ struct ContentGridItem: View {
         case .photos:
             TodayThumbnail(urlString: article.imageURL)
                 .aspectRatio(1, contentMode: .fit)
+                .blur(radius: article.hasSpoiler ? 16 : 0)
                 .clipShape(.rect(cornerRadius: 4))
         case .grid, .podcast:
             VStack(alignment: .leading, spacing: 6) {
                 TodayThumbnail(urlString: article.imageURL)
                     .aspectRatio(1, contentMode: .fit)
+                    .blur(radius: article.hasSpoiler ? 16 : 0)
                     .clipShape(.rect(cornerRadius: 10))
                 ContentGridCaption(article: article, feedTitle: feedTitle, isRead: isRead, titleLines: 2)
             }
         case .masonry:
             VStack(alignment: .leading, spacing: 6) {
                 ContentNaturalImage(urlString: article.imageURL)
+                    .blur(radius: article.hasSpoiler ? 16 : 0)
+                    .clipped()
                 ContentGridCaption(article: article, feedTitle: feedTitle, isRead: isRead, titleLines: 3)
             }
         case .video:

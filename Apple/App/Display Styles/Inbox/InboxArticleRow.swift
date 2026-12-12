@@ -133,6 +133,7 @@ struct InboxArticleRow: View {
                     )
                 }
                 .frame(width: size, height: size)
+                .blur(radius: article.hasSpoiler ? 12 : 0)
                 .clipShape(.rect(cornerRadius: 8))
                 .overlay {
                     RoundedRectangle(cornerRadius: 8)

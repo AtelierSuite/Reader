@@ -65,6 +65,16 @@ struct ContentBlockStack: View {
                 )
             case .math(let latex):
                 MathBlockView(latex: latex)
+            case .spoiler(let label, let content):
+                SpoilerBlockView(
+                    label: label,
+                    content: content,
+                    textStyle: textStyle,
+                    font: font,
+                    imageNamespace: imageNamespace,
+                    onImageTap: onImageTap,
+                    onLinkTap: onLinkTap
+                )
             }
         }
     }

@@ -23,6 +23,7 @@ struct GridArticleCell: View {
             }
         }
         .aspectRatio(tileAspectRatio, contentMode: .fit)
+        .blur(radius: article.hasSpoiler ? 16 : 0)
         .clipped()
         .opacity(readIndicator == .dim && isRead ? 0.55 : 1.0)
         .contentShape(.rect)

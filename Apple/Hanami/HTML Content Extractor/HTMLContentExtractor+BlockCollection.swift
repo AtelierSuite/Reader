@@ -9,7 +9,7 @@ public nonisolated extension HTMLContentExtractor {
     private static let imageLikeTags: Set<String> = ["img", "amp-img", "picture"]
     private static let headingTags: Set<String> = ["h1", "h2", "h3", "h4", "h5", "h6"]
     private static let structuralTags: Set<String> = ["div", "section", "article", "main", "aside"]
-    private static let specialTags: Set<String> = ["table", "pre", "dl"]
+    private static let specialTags: Set<String> = ["table", "pre", "dl", "details"]
     private static let codeBlockClasses = [
         "ch-codeblock", "highlight", "code-block",
         "codeblock", "prism-code", "shiki"
@@ -167,6 +167,12 @@ public nonisolated extension HTMLContentExtractor {
         depth: Int
     ) throws {
         let tag = child.tagName().lowercased()
+        if tag == "details", isSpoilerElement(child) {
+            if let marker = try spoilerMarker(from: child, baseURL: baseURL, excludeTitle: excludeTitle, depth: depth) {
+                paragraphs.append(marker)
+            }
+            return
+        }
         if tag == "table" {
             if let marker = tableMarker(from: child, baseURL: baseURL) {
                 paragraphs.append(marker)
@@ -255,6 +261,39 @@ public nonisolated extension HTMLContentExtractor {
         log("Block", "<a> → linked image: \(resolved)")
         paragraphs.append("{{IMG}}\(resolved)\(suffix){{/IMG}}")
         return true
+    }
+
+    private static func isSpoilerElement(_ element: Element) -> Bool {
+        if element.hasAttr("data-spoiler") { return true }
+        let className = (try? element.className()) ?? ""
+        return className.split(whereSeparator: \.isWhitespace).contains("sakura-spoiler")
+    }
+
+    private static func spoilerMarker(
+        from element: Element, baseURL: URL?, excludeTitle: String?, depth: Int
+    ) throws -> String? {
+        var label = ""
+        var innerParagraphs: [String] = []
+        for child in element.children().array() {
+            if child.tagName().lowercased() == "summary" && label.isEmpty {
+                label = (try? child.text().trimmingCharacters(in: .whitespacesAndNewlines)) ?? ""
+            } else {
+                try collectBlock(
+                    from: child, into: &innerParagraphs,
+                    baseURL: baseURL, excludeTitle: excludeTitle, depth: depth + 1
+                )
+            }
+        }
+        if innerParagraphs.isEmpty {
+            let ownText = element.ownText().trimmingCharacters(in: .whitespacesAndNewlines)
+            if !ownText.isEmpty {
+                innerParagraphs.append(ArticleMarker.escape(ownText))
+            }
+        }
+        let body = innerParagraphs.joined(separator: "\n\n")
+        guard !label.isEmpty || !body.isEmpty else { return nil }
+        let escapedLabel = ArticleMarker.escape(label)
+        return "{{SPOILER}}\(escapedLabel)\n\(body){{/SPOILER}}"
     }
 
     private static func collectCodeBlock(
