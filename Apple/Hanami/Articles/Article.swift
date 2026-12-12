@@ -88,6 +88,22 @@ public nonisolated struct Article: Identifiable, Hashable, Sendable {
         return BlueskyProvider.isBlueskyPostURL(parsed)
     }
 
+    public var hasSpoiler: Bool {
+        summary?.contains("{{SPOILER}}") == true
+    }
+
+    public var spoilerLabel: String? {
+        guard let summary,
+              let startRange = summary.range(of: "{{SPOILER}}"),
+              let endRange = summary.range(of: "{{/SPOILER}}", range: startRange.upperBound..<summary.endIndex) else {
+            return nil
+        }
+        let inner = String(summary[startRange.upperBound..<endRange.lowerBound])
+        let firstLine = inner.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).first
+        let label = firstLine.map(String.init)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return label.isEmpty ? nil : label
+    }
+
     public var isPodcastEpisode: Bool {
         audioURL != nil
     }

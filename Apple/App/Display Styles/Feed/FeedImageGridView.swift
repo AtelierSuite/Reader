@@ -52,13 +52,13 @@ struct FeedImageGridView: View {
                 }
                 HStack(spacing: spacing) {
                     tile(urls[2], corners: [.bottomLeading])
-                    tile(urls[3], corners: [.bottomTrailing])
+                    tile(urls[3], corners: [.bottomTrailing], extraCount: max(0, self.urls.count - Self.maximumImageCount))
                 }
             }
         }
     }
 
-    private func tile(_ url: URL, corners: Set<RoundedCorner>) -> some View {
+    private func tile(_ url: URL, corners: Set<RoundedCorner>, extraCount: Int = 0) -> some View {
         let shape = UnevenRoundedRectangle(
             topLeadingRadius: corners.contains(.topLeading) ? cornerRadius : 0,
             bottomLeadingRadius: corners.contains(.bottomLeading) ? cornerRadius : 0,
@@ -69,6 +69,14 @@ struct FeedImageGridView: View {
             Color.secondary.opacity(0.1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay {
+            if extraCount > 0 {
+                Color.black.opacity(0.45)
+                Text("+\(extraCount)")
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(.white)
+            }
+        }
         .clipShape(shape)
         .overlay {
             shape.strokeBorder(.primary.opacity(0.2), lineWidth: 0.5)

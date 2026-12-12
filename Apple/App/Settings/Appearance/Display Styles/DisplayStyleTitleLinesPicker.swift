@@ -17,13 +17,17 @@ struct DisplayStyleTitleLinesPicker: View {
             ForEach(DisplayStyleOptions.titleLineChoices, id: \.self) { lines in
                 Text(lines.formatted()).tag(lines)
             }
+            if style.supportsUnlimitedTitleLines {
+                Text(String(localized: "StyleOption.Unlimited", table: "Articles"))
+                    .tag(DisplayStyleOptions.unlimitedLinesValue)
+            }
         }
         .pickerStyle(.menu)
     }
 
     private var titleLines: Binding<Int> {
         Binding {
-            options.resolvedTitleLines(for: style) ?? 1
+            options.resolvedTitleLineSelection(for: style) ?? 1
         } set: { lines in
             options.setTitleLines(lines, for: style)
         }

@@ -8,6 +8,8 @@ struct CardView: View {
     let article: Article
     let onSwipedLeft: () -> Void
     let onSwipedRight: () -> Void
+    var onSwipedUp: (() -> Void)?
+    @AppStorage(DisplayStyleOptions.storageKey(for: .cards)) private var styleOptions = DisplayStyleOptions()
 
     @State private var offset: CGSize = .zero
     @State private var hasPassedThreshold = false
@@ -18,12 +20,33 @@ struct CardView: View {
     @State private var isCircleIcon = false
     @State private var feed: Feed?
 
+    private var swipeThreshold: CGFloat {
+        CGFloat(styleOptions.resolvedSwipeSensitivity.threshold)
+    }
+
+    private var swapsDirections: Bool {
+        styleOptions.swapSwipeActions ?? false
+    }
+
+    private var leftSwipeAction: CardsLeftSwipeActionOption {
+        styleOptions.resolvedCardsLeftSwipeAction
+    }
+
+    private var upSwipeAction: CardsUpSwipeActionOption {
+        styleOptions.resolvedCardsUpSwipeAction
+    }
+
     private var rotation: Double {
         Double(offset.width) / 20.0
     }
 
     private var swipeProgress: Double {
-        min(abs(offset.width) / 80.0, 1.0)
+        min(abs(offset.width) / Double(swipeThreshold), 1.0)
+    }
+
+    private var upSwipeProgress: Double {
+        guard upSwipeAction != .none, offset.height < 0, abs(offset.height) > abs(offset.width) else { return 0 }
+        return min(abs(offset.height) / Double(swipeThreshold), 1.0)
     }
 
     private var cardTextColor: Color {
@@ -81,10 +104,10 @@ struct CardView: View {
                         .font(.system(.title, weight: .bold))
                         .fontWidth(.condensed)
                         .foregroundStyle(cardTextColor)
-                        .lineLimit(4)
+                        .lineLimit(styleOptions.resolvedTitleLines(for: .cards) ?? 4)
                         .multilineTextAlignment(.leading)
 
-                    if let summary = article.summary, !summary.isEmpty {
+                    if (styleOptions.summaryLines ?? 2) > 0, let summary = article.summary, !summary.isEmpty {
                         SummaryText(summary: summary)
                             .font(.subheadline)
                             .foregroundStyle(cardTextColor.secondary)
@@ -105,7 +128,11 @@ struct CardView: View {
                 DragGesture()
                     .onChanged { value in
                         offset = value.translation
-                        let pastThreshold = abs(value.translation.width) >= 80
+                        let horizontalPast = abs(value.translation.width) >= swipeThreshold
+                        let verticalPast = upSwipeAction != .none
+                            && value.translation.height <= -swipeThreshold
+                            && abs(value.translation.height) > abs(value.translation.width)
+                        let pastThreshold = horizontalPast || verticalPast
                         if pastThreshold != hasPassedThreshold {
                             hasPassedThreshold = pastThreshold
                             Haptics.impact(.light)
@@ -175,23 +202,57 @@ struct CardView: View {
         .frame(width: geometry.size.width, height: geometry.size.height)
     }
 
+    private var secondaryIndicatorSpec: (label: String, systemImage: String, color: Color) {
+        switch leftSwipeAction {
+        case .skip:
+            (skipLocalizationLabel, "eye.slash.fill", .red)
+        case .bookmark:
+            (String(localized: "Article.Bookmark", table: "Articles"), "bookmark.fill", .orange)
+        case .markRead:
+            (String(localized: "Cards.MarkRead", table: "Articles"), "envelope.open.fill", .blue)
+        }
+    }
+
     private var swipeIndicators: some View {
-        ZStack {
+        let primarySpec = (
+            label: String(localized: "Cards.MarkRead", table: "Articles"),
+            systemImage: "envelope.open.fill",
+            color: Color.blue
+        )
+        let secondarySpec = secondaryIndicatorSpec
+        let rightSpec = swapsDirections ? secondarySpec : primarySpec
+        let leftSpec = swapsDirections ? primarySpec : secondarySpec
+        let isVerticalUp = upSwipeProgress > 0 && abs(offset.height) > abs(offset.width)
+        return ZStack {
             swipeIndicatorOverlay(
-                label: String(localized: "Cards.MarkRead", table: "Articles"),
-                systemImage: "envelope.open.fill",
-                color: .blue,
+                label: rightSpec.label,
+                systemImage: rightSpec.systemImage,
+                color: rightSpec.color,
                 alignment: .topLeading,
-                opacity: offset.width > 0 ? swipeProgress : 0
+                opacity: !isVerticalUp && offset.width > 0 ? swipeProgress : 0
             )
 
             swipeIndicatorOverlay(
-                label: skipLocalizationLabel,
-                systemImage: "eye.slash.fill",
-                color: .red,
+                label: leftSpec.label,
+                systemImage: leftSpec.systemImage,
+                color: leftSpec.color,
                 alignment: .topTrailing,
-                opacity: offset.width < 0 ? swipeProgress : 0
+                opacity: !isVerticalUp && offset.width < 0 ? swipeProgress : 0
             )
+
+            if upSwipeAction != .none {
+                let upLabel = upSwipeAction == .bookmark
+                    ? String(localized: "Article.Bookmark", table: "Articles")
+                    : String(localized: "StyleOption.Action.Open", table: "Articles")
+                let upSymbol = upSwipeAction == .bookmark ? "bookmark.fill" : "arrow.up.forward.square"
+                swipeIndicatorOverlay(
+                    label: upLabel,
+                    systemImage: upSymbol,
+                    color: upSwipeAction == .bookmark ? .orange : .green,
+                    alignment: .bottom,
+                    opacity: isVerticalUp ? upSwipeProgress : 0
+                )
+            }
         }
     }
 
@@ -219,10 +280,25 @@ struct CardView: View {
     }
 
     private func handleSwipeEnd(translation: CGSize) {
-        let threshold: CGFloat = 80
+        let threshold = swipeThreshold
+        if upSwipeAction != .none,
+           translation.height < -threshold,
+           abs(translation.height) > abs(translation.width) {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
+                offset = .zero
+            }
+            onSwipedUp?()
+            return
+        }
         if abs(translation.width) > threshold {
             let direction: CGFloat = translation.width > 0 ? 500 : -500
-            let callback = translation.width > 0 ? onSwipedRight : onSwipedLeft
+            let isRightSwipe = translation.width > 0
+            let callback: () -> Void
+            if swapsDirections {
+                callback = isRightSwipe ? onSwipedLeft : onSwipedRight
+            } else {
+                callback = isRightSwipe ? onSwipedRight : onSwipedLeft
+            }
             withAnimation(.easeOut(duration: 0.3)) {
                 offset = CGSize(width: direction, height: translation.height)
                 isDismissing = true

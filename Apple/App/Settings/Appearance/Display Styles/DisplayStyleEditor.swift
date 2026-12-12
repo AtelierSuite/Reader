@@ -15,10 +15,8 @@ struct DisplayStyleEditor: View {
         List {
             Section {
                 DisplayStyleCarousel(selection: options.displayStyle, styles: options.availableStyles)
-                if style.defaultTitleLines != nil {
-                    DisplayStyleTitleLinesPicker(style: style)
-                        .id(style.optionsStyle)
-                }
+                DisplayStyleOptionsControls(style: style)
+                    .id(style.optionsStyle)
             }
             Section {
                 DisplayStylePreview(style: style, articles: options.previewArticles)

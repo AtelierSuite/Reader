@@ -18,14 +18,22 @@ struct SummaryText: View {
     }
 
     var body: some View {
-        Text(strippedSource == summary ? stripped : "")
-            .task(id: summary, priority: .utility) {
-                if strippedSource == summary { return }
-                let result = await Self.strip(summary)
-                if Task.isCancelled { return }
-                stripped = result
-                strippedSource = summary
-            }
+        if InlineImageMarkup.containsInlineImages(summary) {
+            InlineImageText(
+                text: summary,
+                lineHeight: UIFont.preferredFont(forTextStyle: .subheadline).lineHeight,
+                isMarkdownStripped: true
+            )
+        } else {
+            Text(strippedSource == summary ? stripped : "")
+                .task(id: summary, priority: .utility) {
+                    if strippedSource == summary { return }
+                    let result = await Self.strip(summary)
+                    if Task.isCancelled { return }
+                    stripped = result
+                    strippedSource = summary
+                }
+        }
     }
 
     @concurrent nonisolated private static func strip(_ summary: String) async -> String {

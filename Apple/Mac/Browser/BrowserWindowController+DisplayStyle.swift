@@ -52,7 +52,7 @@ extension BrowserWindowController {
 
     private func titleLinesItem(for style: FeedDisplayStyle) -> NSMenuItem? {
         let options = DisplayStyleOptions.stored(for: style)
-        guard let currentLines = options.resolvedTitleLines(for: style) else { return nil }
+        guard let currentLines = options.resolvedTitleLineSelection(for: style) else { return nil }
         let item = NSMenuItem()
         item.title = String(localized: "StyleOption.TitleLines", table: "Articles")
         let submenu = NSMenu()
@@ -61,6 +61,13 @@ extension BrowserWindowController {
                 self?.applyTitleLines(lines, to: style)
             }
             choice.state = lines == currentLines ? .on : .off
+            submenu.addItem(choice)
+        }
+        if style.supportsUnlimitedTitleLines {
+            let choice = ActionMenuItem(String(localized: "StyleOption.Unlimited", table: "Articles")) { [weak self] in
+                self?.applyTitleLines(DisplayStyleOptions.unlimitedLinesValue, to: style)
+            }
+            choice.state = currentLines == DisplayStyleOptions.unlimitedLinesValue ? .on : .off
             submenu.addItem(choice)
         }
         item.submenu = submenu

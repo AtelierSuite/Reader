@@ -8,6 +8,8 @@ struct PhotosArticleCard: View {
     @State private var icon: UIImage?
     @State private var photoImage: UIImage?
     @State private var imageAspectRatio: CGFloat?
+    @State private var isCaptionExpanded = false
+    @AppStorage(DisplayStyleOptions.storageKey(for: .photos)) private var styleOptions = DisplayStyleOptions()
 
     // Read straight from the feed so the card is complete on its first layout.
     private var feed: Feed? { feedManager.feed(forArticle: article) }
@@ -48,7 +50,36 @@ struct PhotosArticleCard: View {
         return pixelWidth > 100 || pixelHeight > 100
     }
 
+    private var captionText: String? {
+        let isPhotoFeed = feed?.isInstagramFeed == true || feed?.isPhotoViewDomain == true
+        let title = article.displayTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        let summary = article.summary?.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch styleOptions.resolvedPhotosCaptionSource {
+        case .summaryOrTitle:
+            return isPhotoFeed ? (summary?.isEmpty == false ? summary : title) : title
+        case .title:
+            return title.isEmpty ? nil : title
+        case .summary:
+            return summary?.isEmpty == false ? summary : nil
+        case .both:
+            if let summary, !summary.isEmpty, summary != title {
+                return "\(title)\n\(summary)"
+            }
+            return title.isEmpty ? nil : title
+        }
+    }
+
+    private var captionLineLimit: Int? {
+        if isCaptionExpanded { return nil }
+        if let explicitLines = styleOptions.summaryLines {
+            return explicitLines < 0 ? nil : explicitLines
+        }
+        let isPhotoFeed = feed?.isInstagramFeed == true || feed?.isPhotoViewDomain == true
+        return isPhotoFeed ? nil : 3
+    }
+
     var body: some View {
+        let usesCardLayout = styleOptions.useCardLayout ?? false
         VStack(alignment: .leading, spacing: 0) {
             PhotosArticleCardHeader(
                 article: article,
@@ -56,30 +87,51 @@ struct PhotosArticleCard: View {
                 feedName: feedName,
                 icon: icon,
                 acronymIcon: acronymIcon,
-                skipIconInset: skipIconInset
+                skipIconInset: skipIconInset,
+                showUnreadDot: styleOptions.showUnreadDot ?? true
             )
 
             PhotosArticleCardMedia(
                 article: article,
                 maxPixelSize: Self.imageMaxPixelSize,
                 photoImage: $photoImage,
-                imageAspectRatio: $imageAspectRatio
+                imageAspectRatio: $imageAspectRatio,
+                aspectCap: styleOptions.resolvedImageAspectRatio(default: .portrait),
+                onDoubleTap: {
+                    Haptics.impact(.light)
+                    feedManager.toggleBookmark(article)
+                }
             )
 
-            ArticleLink(article: article, label: {
-                let isPhotoFeed = feed?.isInstagramFeed == true || feed?.isPhotoViewDomain == true
-                let captionText = isPhotoFeed ? (article.summary ?? article.displayTitle) : article.displayTitle
-                Text(captionText)
-                    .font(.subheadline)
-                    .foregroundStyle(.primary)
-                    .lineLimit(isPhotoFeed ? nil : 3)
-                    .multilineTextAlignment(.leading)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 10)
-            })
-            .buttonStyle(.plain)
+            if captionLineLimit != 0, let captionText, !captionText.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    ArticleLink(article: article, label: {
+                        Text(captionText)
+                            .font(.subheadline)
+                            .foregroundStyle(.primary)
+                            .lineLimit(captionLineLimit)
+                            .multilineTextAlignment(.leading)
+                    })
+                    .buttonStyle(.plain)
 
-            if let date = article.publishedDate {
+                    if let limit = captionLineLimit, captionText.count > limit * 42 {
+                        Button {
+                            withAnimation(.smooth.speed(2.0)) {
+                                isCaptionExpanded = true
+                            }
+                        } label: {
+                            Text(String(localized: "StyleOption.More", table: "Articles"))
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 10)
+            }
+
+            if (styleOptions.showDate ?? true), let date = article.publishedDate {
                 RelativeTimeText(date: date)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -87,11 +139,19 @@ struct PhotosArticleCard: View {
                     .padding(.bottom, 10)
             }
 
-            PhotosArticleCardActions(article: article, photoImage: photoImage)
+            if styleOptions.showActionBar ?? true {
+                PhotosArticleCardActions(article: article, photoImage: photoImage)
+            }
 
-            Divider()
-                .padding(.top, 4)
+            if !usesCardLayout {
+                Divider()
+                    .padding(.top, 4)
+            }
         }
+        .background(usesCardLayout ? Color(.secondarySystemGroupedBackground) : Color.clear)
+        .clipShape(.rect(cornerRadius: usesCardLayout ? 16 : 0))
+        .padding(.horizontal, usesCardLayout ? 12 : 0)
+        .padding(.vertical, usesCardLayout ? 8 : 0)
         .task {
             if let feed {
                 icon = await Iconography.shared.icon(for: feed)

@@ -10,6 +10,11 @@ struct ContentBlockView: View {
         case .text(let text) where RubyMarkup.containsRuby(text):
             RubyTextView(text: text, fontSize: 15)
                 .frame(maxWidth: .infinity, alignment: .leading)
+        case .text(let text) where InlineImageMarkup.containsInlineImages(text):
+            InlineImageText(text: text, fontSize: 15)
+                .lineSpacing(5)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
         case .text(let text):
             Text(ContentBlockTextCache.attributedText(for: text))
                 .font(.system(size: 15))
@@ -36,6 +41,8 @@ struct ContentBlockView: View {
                 .italic()
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
+        case .spoiler(let label, let content):
+            SpoilerBlockView(label: label, content: content)
         case .video(let url, _, _), .audio(let url), .xPost(let url), .embed(_, let url):
             ExternalContentLink(url: url)
         case .youtube(let videoID):
