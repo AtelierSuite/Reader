@@ -35,7 +35,9 @@ public nonisolated enum ArticleMarker {
         ("{{RT}}", "\u{E000}RT\u{E001}"),
         ("{{/RUBY}}", "\u{E000}/RUBY\u{E001}"),
         ("{{SPOILER}}", "\u{E000}SPOILER\u{E001}"),
-        ("{{/SPOILER}}", "\u{E000}/SPOILER\u{E001}")
+        ("{{/SPOILER}}", "\u{E000}/SPOILER\u{E001}"),
+        ("{{INLINEIMG}}", "\u{E000}INLINEIMG\u{E001}"),
+        ("{{/INLINEIMG}}", "\u{E000}/INLINEIMG\u{E001}")
     ]
 
     public static func escape(_ text: String) -> String {

@@ -4,7 +4,7 @@ public extension ContentBlock {
 
     /// Strips block markers, returning plain text suitable for translation/summarization.
     nonisolated static func plainText(from text: String) -> String {
-        let stripped = RubyMarkup.strippingReadings(text).replacingOccurrences(
+        let stripped = InlineImageMarkup.strippingImages(RubyMarkup.strippingReadings(text)).replacingOccurrences(
             of: #"\{\{IMG\}\}.+?\{\{/IMG\}\}"#, with: "", options: .regularExpression
         )
         .replacingOccurrences(
@@ -47,7 +47,7 @@ public extension ContentBlock {
 
     /// Strips Markdown formatting, returning plain text for content previews.
     nonisolated static func stripMarkdown(_ text: String) -> String {
-        var result = RubyMarkup.strippingReadings(text)
+        var result = InlineImageMarkup.strippingImages(RubyMarkup.strippingReadings(text))
         for (regex, template) in markdownStripRegexes {
             result = regex.stringByReplacingMatches(
                 in: result,

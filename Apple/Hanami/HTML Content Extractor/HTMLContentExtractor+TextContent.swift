@@ -5,6 +5,8 @@ public nonisolated extension HTMLContentExtractor {
 
     static let imgOpenPlaceholder = "{{SAKURA_IMG_OPEN}}"
     static let imgClosePlaceholder = "{{SAKURA_IMG_CLOSE}}"
+    static let inlineImgOpenPlaceholder = "{{SAKURA_INLINEIMG_OPEN}}"
+    static let inlineImgClosePlaceholder = "{{SAKURA_INLINEIMG_CLOSE}}"
     static let imgLinkOpenPlaceholder = "{{SAKURA_IMGLINK_OPEN}}"
     static let imgLinkClosePlaceholder = "{{SAKURA_IMGLINK_CLOSE}}"
     static let linkOpenPlaceholder = "{{SAKURA_LINK_OPEN}}"

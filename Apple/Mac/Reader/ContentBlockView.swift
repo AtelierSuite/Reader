@@ -10,6 +10,11 @@ struct ContentBlockView: View {
         case .text(let text) where RubyMarkup.containsRuby(text):
             RubyTextView(text: text, fontSize: 15)
                 .frame(maxWidth: .infinity, alignment: .leading)
+        case .text(let text) where InlineImageMarkup.containsInlineImages(text):
+            InlineImageText(text: text, fontSize: 15)
+                .lineSpacing(5)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
         case .text(let text):
             Text(ContentBlockTextCache.attributedText(for: text))
                 .font(.system(size: 15))
