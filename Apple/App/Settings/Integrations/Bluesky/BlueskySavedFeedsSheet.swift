@@ -8,9 +8,22 @@ struct BlueskySavedFeedsSheet: View {
 
     @State private var savedFeeds: [BlueskySavedFeed] = []
     @State private var selectedFeedIDs: Set<String> = []
+    @State private var searchText = ""
     @State private var isLoading = true
     @State private var isImporting = false
     @State private var loadError: String?
+
+    private var trimmedSearchText: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var filteredSavedFeeds: [BlueskySavedFeed] {
+        guard !trimmedSearchText.isEmpty else { return savedFeeds }
+        return savedFeeds.filter { savedFeed in
+            savedFeed.title.localizedCaseInsensitiveContains(trimmedSearchText)
+                || (savedFeed.subtitle?.localizedCaseInsensitiveContains(trimmedSearchText) ?? false)
+        }
+    }
 
     private var importableFeeds: [BlueskySavedFeed] {
         savedFeeds.filter { !feedManager.hasBlueskyFeed(url: $0.feedURL) }
@@ -69,8 +82,8 @@ struct BlueskySavedFeedsSheet: View {
             )
         } else {
             List {
-                let pinnedFeeds = savedFeeds.filter(\.isPinned)
-                let otherFeeds = savedFeeds.filter { !$0.isPinned }
+                let pinnedFeeds = filteredSavedFeeds.filter(\.isPinned)
+                let otherFeeds = filteredSavedFeeds.filter { !$0.isPinned }
                 if !pinnedFeeds.isEmpty {
                     Section(String(localized: "Bluesky.ImportSavedFeeds.PinnedSection", table: "Integrations")) {
                         ForEach(pinnedFeeds) { savedFeed in
@@ -86,6 +99,15 @@ struct BlueskySavedFeedsSheet: View {
                     }
                 }
             }
+            .overlay {
+                if filteredSavedFeeds.isEmpty {
+                    ContentUnavailableView.search(text: trimmedSearchText)
+                }
+            }
+            .sheetSearchable(
+                text: $searchText,
+                prompt: String(localized: "Tabs.Search")
+            )
         }
     }
 
