@@ -61,18 +61,20 @@ struct BrowserOmniboxView: View {
                 }
             }
             // An inset rather than a stack sibling, so the scroll views run on
-            // behind the field instead of being clipped at its top edge.
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 10) {
-                    if let contextualScope = omnibox.contextualScope {
-                        BrowserOmniboxScopePicker(
-                            scope: Bindable(omnibox).scope,
-                            contextualScope: contextualScope
-                        )
-                        .padding(.horizontal, 16)
-                    }
-                    fieldBar
+            // behind the bars instead of being clipped at their edges.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let contextualScope = omnibox.contextualScope {
+                    BrowserOmniboxScopePicker(
+                        scope: Bindable(omnibox).scope,
+                        contextualScope: contextualScope
+                    )
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 8)
                 }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                fieldBar
             }
         }
         .task(id: searchTaskKey) {

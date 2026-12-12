@@ -17,9 +17,8 @@ final class SuggestionsPanelController: NSObject {
     var onCommit: ((AddressSuggestion) -> Void)?
     var onScopeChange: ((BrowserSearchScope) -> Void)?
     private let scopeHeaderView = NSView()
-    private let scopeControl = NSSegmentedControl()
+    private var scopeHostingView: NSHostingView<AddressScopePicker>?
     private var scopeHeaderHeightConstraint: NSLayoutConstraint?
-    private var contextualScope: BrowserSearchScope?
     private let tableScrollView = NSScrollView()
     private let gridScrollView = NSScrollView()
 
@@ -62,20 +61,8 @@ final class SuggestionsPanelController: NSObject {
         background.wantsLayer = true
         background.layer?.cornerRadius = 12
         background.layer?.masksToBounds = true
-        scopeControl.segmentCount = 2
-        scopeControl.segmentDistribution = .fillEqually
-        scopeControl.trackingMode = .selectOne
-        scopeControl.target = self
-        scopeControl.action = #selector(scopeSegmentChanged)
-        scopeControl.translatesAutoresizingMaskIntoConstraints = false
         scopeHeaderView.translatesAutoresizingMaskIntoConstraints = false
         scopeHeaderView.isHidden = true
-        scopeHeaderView.addSubview(scopeControl)
-        NSLayoutConstraint.activate([
-            scopeControl.leadingAnchor.constraint(equalTo: scopeHeaderView.leadingAnchor, constant: 12),
-            scopeControl.trailingAnchor.constraint(equalTo: scopeHeaderView.trailingAnchor, constant: -12),
-            scopeControl.centerYAnchor.constraint(equalTo: scopeHeaderView.centerYAnchor)
-        ])
         background.addSubview(scopeHeaderView)
         let headerHeight = scopeHeaderView.heightAnchor.constraint(equalToConstant: 0)
         scopeHeaderHeightConstraint = headerHeight
@@ -105,26 +92,35 @@ final class SuggestionsPanelController: NSObject {
     }
 
     func configureScope(contextualScope: BrowserSearchScope?, selectedScope: BrowserSearchScope) {
-        self.contextualScope = contextualScope
         if let contextualScope {
-            scopeControl.setLabel(BrowserSearchScope.everything.pickerLabel, forSegment: 0)
-            scopeControl.setLabel(contextualScope.pickerLabel, forSegment: 1)
-            scopeControl.selectedSegment = selectedScope == contextualScope ? 1 : 0
+            let picker = AddressScopePicker(
+                contextualScope: contextualScope,
+                selectedScope: selectedScope
+            ) { [weak self] nextScope in
+                self?.configureScope(contextualScope: contextualScope, selectedScope: nextScope)
+                self?.onScopeChange?(nextScope)
+            }
+            if let existing = scopeHostingView {
+                existing.rootView = picker
+            } else {
+                let hostingView = NSHostingView(rootView: picker)
+                hostingView.sizingOptions = []
+                hostingView.translatesAutoresizingMaskIntoConstraints = false
+                scopeHeaderView.addSubview(hostingView)
+                NSLayoutConstraint.activate([
+                    hostingView.leadingAnchor.constraint(equalTo: scopeHeaderView.leadingAnchor),
+                    hostingView.trailingAnchor.constraint(equalTo: scopeHeaderView.trailingAnchor),
+                    hostingView.topAnchor.constraint(equalTo: scopeHeaderView.topAnchor),
+                    hostingView.bottomAnchor.constraint(equalTo: scopeHeaderView.bottomAnchor)
+                ])
+                scopeHostingView = hostingView
+            }
             scopeHeaderView.isHidden = false
-            scopeHeaderHeightConstraint?.constant = 40
+            scopeHeaderHeightConstraint?.constant = 44
         } else {
             scopeHeaderView.isHidden = true
             scopeHeaderHeightConstraint?.constant = 0
         }
-    }
-
-    @objc private func scopeSegmentChanged() {
-        let nextScope: BrowserSearchScope = if scopeControl.selectedSegment == 1, let contextualScope {
-            contextualScope
-        } else {
-            .everything
-        }
-        onScopeChange?(nextScope)
     }
 
     func show(_ suggestions: [AddressSuggestion], below field: NSView) {
