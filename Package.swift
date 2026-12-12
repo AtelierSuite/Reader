@@ -10,7 +10,7 @@ import PackageDescription
 // this build, along with resources the Apple targets bundle and services built on Apple frameworks
 // (Platform/Portable stands in for them).
 let appleOnlyModules: Set<String> = [
-    "AppKit", "AVFoundation", "CloudKit", "CoreGraphics", "CoreImage", "CoreMedia", "CoreSpotlight",
+    "AppKit", "AVFoundation", "CloudKit", "Compression", "CoreGraphics", "CoreImage", "CoreMedia", "CoreSpotlight",
     "CoreText", "CryptoKit", "DeclaredAgeRange", "DeviceCheck", "FaviconFinder", "FoundationModels",
     "ImageIO", "NaturalLanguage", "Network", "ObjectiveC", "os", "Security", "Speech", "SQLite3",
     "SwiftUI", "UIKit", "UniformTypeIdentifiers", "UserNotifications", "WebKit", "WidgetKit",

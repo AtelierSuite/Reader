@@ -1,4 +1,6 @@
+#if canImport(Compression)
 import Compression
+#endif
 import Foundation
 
 public nonisolated extension PetalZip {
@@ -146,6 +148,7 @@ public nonisolated extension PetalZip {
     /// Streams raw DEFLATE decompression while enforcing `Limits.maxEntrySize`
     /// so a crafted archive cannot inflate gigabytes into memory before failing.
     private static func inflateDeflate(_ data: Data, expectedSize: Int) throws -> Data {
+        #if canImport(Compression)
         let maxBytes = min(Limits.maxEntrySize, max(expectedSize, 0) + 64 * 1024)
         let dummyPointer = UnsafeMutablePointer<UInt8>.allocate(capacity: 1)
         defer { dummyPointer.deallocate() }
@@ -203,6 +206,9 @@ public nonisolated extension PetalZip {
             return output.prefix(expectedSize)
         }
         return output
+        #else
+        throw ZipError.unsupportedCompression
+        #endif
     }
 
     // MARK: - EOCD Scanning
