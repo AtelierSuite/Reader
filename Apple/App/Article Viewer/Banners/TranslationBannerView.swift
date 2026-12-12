@@ -23,56 +23,65 @@ struct TranslationBannerView: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            if isTranslating {
-                ProgressView()
-                    .controlSize(.small)
-                    .tint(.white)
-            } else if hasError {
-                Button {
-                    showingErrorAlert = true
-                } label: {
+            HStack(spacing: 8) {
+                if isTranslating {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(.white)
+                } else if hasError {
+                    Button {
+                        showingErrorAlert = true
+                    } label: {
+                        Image(systemName: "translate")
+                            .font(.subheadline.weight(.medium))
+                    }
+                    .buttonStyle(.plain)
+                } else {
                     Image(systemName: "translate")
                         .font(.subheadline.weight(.medium))
                 }
-                .buttonStyle(.plain)
-            } else {
-                Image(systemName: "translate")
-                    .font(.subheadline.weight(.medium))
+
+                languageMenu(
+                    title: sourceDisplayName,
+                    accessibilityLabel: String(localized: "Article.Translation.SourceLanguage", table: "Articles"),
+                    selectedLanguage: controller.sourceLanguage,
+                    onSelect: onSelectSource
+                )
+
+                Image(systemName: "arrow.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.75))
+
+                languageMenu(
+                    title: targetDisplayName,
+                    accessibilityLabel: String(localized: "Article.Translation.TargetLanguage", table: "Articles"),
+                    selectedLanguage: controller.targetLanguage,
+                    onSelect: onSelectTarget
+                )
             }
-
-            languageMenu(
-                title: sourceDisplayName,
-                accessibilityLabel: String(localized: "Article.Translation.SourceLanguage", table: "Articles"),
-                selectedLanguage: controller.sourceLanguage,
-                onSelect: onSelectSource
-            )
-
-            Image(systemName: "arrow.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.75))
-
-            languageMenu(
-                title: targetDisplayName,
-                accessibilityLabel: String(localized: "Article.Translation.TargetLanguage", table: "Articles"),
-                selectedLanguage: controller.targetLanguage,
-                onSelect: onSelectTarget
+            .padding(.leading, 14)
+            .padding(.trailing, 8)
+            .padding(.vertical, 6)
+            .compatibleGlassEffect(
+                in: .capsule,
+                tint: glassTint,
+                interactive: true
             )
 
             Button(action: onShowOriginal) {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.85))
+                Image(systemName: "xmark")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .contentShape(.circle)
             }
             .buttonStyle(.plain)
+            .compatibleGlassEffect(
+                in: .circle,
+                tint: glassTint,
+                interactive: true
+            )
             .accessibilityLabel(String(localized: "Article.ShowOriginal", table: "Articles"))
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .compatibleGlassEffect(
-            in: .capsule,
-            tint: glassTint,
-            interactive: true
-        )
         .foregroundStyle(.white)
         .onChange(of: controller.errorMessage) { _, newValue in
             if newValue != nil {
@@ -137,9 +146,11 @@ struct TranslationBannerView: View {
                     .foregroundStyle(.white.opacity(0.75))
             }
             .foregroundStyle(.white.opacity(isSelected ? 1.0 : 0.72))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .frame(minHeight: 34)
             .background(.white.opacity(isSelected ? 0.18 : 0.10), in: .capsule)
+            .contentShape(.capsule)
         }
         .disabled(isTranslating || controller.supportedLanguages.isEmpty)
         .accessibilityLabel(accessibilityLabel)
