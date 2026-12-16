@@ -100,10 +100,14 @@ public nonisolated extension DatabaseManager {
         (try? database.pluck(feeds.filter(feedURL == url))) != nil
     }
 
-    func deleteFeed(id: Int64, recordDeletion: Bool = false) throws {
+    @discardableResult
+    func deleteFeed(id: Int64, recordDeletion: Bool = false) throws -> [String] {
+        var deletedIDs: [String] = []
         try database.joinableTransaction {
+            deletedIDs = try removeAliases(forFeedID: id, recordDeletion: recordDeletion)
             if recordDeletion, let row = try database.pluck(feeds.filter(feedID == id)), let syncID = row[feedSyncID] {
                 try insertSyncTombstone(syncID: syncID)
+                deletedIDs.append(syncID)
             }
             try database.run(articles.filter(articleFeedID == id).delete())
             try database.run(feedRules.filter(ruleFeedID == id).delete())
@@ -112,6 +116,7 @@ public nonisolated extension DatabaseManager {
             try removeDeletedFeedFromLists(feedID: id)
             try database.run(feeds.filter(feedID == id).delete())
         }
+        return deletedIDs
     }
 
     func deleteAllArticles() throws {

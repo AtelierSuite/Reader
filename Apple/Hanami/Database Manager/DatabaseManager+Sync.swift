@@ -107,19 +107,34 @@ public nonisolated extension DatabaseManager {
 
     // MARK: - Applying Remote Records
 
-    /// Applies a feed record fetched from CloudKit. Matches by sync ID first,
-    /// then by URL (adopting the incoming sync ID onto a feed the user also
-    /// added locally). Returns the local feed ID and whether a row was inserted.
+    /// Devices that followed the same URL independently must agree on one ID
+    /// regardless of fetch order. Keep the other ID for existing list records.
     @discardableResult
-    func applySyncedFeed(_ synced: SyncedFeed) throws -> (feedID: Int64, inserted: Bool) {
-        if let existing = try feed(bySyncID: synced.syncID) {
-            try updateFeedFromSync(feedID: existing.id, synced: synced)
-            return (existing.id, false)
-        }
-        if let existing = try feed(byURL: synced.url) {
-            try setFeedSyncID(feedID: existing.id, syncID: synced.syncID)
-            try updateFeedFromSync(feedID: existing.id, synced: synced)
-            return (existing.id, false)
+    func applySyncedFeed(_ synced: SyncedFeed) throws -> (feedID: Int64, inserted: Bool, uploadID: String?) {
+        if let existing = try feedIncludingAliases(syncID: synced.syncID) ?? feed(byURL: synced.url) {
+            guard let previousID = existing.syncID, previousID != synced.syncID else {
+                if existing.syncID == nil { try setFeedSyncID(feedID: existing.id, syncID: synced.syncID) }
+                try updateFeedFromSync(feedID: existing.id, synced: synced)
+                return (existing.id, false, nil)
+            }
+            let canonicalID = min(previousID, synced.syncID)
+            let localDate = feedUserModifiedAt(syncID: previousID) ?? .distantPast
+            let remoteDate = synced.userModifiedAt ?? .distantPast
+            let preferRemote = remoteDate > localDate || (remoteDate == localDate && canonicalID == synced.syncID)
+            let upload = preferRemote ? canonicalID != synced.syncID : canonicalID != previousID
+            try database.joinableTransaction {
+                try retainAlias(max(previousID, synced.syncID), forFeedID: existing.id)
+                if canonicalID != previousID { try setFeedSyncID(feedID: existing.id, syncID: canonicalID) }
+                if preferRemote {
+                    var merged = synced
+                    merged.syncID = canonicalID
+                    try updateFeedFromSync(feedID: existing.id, synced: merged)
+                }
+                if upload {
+                    try database.run(feeds.filter(feedID == existing.id).update(needsSync <- true))
+                }
+            }
+            return (existing.id, false, upload ? canonicalID : nil)
         }
         let insertedID = try database.run(feeds.insert(
             needsSync <- false,
@@ -137,7 +152,7 @@ public nonisolated extension DatabaseManager {
             feedUserModifiedAt <- synced.userModifiedAt?.timeIntervalSince1970
         ))
         try synced.settings?.apply(toFeedID: insertedID, database: self)
-        return (insertedID, true)
+        return (insertedID, true, nil)
     }
 
     /// Skips the update when the local row has a newer user edit; the pending

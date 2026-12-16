@@ -85,7 +85,7 @@ nonisolated extension CloudSyncEngine {
     private func applyDownload(records: [CKRecord], deletions: [String], cacheKey: String?) throws {
         var insertedFeed = false
         var deletedFeeds: [(Feed, [Int64])] = []
-        var mergedLists: [String] = []
+        var mergedRecords: [String] = []
         try database.writeBatch {
             let tombstones = Set(try database.allSyncTombstoneIDs())
             for record in records {
@@ -94,12 +94,14 @@ nonisolated extension CloudSyncEngine {
                 switch record.recordType {
                 case Self.feedRecordType:
                     guard let feed = syncedFeed(from: record) else { continue }
-                    if try database.applySyncedFeed(feed).inserted { insertedFeed = true }
+                    let result = try database.applySyncedFeed(feed)
+                    if result.inserted { insertedFeed = true }
+                    if let uploadID = result.uploadID { mergedRecords.append(uploadID) }
                 case Self.itemStatusRecordType:
                     try applyFetchedItemStatus(record)
                 case Self.listRecordType:
                     guard let list = syncedList(from: record) else { continue }
-                    if case .merged = try database.applySyncedList(list) { mergedLists.append(list.syncID) }
+                    if case .merged = try database.applySyncedList(list) { mergedRecords.append(list.syncID) }
                 case Self.pagePreferenceRecordType:
                     try applyFetchedPagePreference(record)
                 default:
@@ -112,13 +114,13 @@ nonisolated extension CloudSyncEngine {
                     deletedFeeds.append(deleted)
                 }
             }
-            if insertedFeed || records.contains(where: { $0.recordType == Self.listRecordType }) {
+            if records.contains(where: { $0.recordType == Self.feedRecordType || $0.recordType == Self.listRecordType }) {
                 try database.resolvePendingListMembers()
             }
             archiveSystemFields(of: records)
             if let cacheKey { try database.removeDownload(key: cacheKey) }
         }
-        for syncID in mergedLists { noteListChanged(syncID: syncID) }
+        for syncID in mergedRecords { noteFeedChanged(syncID: syncID) }
         for (feed, articleIDs) in deletedFeeds { onRemoteFeedDeleted?(feed, articleIDs) }
         onRemoteChangesApplied?(insertedFeed)
     }

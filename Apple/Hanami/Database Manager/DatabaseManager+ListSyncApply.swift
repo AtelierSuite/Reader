@@ -74,7 +74,7 @@ nonisolated extension DatabaseManager {
         try database.run(listFeeds.filter(listFeedListID == id).delete())
         try removePendingListMembers(listSyncID: syncID)
         for memberSyncID in Set(memberFeedSyncIDs) where !tombstoneIDs.contains(memberSyncID) {
-            if let memberFeed = try feed(bySyncID: memberSyncID) {
+            if let memberFeed = try feedIncludingAliases(syncID: memberSyncID) {
                 try addFeedToList(listID: id, feedID: memberFeed.id)
             } else {
                 try database.run(listPendingMembers.insert(
@@ -105,7 +105,7 @@ nonisolated extension DatabaseManager {
                     try database.run(pendingRow.delete())
                     continue
                 }
-                guard let memberFeed = try feed(bySyncID: pending.feedSyncID) else { continue }
+                guard let memberFeed = try feedIncludingAliases(syncID: pending.feedSyncID) else { continue }
                 try addFeedToList(listID: localID, feedID: memberFeed.id)
                 try database.run(pendingRow.delete())
                 resolvedAny = true

@@ -76,4 +76,30 @@ try check(!database.pendingUploadIDs().contains("remote"))
 check(relaunched.receiveChanges(records: [], deletions: ["remote"]))
 try check(database.feed(bySyncID: "remote") == nil)
 try check(!database.allSyncTombstoneIDs().contains("remote"))
+
+let first = CKRecord(recordType: "Feed", recordID: CloudSyncEngine.recordID(for: "first"))
+first["url"] = "https://example.org/shared"
+first["title"] = "Earlier"
+first["userModifiedAt"] = original
+let second = CKRecord(recordType: "Feed", recordID: CloudSyncEngine.recordID(for: "second"))
+second["url"] = first["url"]
+second["title"] = "Later"
+second["userModifiedAt"] = edited
+let list = CKRecord(recordType: "List", recordID: CloudSyncEngine.recordID(for: "list.shared"))
+list["name"] = "Shared"
+list["memberFeedSyncIDs"] = ["second"]
+for order in [[first, second], [second, first]] {
+    let testURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: testURL) }
+    let device = try DatabaseManager(testDatabaseURL: testURL)
+    let receiver = CloudSyncEngine(database: device)
+    check(receiver.receiveChanges(records: [list] + order, deletions: []))
+    try check(device.allFeeds().count == 1)
+    let shared = try device.feed(bySyncID: "first")!
+    check(shared.title == "Later")
+    try check(device.pendingUploadIDs() == ["first"])
+    try check(device.syncedList(bySyncID: "list.shared")?.memberFeedSyncIDs == ["first"])
+    try check(Set(device.deleteFeed(id: shared.id, recordDeletion: true)) == ["first", "second"])
+    try check(Set(device.allSyncTombstoneIDs()) == ["first", "second"])
+}
 print("Sync recovery checks passed")

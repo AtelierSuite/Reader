@@ -45,11 +45,10 @@ public extension FeedManager {
     }
 
     func deleteFeed(_ feed: Feed) throws {
-        let syncID = (try? database.feed(byID: feed.id))?.syncID ?? feed.syncID
         let articleIDs = (try? database.articleIDs(forFeedID: feed.id)) ?? []
         let containingListIDs = (try? database.listIDs(forFeedID: feed.id)) ?? []
-        try database.deleteFeed(id: feed.id, recordDeletion: true)
-        captureUserFeedDeletion(syncID: syncID)
+        let deletedIDs = try database.deleteFeed(id: feed.id, recordDeletion: true)
+        for syncID in deletedIDs { captureUserFeedDeletion(syncID: syncID) }
         Task { await NewContentNotifier.shared.removeDeliveredNotifications(forFeedID: feed.id) }
         containingListIDs.forEach { captureUserListEdit(listID: $0) }
         PodcastDownloadManager.cleanupOrphanedDownloads()
