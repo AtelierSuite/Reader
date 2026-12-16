@@ -169,6 +169,17 @@ describe("limits", () => {
     expect(await stub.allowance(2000, start + 90_001)).toEqual({ limit: 2000, used: 400, remaining: 1600 });
   });
 
+  it("counts what a batch spent when it settles after its reservation left the window", async () => {
+    const phone = await Phone.create();
+    const stub = phone.stub();
+    const start = Date.now();
+    const slow = await stub.reserve(1500, 2000, start);
+    expect(await stub.settle(slow.id!, 900, 2000, start + 70_000)).toBe(1100);
+    expect(await stub.allowance(2000, start + 70_000)).toEqual({ limit: 2000, used: 900, remaining: 1100 });
+    const quick = await stub.reserve(500, 2000, start + 70_000);
+    expect(await stub.settle(quick.id!, 300, 2000, start + 71_000)).toBe(800);
+  });
+
   it("refuses a request that could never fit in a minute", async () => {
     const phone = await Phone.create();
     const response = await phone.post("/v1/classify", { ...article, blocks: [...article.blocks, "x".repeat(3999), "x".repeat(3999)], candidates: [4, 5] });
