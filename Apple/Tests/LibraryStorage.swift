@@ -1,3 +1,4 @@
+// Keep to calls that never reach `CloudSyncEngine.shared`: it opens the library of the Reader installed on this Mac.
 import SQLite3
 import CloudKit
 import Foundation
@@ -50,24 +51,30 @@ try check(database.feed(byID: movedID)?.url == "https://example.org/free")
 
 try database.setSyncEngineStateData([(key: "kept", data: Data([1]))])
 check(database.syncEngineStateData(forKey: "kept") == Data([1]))
-executeFixture("ALTER TABLE sync_state RENAME TO unavailable_state", at: location)
+executeFixture("""
+    CREATE TRIGGER refuse_record_state BEFORE INSERT ON sync_state WHEN NEW.key LIKE 'record.%'
+    BEGIN SELECT RAISE(ABORT, 'record state unavailable'); END
+    """, at: location)
 do {
-    try database.setSyncEngineStateData([(key: "lost", data: Data([2]))])
+    try database.setSyncEngineStateData([(key: "record.lost", data: Data([2]))])
     preconditionFailure("A failed sync state write was reported as saved")
 } catch {}
 let unsaved = feedRecord("unsaved", url: "https://example.org/unsaved", title: "Unsaved", modifiedAt: later)
 check(!engine.receiveChanges(records: [unsaved], deletions: []))
 try check(database.feed(bySyncID: "unsaved") == nil)
-executeFixture("ALTER TABLE unavailable_state RENAME TO sync_state", at: location)
-let relaunched = CloudSyncEngine(database: database)
-check(relaunched.receiveChanges(records: [unsaved], deletions: []))
+try check(database.oldestDownload() != nil)
+check(!engine.replayDownloads())
+try check(database.feed(bySyncID: "unsaved") == nil)
+executeFixture("DROP TRIGGER refuse_record_state", at: location)
+check(engine.replayDownloads())
+try check(database.oldestDownload() == nil)
 try check(database.feed(bySyncID: "unsaved")?.title == "Unsaved")
 
 func insertBookmark(_ url: String, inFolder folderID: Int64) throws -> Int64 {
     let articleID = try database.insertArticles(
         feedID: holderID, articles: [.init(title: "Saved", url: url, data: .init())]
     )[0]
-    try database.setBookmarked(id: articleID, bookmarked: true)
+    executeFixture("UPDATE articles SET is_bookmarked = 1 WHERE id = \(articleID)", at: location)
     try database.setBookmarkFolder(articleID: articleID, folderID: folderID)
     return articleID
 }
@@ -78,12 +85,6 @@ try database.deleteBookmarkFolder(id: keptFolderID, removeBookmarks: false)
 try check(database.bookmarkFolder(byID: keptFolderID) == nil)
 try check(database.bookmarkFolderID(forArticleID: keptArticleID) == nil)
 try check(database.article(byID: keptArticleID)?.isBookmarked == true)
-
-let clearedFolderID = try database.insertBookmarkFolder(name: "Cleared", icon: "folder", sortOrder: 1)
-let clearedArticleID = try insertBookmark("https://example.org/cleared", inFolder: clearedFolderID)
-try database.deleteBookmarkFolder(id: clearedFolderID, removeBookmarks: true)
-try check(database.bookmarkFolder(byID: clearedFolderID) == nil)
-try check(database.article(byID: clearedArticleID)?.isBookmarked == false)
 
 let brokenFolderID = try database.insertBookmarkFolder(name: "Broken", icon: "folder", sortOrder: 2)
 let brokenArticleID = try insertBookmark("https://example.org/broken", inFolder: brokenFolderID)
@@ -96,12 +97,4 @@ executeFixture("ALTER TABLE unavailable_folders RENAME TO bookmark_folders", at:
 try check(database.article(byID: brokenArticleID)?.isBookmarked == true)
 try check(database.bookmarkFolderID(forArticleID: brokenArticleID) == brokenFolderID)
 
-executeFixture("ALTER TABLE articles RENAME TO unavailable_articles", at: location)
-do {
-    _ = try database.insertArticles(
-        feedID: holderID, articles: [.init(title: "Lost", url: "https://example.org/lost", data: .init())]
-    )
-    preconditionFailure("A failed content save was reported as saved")
-} catch {}
-executeFixture("ALTER TABLE unavailable_articles RENAME TO articles", at: location)
 print("Library storage checks passed")

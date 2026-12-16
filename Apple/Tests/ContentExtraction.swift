@@ -29,15 +29,63 @@ let paragraph = "<p>Reader keeps every feed in one place and shows it without cl
 let shallow = HTMLContentExtractor.extractText(fromHTML: "<article>\(paragraph)\(paragraph)</article>", baseURL: pageURL)
 check(shallow?.contains("Reader keeps every feed") == true)
 
-let deepDocument = try SwiftSoup.parse(nested("<a href=\"/more\">" + nested("deep", depth: 3000, tag: "span") + "</a>", depth: 3000))
-let walked = HTMLContentExtractor.extractTextByWalkingDOM(from: deepDocument.body()!, baseURL: pageURL)
+let splitDepth = try SwiftSoup.parse(
+    nested("<a href=\"/more\">" + nested("deep", depth: limit / 2, tag: "span") + "</a>", depth: limit - 50)
+)
+let walked = HTMLContentExtractor.extractTextByWalkingDOM(from: splitDepth.body()!, baseURL: pageURL)
 check(!walked.text.contains("deep"))
 
 let linked = try SwiftSoup.parse("<p>Read <a href=\"/more\">" + nested("the rest", depth: 3, tag: "span") + "</a></p>")
 check(HTMLContentExtractor.extractTextByWalkingDOM(from: linked.body()!, baseURL: pageURL).text.contains("the rest"))
 
-_ = HTMLContentExtractor.extractText(
-    fromHTML: "<article>\(paragraph)" + nested(paragraph, depth: 5000) + "</article>",
+let overDeep = HTMLContentExtractor.extractText(
+    fromHTML: "<article>\(paragraph)\(paragraph)" + nested(paragraph, depth: 5000) + "</article>",
     baseURL: pageURL
 )
+check(overDeep?.contains("Reader keeps every feed") == true)
+
+func spoiler(_ inner: String) -> String {
+    "<details data-spoiler><summary>Spoiler</summary>\(inner)</details>"
+}
+let hidden = HTMLContentExtractor.extractText(
+    fromHTML: "<article>\(paragraph)\(spoiler("<p>The ending is revealed here in full.</p>"))</article>",
+    baseURL: pageURL
+)
+check(hidden?.contains("The ending is revealed") == true)
+var spoilers = "<p>Innermost</p>"
+for _ in 0..<5000 {
+    spoilers = spoiler(spoilers)
+}
+_ = HTMLContentExtractor.extractText(fromHTML: "<article>\(paragraph)\(spoilers)</article>", baseURL: pageURL)
+
+let shareLinks = "<a href=\"https://x.com/intent/tweet?url=1\">Post</a><a href=\"https://facebook.com/sharer?u=1\">Share</a>"
+let shareOnly = try SwiftSoup.parse("<div>\(shareLinks)</div>\(paragraph)")
+HTMLContentExtractor.removeBottomUpNoise(from: shareOnly.body()!)
+try check(!shareOnly.body()!.html().contains("intent/tweet"))
+let shareAboveDeepProse = try SwiftSoup.parse("<div>\(shareLinks)\(nested(paragraph, depth: limit + 4))</div>")
+HTMLContentExtractor.removeBottomUpNoise(from: shareAboveDeepProse.body()!)
+try check(shareAboveDeepProse.body()!.html().contains("Reader keeps every feed"))
+
+func reblog(of name: String, quoting inner: String, adding comment: String) -> String {
+    "<p><a class=\"tumblr_blog\" href=\"https://\(name).tumblr.com\">\(name)</a>:</p>"
+        + "<blockquote>\(inner)</blockquote><p>\(comment)</p>"
+}
+let trail = reblog(of: "second", quoting: reblog(of: "first", quoting: "<p>Original</p>", adding: "Reply"), adding: "Latest")
+let flattenedTrail = TumblrReblogTrail.flattened(trail)
+check(!flattenedTrail.contains("<blockquote>"))
+let pieces = ["Original", "Reply", "Latest"].compactMap { flattenedTrail.range(of: $0)?.lowerBound }
+check(pieces.count == 3 && pieces == pieces.sorted())
+
+var longTrail = "<p>Original</p>"
+for position in 0..<1500 {
+    longTrail = reblog(of: "blog\(position)", quoting: longTrail, adding: "Reply")
+}
+let trailFinished = DispatchSemaphore(value: 0)
+let smallStack = Thread {
+    check(TumblrReblogTrail.flattened(longTrail).contains("Original"))
+    trailFinished.signal()
+}
+smallStack.stackSize = 512 * 1024
+smallStack.start()
+check(trailFinished.wait(timeout: .now() + 60) == .success)
 print("Content extraction checks passed")

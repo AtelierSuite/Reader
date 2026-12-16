@@ -16,15 +16,17 @@ final class PageFixture: URLProtocol, @unchecked Sendable {
     override func startLoading() {
         guard let url = request.url else { return }
         let page = url.lastPathComponent
-        let mimeTypes = ["pdf": "application/pdf", "video": "video/mp4", "image": "IMAGE/PNG", "unlabelled": nil]
+        let mimeTypes = ["pdf": "application/pdf", "video": "video/mp4", "image": "IMAGE/PNG"]
         let declaredLengths = ["declared-large": Self.limit + 1, "declared-exact": Self.limit]
         let bodyLengths = ["streamed-large": Self.limit + 1, "declared-exact": Self.limit]
-        let response = URLResponse(
+        let labelled = URLResponse(
             url: url,
             mimeType: mimeTypes[page] ?? "text/html",
             expectedContentLength: declaredLengths[page] ?? -1,
             textEncodingName: nil
         )
+        let unlabelled = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)
+        let response = page == "unlabelled" ? unlabelled ?? labelled : labelled
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(count: bodyLengths[page] ?? 10))
         client?.urlProtocolDidFinishLoading(self)
