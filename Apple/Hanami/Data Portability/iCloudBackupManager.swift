@@ -156,6 +156,15 @@ public nonisolated final class iCloudBackupManager: @unchecked Sendable {
             let dbPath = DatabaseManager.databasePath
             let dbURL = URL(fileURLWithPath: dbPath)
 
+            let stagedURL = dbURL.deletingLastPathComponent()
+                .appendingPathComponent("Restore-\(UUID().uuidString).feeds")
+            do {
+                try FileManager.default.copyItem(at: backupURL, to: stagedURL)
+            } catch {
+                try? FileManager.default.removeItem(at: stagedURL)
+                throw error
+            }
+
             for suffix in ["", "-wal", "-shm"] {
                 let fileURL = URL(fileURLWithPath: dbPath + suffix)
                 if FileManager.default.fileExists(atPath: fileURL.path) {
@@ -163,7 +172,7 @@ public nonisolated final class iCloudBackupManager: @unchecked Sendable {
                 }
             }
 
-            try FileManager.default.copyItem(at: backupURL, to: dbURL)
+            try FileManager.default.moveItem(at: stagedURL, to: dbURL)
             try DatabaseManager.shared.reconnect()
             await Iconography.shared.replaceCache(withRestoredCustomIcons: restoredCustomIcons)
             if hasWebFeeds {
