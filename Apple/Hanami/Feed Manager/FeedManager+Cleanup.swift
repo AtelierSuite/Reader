@@ -7,14 +7,14 @@ public extension FeedManager {
         olderThan date: Date?, includeBookmarks: Bool = false, keeping: Set<Int64> = []
     ) async {
         let cutoff = date ?? Date()
-        UserDefaults.standard.set(cutoff.timeIntervalSince1970, forKey: "Content.CutoffDate")
         let database = database
-        let deletedStatusSyncIDs = await Self.performCleanupAndVacuum(
+        guard let deletedStatusSyncIDs = await Self.performCleanupAndVacuum(
             database: database,
             olderThan: date,
             includeBookmarks: includeBookmarks,
             keeping: keeping
-        )
+        ) else { return }
+        UserDefaults.standard.set(cutoff.timeIntervalSince1970, forKey: "Content.CutoffDate")
         CloudSyncEngine.shared.noteItemStatusesDeleted(syncIDs: deletedStatusSyncIDs)
         SpotlightIndexer.removeAllArticles()
         await loadFromDatabaseInBackground()
@@ -26,23 +26,22 @@ public extension FeedManager {
         olderThan date: Date?,
         includeBookmarks: Bool,
         keeping: Set<Int64>
-    ) async -> [String] {
+    ) async -> [String]? {
         await withBackgroundActivity(reason: "article-cleanup") {
-            guard !Task.isCancelled else { return [] }
-            var syncIDs: [String] = []
+            guard !Task.isCancelled else { return nil }
+            let syncIDs: [String]
+            do {
+                syncIDs = try database.deleteItemsAndQueueStatusDeletions(
+                    olderThan: date, includeBookmarks: includeBookmarks, keeping: keeping
+                )
+            } catch {
+                log("CloudSyncEngine", "Cleanup rolled back: \(error)")
+                return nil
+            }
+            guard !Task.isCancelled else { return syncIDs }
             if let date {
-                syncIDs = (try? database.uploadedStatusSyncIDs(
-                    olderThan: date, includeBookmarks: includeBookmarks, keeping: keeping)) ?? []
-                guard !Task.isCancelled else { return syncIDs }
-                try? database.deleteArticles(olderThan: date, includeBookmarks: includeBookmarks, keeping: keeping)
-                guard !Task.isCancelled else { return syncIDs }
                 try? database.clearImageCache(olderThan: date)
             } else {
-                syncIDs = (try? database.allUploadedStatusSyncIDs(
-                    includeBookmarks: includeBookmarks, keeping: keeping)) ?? []
-                guard !Task.isCancelled else { return syncIDs }
-                try? database.deleteAllArticlesOnly(includeBookmarks: includeBookmarks, keeping: keeping)
-                guard !Task.isCancelled else { return syncIDs }
                 try? database.clearImageCache()
             }
             guard !Task.isCancelled else { return syncIDs }

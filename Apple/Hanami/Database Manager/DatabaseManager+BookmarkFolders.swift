@@ -80,7 +80,9 @@ public nonisolated extension DatabaseManager {
             let ids = try articleIDs(inFolderID: id)
             if !ids.isEmpty {
                 let target = articles.filter(ids.contains(articleID))
-                try database.run(target.update(articleIsBookmarked <- false))
+                try database.run(target.update(articleIsBookmarked <- false, articleStatusDirty <- true,
+                                               articleStatusModifiedAt <- Date().timeIntervalSince1970))
+                CloudSyncEngine.shared.noteItemStatusChanged()
             }
         }
         try database.run(bookmarkFolderItems.filter(bookmarkFolderItemFolderID == id).delete())

@@ -1,0 +1,66 @@
+import CloudKit
+import Foundation
+
+nonisolated extension CloudSyncEngine {
+
+    func uploadSnapshot(for syncID: String) -> CKRecord? {
+        var record: CKRecord?
+        do {
+            try database.writeBatch {
+                if Self.isListID(syncID) {
+                    record = try self.record(forListSyncID: syncID)
+                } else if Self.isPagePreferenceID(syncID) {
+                    record = try self.record(forPagePreferenceSyncID: syncID)
+                } else if let feed = try database.feed(bySyncID: syncID) {
+                    record = try self.record(for: feed)
+                }
+            }
+        } catch {
+            rememberFailedSaves([syncID])
+            log("CloudSyncEngine", "Cannot read upload: \(error)")
+            return nil
+        }
+        return record
+    }
+
+    func replayPendingUploads(on engine: CKSyncEngine) {
+        do {
+            let saves = try database.pendingUploadIDs() + database.pagePreferenceSyncIDsNeedingSync()
+            let deletions = try database.allSyncTombstoneIDs()
+            engine.state.add(pendingRecordZoneChanges: saves.map { .saveRecord(Self.recordID(for: $0)) })
+            engine.state.add(pendingRecordZoneChanges: deletions.map { .deleteRecord(Self.recordID(for: $0)) })
+        } catch {
+            log("CloudSyncEngine", "Cannot load pending changes: \(error)")
+        }
+    }
+
+    // CloudKit may round timestamps. Compare against the exact revision we submitted.
+    func rememberRevision(of record: CKRecord) {
+        engineLock.withLock {
+            submittedRevisions[record.recordID.recordName] = record["userModifiedAt"] as? Date
+        }
+    }
+
+    func acknowledgeUploads(_ records: [CKRecord], on engine: CKSyncEngine) {
+        guard !records.isEmpty else { return }
+        let revisions = engineLock.withLock {
+            records.map { record in
+                let syncID = record.recordID.recordName
+                return (syncID, submittedRevisions.removeValue(forKey: syncID) ?? record["userModifiedAt"] as? Date)
+            }
+        }
+        var retry: [CKSyncEngine.PendingRecordZoneChange] = []
+        do {
+            try database.writeBatch {
+                for (syncID, modifiedAt) in revisions {
+                    if try database.acknowledgeUpload(syncID: syncID, modifiedAt: modifiedAt) {
+                        retry.append(.saveRecord(Self.recordID(for: syncID)))
+                    }
+                }
+            }
+            if !retry.isEmpty { engine.state.add(pendingRecordZoneChanges: retry) }
+        } catch {
+            log("CloudSyncEngine", "Retaining pending uploads after acknowledgement failure: \(error)")
+        }
+    }
+}

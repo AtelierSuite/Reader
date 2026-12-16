@@ -80,10 +80,10 @@ public extension FeedManager {
             resolvedTitle = fallbackTitle
         }
         if resolvedTitle != fallbackTitle {
-            try? database.updateFeed(id: feedID, title: resolvedTitle, category: category)
+            captureUserFeedEdit(feedID: feedID) {
+                try database.updateFeed(id: feedID, title: resolvedTitle, category: category)
+            }
             generateAcronymIcon(feedID: feedID, title: resolvedTitle)
-            let syncID = (try? database.feed(byID: feedID))?.syncID
-            CloudSyncEngine.shared.noteFeedChanged(syncID: syncID)
         }
         await applyPrefetchedIcon(prefetched, feedID: feedID, url: url, title: resolvedTitle)
     }

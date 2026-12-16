@@ -41,8 +41,9 @@ nonisolated extension CloudSyncEngine {
         let names = loadFailedSaves()
         Self.failedSavesLock.unlock()
         guard !names.isEmpty else { return }
-        engine.state.add(pendingRecordZoneChanges: names.map { .saveRecord(Self.recordID(for: $0)) })
-        log("CloudSyncEngine", "Retrying \(names.count) previously failed saves")
+        let saves = names.filter { !database.hasSyncTombstone(syncID: $0) }
+        engine.state.add(pendingRecordZoneChanges: saves.map { .saveRecord(Self.recordID(for: $0)) })
+        log("CloudSyncEngine", "Retrying \(saves.count) previously failed saves")
     }
 
     // Feed saves failed before the Feed schema reached production and were

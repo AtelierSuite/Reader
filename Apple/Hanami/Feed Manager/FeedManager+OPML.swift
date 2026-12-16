@@ -14,9 +14,9 @@ public extension FeedManager {
         let existing = try database.allFeeds()
         for feed in existing {
             let containingListIDs = (try? database.listIDs(forFeedID: feed.id)) ?? []
-            try database.deleteFeed(id: feed.id)
-            captureUserFeedDeletion(syncID: feed.syncID)
-            containingListIDs.forEach(captureUserListEdit(listID:))
+            let deletedIDs = try database.deleteFeed(id: feed.id, recordDeletion: true)
+            for syncID in deletedIDs { captureUserFeedDeletion(syncID: syncID) }
+            containingListIDs.forEach { captureUserListEdit(listID: $0) }
         }
     }
 

@@ -16,8 +16,8 @@ nonisolated extension CloudSyncEngine {
 
     // MARK: - Local → CKRecord
 
-    func record(forListSyncID syncID: String) -> CKRecord? {
-        guard let list = try? database.syncedList(bySyncID: syncID) else { return nil }
+    func record(forListSyncID syncID: String) throws -> CKRecord? {
+        guard let list = try database.syncedList(bySyncID: syncID) else { return nil }
         let record = archivedRecord(syncID: syncID)
             ?? CKRecord(recordType: Self.listRecordType, recordID: Self.recordID(for: syncID))
         record["name"] = list.name
@@ -52,26 +52,6 @@ nonisolated extension CloudSyncEngine {
         )
     }
 
-    func applyFetchedList(_ record: CKRecord, tombstoneIDs: Set<String>? = nil) {
-        guard let synced = syncedList(from: record) else { return }
-        let tombstones = tombstoneIDs ?? Set((try? database.allSyncTombstoneIDs()) ?? [])
-        if tombstones.contains(synced.syncID) { return }
-        do {
-            let outcome = try database.applySyncedList(synced)
-            if case .merged = outcome {
-                engine?.state.add(pendingRecordZoneChanges: [.saveRecord(Self.recordID(for: synced.syncID))])
-            }
-        } catch {
-            log("CloudSyncEngine", "Failed to apply list \(synced.syncID): \(error)")
-        }
-    }
-
-    /// Remote deletions skip the tombstone so they don't echo back.
-    func applyRemoteListDeletion(syncID: String) {
-        try? database.removeSyncTombstone(syncID: syncID)
-        _ = try? database.deleteList(bySyncID: syncID)
-    }
-
     // MARK: - Upgrades
 
     /// Lists made before list sync existed get their sync IDs here, even
@@ -98,22 +78,14 @@ nonisolated extension CloudSyncEngine {
     }
 
     private func catchUpLists() async {
+        guard let engine else { return }
         guard let listRecords = await fetchAllRecords(
             ofType: Self.listRecordType, desiredKeys: Self.listFieldKeys
         ) else { return }
-        if !listRecords.isEmpty {
-            await withBackgroundActivity(reason: "cloud-sync-list-catchup") {
-                guard !Task.isCancelled else { return }
-                self.archiveSystemFields(of: listRecords)
-                let tombstoneIDs = Set((try? self.database.allSyncTombstoneIDs()) ?? [])
-                for record in listRecords {
-                    guard !Task.isCancelled, !DatabaseSuspensionGate.shared.isClosed else { return }
-                    self.applyFetchedList(record, tombstoneIDs: tombstoneIDs)
-                }
-                try? self.database.resolvePendingListMembers()
-                self.onRemoteChangesApplied?(false)
-            }
-        }
+        guard await withBackgroundActivity(reason: "cloud-sync-catchup", {
+            guard self.engine === engine else { return false }
+            return self.receiveChanges(records: listRecords, deletions: [])
+        }) else { return }
         UserDefaults.standard.set(true, forKey: Self.didCatchUpListsKey)
         log("CloudSyncEngine", "List catch-up applied \(listRecords.count) lists")
     }
@@ -133,8 +105,8 @@ nonisolated extension CloudSyncEngine {
                 let changes = try await cloudDatabase.recordZoneChanges(
                     inZoneWith: Self.zoneID, since: changeToken, desiredKeys: desiredKeys
                 )
-                records += changes.modificationResultsByID.values
-                    .compactMap { try? $0.get().record }
+                records += try changes.modificationResultsByID.values
+                    .map { try $0.get().record }
                     .filter { $0.recordType == recordType }
                 changeToken = changes.changeToken
                 moreComing = changes.moreComing

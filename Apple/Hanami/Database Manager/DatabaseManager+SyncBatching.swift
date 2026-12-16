@@ -12,10 +12,10 @@ public nonisolated extension DatabaseManager {
 
     // MARK: - Tombstones
 
-    func insertSyncTombstones(syncIDs: [String], deletedAt: Date = Date()) {
+    func insertSyncTombstones(syncIDs: [String], deletedAt: Date = Date()) throws {
         guard !syncIDs.isEmpty else { return }
         let timestamp = deletedAt.timeIntervalSince1970
-        _ = try? database.joinableTransaction {
+        try database.joinableTransaction {
             for syncID in syncIDs {
                 _ = try database.run(syncTombstones.insert(
                     or: .replace,
@@ -35,11 +35,12 @@ public nonisolated extension DatabaseManager {
         }
     }
 
-    func syncTombstoneIDs(withPrefix prefix: String, limit: Int) -> [String] {
-        let query = syncTombstones
+    func syncTombstoneIDs(withPrefix prefix: String, limit: Int, excluding syncIDs: [String] = []) -> [String] {
+        var query = syncTombstones
             .filter(tombstoneSyncID.like(prefix + "%"))
             .order(tombstoneDeletedAt.asc)
             .limit(limit)
+        if !syncIDs.isEmpty { query = query.filter(!syncIDs.contains(tombstoneSyncID)) }
         return (try? database.rows(query).map { $0[tombstoneSyncID] }) ?? []
     }
 

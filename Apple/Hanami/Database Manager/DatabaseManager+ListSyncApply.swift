@@ -44,7 +44,8 @@ nonisolated extension DatabaseManager {
             let target = lists.filter(listID == localID)
             try database.run(target.update(
                 listUserModifiedAt <- Date().timeIntervalSince1970,
-                listAwaitsFirstSync <- false
+                listAwaitsFirstSync <- false,
+                needsSync <- true
             ))
             try replaceListMembers(listID: localID, listSyncID: synced.syncID,
                                    memberFeedSyncIDs: Array(mergedMembers))
@@ -57,6 +58,7 @@ nonisolated extension DatabaseManager {
             listIcon <- synced.icon,
             listDisplayStyle <- synced.displayStyle,
             listSortOrder <- synced.sortOrder,
+            needsSync <- false,
             listUserModifiedAt <- synced.userModifiedAt?.timeIntervalSince1970
         ))
         for ruleType in Self.syncedListRuleTypes {
@@ -72,7 +74,7 @@ nonisolated extension DatabaseManager {
         try database.run(listFeeds.filter(listFeedListID == id).delete())
         try removePendingListMembers(listSyncID: syncID)
         for memberSyncID in Set(memberFeedSyncIDs) where !tombstoneIDs.contains(memberSyncID) {
-            if let memberFeed = try feed(bySyncID: memberSyncID) {
+            if let memberFeed = try feedIncludingAliases(syncID: memberSyncID) {
                 try addFeedToList(listID: id, feedID: memberFeed.id)
             } else {
                 try database.run(listPendingMembers.insert(
@@ -103,7 +105,7 @@ nonisolated extension DatabaseManager {
                     try database.run(pendingRow.delete())
                     continue
                 }
-                guard let memberFeed = try feed(bySyncID: pending.feedSyncID) else { continue }
+                guard let memberFeed = try feedIncludingAliases(syncID: pending.feedSyncID) else { continue }
                 try addFeedToList(listID: localID, feedID: memberFeed.id)
                 try database.run(pendingRow.delete())
                 resolvedAny = true

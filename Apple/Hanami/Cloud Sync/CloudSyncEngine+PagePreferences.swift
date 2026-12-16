@@ -12,8 +12,8 @@ nonisolated extension CloudSyncEngine {
 
     // MARK: - Local → CKRecord
 
-    func record(forPagePreferenceSyncID syncID: String) -> CKRecord? {
-        guard let preference = try? database.pagePreference(bySyncID: syncID) else { return nil }
+    func record(forPagePreferenceSyncID syncID: String) throws -> CKRecord? {
+        guard let preference = try database.pagePreference(bySyncID: syncID) else { return nil }
         let record = archivedRecord(syncID: syncID)
             ?? CKRecord(recordType: Self.pagePreferenceRecordType, recordID: Self.recordID(for: syncID))
         record["pageKey"] = preference.pageKey
@@ -24,34 +24,14 @@ nonisolated extension CloudSyncEngine {
 
     // MARK: - CKRecord → Local
 
-    func applyFetchedPagePreference(_ record: CKRecord) {
+    func applyFetchedPagePreference(_ record: CKRecord) throws {
         guard let pageKey = record["pageKey"] as? String, !pageKey.isEmpty else { return }
         let synced = PagePreference(
             pageKey: pageKey,
             hidesReadContent: record["hidesReadContent"] as? Bool ?? false,
             userModifiedAt: record["userModifiedAt"] as? Date ?? .distantPast
         )
-        do {
-            try database.applySyncedPagePreference(synced)
-        } catch {
-            log("CloudSyncEngine", "Failed to apply page preference \(record.recordID.recordName): \(error)")
-        }
-    }
-
-    func resolvePagePreferenceConflict(
-        recordID: CKRecord.ID,
-        serverRecord: CKRecord,
-        syncEngine: CKSyncEngine
-    ) {
-        let serverModifiedAt = serverRecord["userModifiedAt"] as? Date ?? .distantPast
-        let localModifiedAt = (try? database.pagePreference(bySyncID: recordID.recordName))?
-            .userModifiedAt ?? .distantPast
-        if localModifiedAt > serverModifiedAt {
-            syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
-        } else {
-            applyFetchedPagePreference(serverRecord)
-            onRemoteChangesApplied?(false)
-        }
+        try database.applySyncedPagePreference(synced)
     }
 
     // MARK: - Change Notifications
@@ -67,7 +47,6 @@ nonisolated extension CloudSyncEngine {
         let syncIDs = (try? database.pagePreferenceSyncIDsNeedingSync()) ?? []
         guard !syncIDs.isEmpty else { return }
         engine.state.add(pendingRecordZoneChanges: syncIDs.map { .saveRecord(Self.recordID(for: $0)) })
-        try? database.clearPagePreferencesNeedSync(syncIDs: syncIDs)
     }
 
     // MARK: - Upgrades
@@ -86,21 +65,15 @@ nonisolated extension CloudSyncEngine {
     }
 
     private func catchUpPagePreferences() async {
+        guard let engine else { return }
         guard let records = await fetchAllRecords(
             ofType: Self.pagePreferenceRecordType,
             desiredKeys: ["pageKey", "hidesReadContent", "userModifiedAt"]
         ) else { return }
-        if !records.isEmpty {
-            await withBackgroundActivity(reason: "cloud-sync-page-preferences-catchup") {
-                guard !Task.isCancelled else { return }
-                self.archiveSystemFields(of: records)
-                for record in records {
-                    guard !Task.isCancelled, !DatabaseSuspensionGate.shared.isClosed else { return }
-                    self.applyFetchedPagePreference(record)
-                }
-                self.onRemoteChangesApplied?(false)
-            }
-        }
+        guard await withBackgroundActivity(reason: "cloud-sync-catchup", {
+            guard self.engine === engine else { return false }
+            return self.receiveChanges(records: records, deletions: [])
+        }) else { return }
         UserDefaults.standard.set(true, forKey: Self.didCatchUpPagePreferencesKey)
     }
 }

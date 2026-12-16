@@ -14,7 +14,8 @@ public nonisolated extension DatabaseManager {
             listDisplayStyle <- displayStyle,
             listSortOrder <- sortOrder,
             listSyncID <- Self.newListSyncID(),
-            listUserModifiedAt <- Date().timeIntervalSince1970
+            listUserModifiedAt <- Date().timeIntervalSince1970,
+            needsSync <- true
         ))
     }
 

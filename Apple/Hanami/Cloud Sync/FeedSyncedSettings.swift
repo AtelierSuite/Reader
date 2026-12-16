@@ -23,16 +23,16 @@ public nonisolated struct FeedSyncedSettings: Sendable, Equatable {
     public static func openModeKey(feedID: Int64) -> String { "openMode-\(feedID)" }
     public static func articleSourceKey(feedID: Int64) -> String { "articleSource-\(feedID)" }
 
-    static func load(feedID: Int64, database: DatabaseManager) -> FeedSyncedSettings {
+    static func load(feedID: Int64, database: DatabaseManager) throws -> FeedSyncedSettings {
         let defaults = UserDefaults.standard
-        let storedRules = (try? database.allRules(forFeedID: feedID)) ?? [:]
+        let storedRules = try database.allRules(forFeedID: feedID)
         return FeedSyncedSettings(
             rules: storedRules.filter { ruleTypes.contains($0.key) },
             displayStyle: defaults.string(forKey: displayStyleKey(feedID: feedID)),
             openMode: defaults.string(forKey: openModeKey(feedID: feedID)),
             articleSource: defaults.string(forKey: articleSourceKey(feedID: feedID)),
             hidesPrereleases: defaults.bool(forKey: GitHubReleases.hidesPrereleasesKey(forFeedID: feedID)),
-            contentOverride: (try? database.contentOverride(forFeedID: feedID)) ?? nil
+            contentOverride: try database.contentOverride(forFeedID: feedID)
         )
     }
 
