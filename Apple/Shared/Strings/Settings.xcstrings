@@ -1307,61 +1307,61 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear This Page ist ein Drittanbieter-Leserdienst, der Werbung und störende Elemente aus Webseiten entfernt und sie in einem übersichtlichen, ablenkungsfreien Format darstellt. Wenn diese Option für einen Feed aktiviert ist, werden Inhalte in einem eingebetteten WebView über https://clearthis.page geöffnet."
+            "value" : "Clear This Page ist ein Drittanbieter-Leserdienst, der Werbung und störende Elemente aus Webinhalten entfernt und sie in einem übersichtlichen, ablenkungsfreien Format darstellt. Wenn diese Option für einen Feed aktiviert ist, werden Inhalte in einem eingebetteten WebView über https://clearthis.page geöffnet."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear This Page is a third-party reader service that strips ads and clutter from web pages, presenting them in a clean, distraction-free format. When enabled for a feed, content opens inside an embedded WebView using https://clearthis.page."
+            "value" : "Clear This Page is a third-party reader service that strips ads and clutter from web content, presenting it in a clean, distraction-free format. When enabled for a feed, content opens inside an embedded WebView using https://clearthis.page."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear This Page est un service de lecture tiers qui supprime les publicités et les éléments superflus des pages web, en les présentant dans un format épuré et sans distraction. Lorsqu'il est activé pour un flux, les contenus s'ouvrent dans une WebView intégrée utilisant https://clearthis.page."
+            "value" : "Clear This Page est un service de lecture tiers qui supprime les publicités et les éléments superflus des contenus web, en les présentant dans un format épuré et sans distraction. Lorsqu'il est activé pour un flux, les contenus s'ouvrent dans une WebView intégrée utilisant https://clearthis.page."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear This Page è un servizio di lettura di terze parti che rimuove pubblicità ed elementi superflui dalle pagine web, presentandole in un formato pulito e senza distrazioni. Quando è abilitato per un feed, i contenuti si aprono all'interno di una WebView incorporata utilizzando https://clearthis.page."
+            "value" : "Clear This Page è un servizio di lettura di terze parti che rimuove pubblicità ed elementi superflui dai contenuti web, presentandoli in un formato pulito e senza distrazioni. Quando è abilitato per un feed, i contenuti si aprono all'interno di una WebView incorporata utilizzando https://clearthis.page."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear This Pageはサードパーティ製のリーダーサービスで、Webページから広告や不要な要素を取り除き、すっきりとした気が散らない形式で表示します。フィードで有効にすると、コンテンツは https://clearthis.page を使用した埋め込みWebView内で開きます。"
+            "value" : "Clear This Pageはサードパーティ製のリーダーサービスで、Webコンテンツから広告や不要な要素を取り除き、すっきりとした気が散らない形式で表示します。フィードで有効にすると、コンテンツは https://clearthis.page を使用した埋め込みWebView内で開きます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear This Page는 웹 페이지에서 광고와 잡다한 요소를 제거하여 깔끔하고 방해 없는 형식으로 보여주는 제3자 리더 서비스입니다. 피드에 활성화하면 콘텐츠는 https://clearthis.page 를 사용하는 내장 WebView에서 열립니다."
+            "value" : "Clear This Page는 웹 콘텐츠에서 광고와 잡다한 요소를 제거하여 깔끔하고 방해 없는 형식으로 보여주는 제3자 리더 서비스입니다. 피드에 활성화하면 콘텐츠는 https://clearthis.page 를 사용하는 내장 WebView에서 열립니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear This Page is een leesdienst van derden die advertenties en rommel uit webpagina's verwijdert en ze in een schone, afleidingsvrije opmaak presenteert. Wanneer dit voor een feed is ingeschakeld, opent content in een ingesloten WebView via https://clearthis.page."
+            "value" : "Clear This Page is een leesdienst van derden die advertenties en rommel uit webcontent verwijdert en deze in een schone, afleidingsvrije opmaak presenteert. Wanneer dit voor een feed is ingeschakeld, opent content in een ingesloten WebView via https://clearthis.page."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear This Page là một dịch vụ trình đọc của bên thứ ba giúp loại bỏ quảng cáo và các yếu tố gây rối khỏi các trang web, trình bày chúng ở định dạng gọn gàng, không gây xao nhãng. Khi được bật cho một nguồn cấp, nội dung sẽ mở bên trong WebView nhúng sử dụng https://clearthis.page."
+            "value" : "Clear This Page là một dịch vụ trình đọc của bên thứ ba giúp loại bỏ quảng cáo và các yếu tố gây rối khỏi nội dung web, trình bày ở định dạng gọn gàng, không gây xao nhãng. Khi được bật cho một nguồn cấp, nội dung sẽ mở bên trong WebView nhúng sử dụng https://clearthis.page."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear This Page 是一项第三方阅读服务，可去除网页中的广告和杂乱内容，以简洁、无干扰的格式呈现。为订阅源启用后，内容将在使用 https://clearthis.page 的嵌入式 WebView 中打开。"
+            "value" : "Clear This Page 是一项第三方阅读服务，可去除网页内容中的广告和杂乱元素，以简洁、无干扰的格式呈现。为订阅源启用后，内容将在使用 https://clearthis.page 的嵌入式 WebView 中打开。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear This Page 是一項第三方閱讀服務，可去除網頁中的廣告和雜亂內容，以簡潔、無干擾的格式呈現。為訂閱源啟用後，內容將在使用 https://clearthis.page 的嵌入式 WebView 中開啟。"
+            "value" : "Clear This Page 是一項第三方閱讀服務，可去除網頁內容中的廣告和雜亂元素，以簡潔、無干擾的格式呈現。為訂閱源啟用後，內容將在使用 https://clearthis.page 的嵌入式 WebView 中開啟。"
           }
         }
       }
@@ -5079,61 +5079,61 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Readability ist eine Open-Source-Bibliothek von Mozilla, die den Hauptinhalt einer Webseite extrahiert und ihn in einem aufgeräumten, ablenkungsfreien Layout anzeigt. Wenn diese Option für einen Feed aktiviert ist, werden Inhalte direkt auf dem Gerät verarbeitet und in einem eingebetteten WebView angezeigt. Quellcode unter https://github.com/mozilla/readability verfügbar."
+            "value" : "Readability ist eine Open-Source-Bibliothek von Mozilla, die den Haupttext aus Webinhalten extrahiert und ihn in einem aufgeräumten, ablenkungsfreien Layout anzeigt. Wenn diese Option für einen Feed aktiviert ist, werden Inhalte direkt auf dem Gerät verarbeitet und in einem eingebetteten WebView angezeigt. Quellcode unter https://github.com/mozilla/readability verfügbar."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Readability is an open-source library by Mozilla that extracts the main content from a web page and presents it in a clean, distraction-free layout. When enabled for a feed, content is processed on-device and displayed inside an embedded WebView. Source available at https://github.com/mozilla/readability."
+            "value" : "Readability is an open-source library by Mozilla that extracts the main text from web content and presents it in a clean, distraction-free layout. When enabled for a feed, content is processed on-device and displayed inside an embedded WebView. Source available at https://github.com/mozilla/readability."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Readability est une bibliothèque open source de Mozilla qui extrait le contenu principal d'une page web et le présente dans une mise en page épurée et sans distraction. Lorsqu'elle est activée pour un flux, le contenu est traité sur l'appareil et affiché dans une WebView intégrée. Code source disponible sur https://github.com/mozilla/readability."
+            "value" : "Readability est une bibliothèque open source de Mozilla qui extrait le texte principal d'un contenu web et le présente dans une mise en page épurée et sans distraction. Lorsqu'elle est activée pour un flux, le contenu est traité sur l'appareil et affiché dans une WebView intégrée. Code source disponible sur https://github.com/mozilla/readability."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Readability è una libreria open source di Mozilla che estrae il contenuto principale di una pagina web e lo presenta in un layout pulito e senza distrazioni. Quando è abilitato per un feed, il contenuto viene elaborato sul dispositivo e mostrato all'interno di una WebView incorporata. Codice sorgente disponibile su https://github.com/mozilla/readability."
+            "value" : "Readability è una libreria open source di Mozilla che estrae il testo principale da un contenuto web e lo presenta in un layout pulito e senza distrazioni. Quando è abilitato per un feed, il contenuto viene elaborato sul dispositivo e mostrato all'interno di una WebView incorporata. Codice sorgente disponibile su https://github.com/mozilla/readability."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ReadabilityはMozillaが提供するオープンソースライブラリで、Webページから本文を抽出し、すっきりとした気が散らないレイアウトで表示します。フィードで有効にすると、コンテンツは端末上で処理され、埋め込みWebView内に表示されます。ソースコードは https://github.com/mozilla/readability で公開されています。"
+            "value" : "ReadabilityはMozillaが提供するオープンソースライブラリで、Webコンテンツから本文を抽出し、すっきりとした気が散らないレイアウトで表示します。フィードで有効にすると、コンテンツは端末上で処理され、埋め込みWebView内に表示されます。ソースコードは https://github.com/mozilla/readability で公開されています。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Readability는 Mozilla의 오픈소스 라이브러리로, 웹 페이지에서 본문을 추출하여 깔끔하고 방해 없는 레이아웃으로 보여줍니다. 피드에 활성화하면 콘텐츠는 기기에서 처리되어 내장 WebView에 표시됩니다. 소스 코드는 https://github.com/mozilla/readability 에서 확인할 수 있습니다."
+            "value" : "Readability는 Mozilla의 오픈소스 라이브러리로, 웹 콘텐츠에서 본문을 추출하여 깔끔하고 방해 없는 레이아웃으로 보여줍니다. 피드에 활성화하면 콘텐츠는 기기에서 처리되어 내장 WebView에 표시됩니다. 소스 코드는 https://github.com/mozilla/readability 에서 확인할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Readability is een opensource-bibliotheek van Mozilla die de hoofdinhoud uit een webpagina haalt en in een schone, afleidingsvrije opmaak presenteert. Wanneer dit voor een feed is ingeschakeld, wordt content op het apparaat verwerkt en weergegeven in een ingesloten WebView. Broncode beschikbaar op https://github.com/mozilla/readability."
+            "value" : "Readability is een opensource-bibliotheek van Mozilla die de hoofdtekst uit webcontent haalt en in een schone, afleidingsvrije opmaak presenteert. Wanneer dit voor een feed is ingeschakeld, wordt content op het apparaat verwerkt en weergegeven in een ingesloten WebView. Broncode beschikbaar op https://github.com/mozilla/readability."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Readability là một thư viện mã nguồn mở của Mozilla, trích xuất nội dung chính từ một trang web và trình bày trong bố cục gọn gàng, không gây xao nhãng. Khi được bật cho một nguồn cấp, nội dung được xử lý trên thiết bị và hiển thị bên trong WebView nhúng. Mã nguồn có sẵn tại https://github.com/mozilla/readability."
+            "value" : "Readability là một thư viện mã nguồn mở của Mozilla, trích xuất văn bản chính từ nội dung web và trình bày trong bố cục gọn gàng, không gây xao nhãng. Khi được bật cho một nguồn cấp, nội dung được xử lý trên thiết bị và hiển thị bên trong WebView nhúng. Mã nguồn có sẵn tại https://github.com/mozilla/readability."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Readability 是 Mozilla 提供的开源库，可从网页中提取正文并以简洁、无干扰的布局呈现。为订阅源启用后，内容将在设备上本地处理并显示在嵌入式 WebView 中。源代码可在 https://github.com/mozilla/readability 获取。"
+            "value" : "Readability 是 Mozilla 提供的开源库，可从网页内容中提取正文并以简洁、无干扰的布局呈现。为订阅源启用后，内容将在设备上本地处理并显示在嵌入式 WebView 中。源代码可在 https://github.com/mozilla/readability 获取。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Readability 是 Mozilla 提供的開源函式庫，可從網頁中擷取正文並以簡潔、無干擾的版面呈現。為訂閱源啟用後，內容將在裝置上本機處理並顯示於嵌入式 WebView 中。原始碼可在 https://github.com/mozilla/readability 取得。"
+            "value" : "Readability 是 Mozilla 提供的開源函式庫，可從網頁內容中擷取正文並以簡潔、無干擾的版面呈現。為訂閱源啟用後，內容將在裝置上本機處理並顯示於嵌入式 WebView 中。原始碼可在 https://github.com/mozilla/readability 取得。"
           }
         }
       }
