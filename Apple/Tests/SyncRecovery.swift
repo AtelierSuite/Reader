@@ -51,6 +51,24 @@ do {
 } catch is CancellationError {}
 try check(reopened.feed(byID: feedID) != nil)
 try check(reopened.allSyncTombstoneIDs().isEmpty)
+let cleanup = DispatchSemaphore(value: 0)
+Task.detached {
+    withUnsafeCurrentTask { $0?.cancel() }
+    do {
+        _ = try reopened.deleteItemsAndQueueStatusDeletions(olderThan: nil, includeBookmarks: true, keeping: [])
+        preconditionFailure("Cancelled cleanup committed")
+    } catch is CancellationError {
+        cleanup.signal()
+    } catch {
+        preconditionFailure("Unexpected cleanup error: \(error)")
+    }
+}
+check(cleanup.wait(timeout: .now() + 5) == .success)
+try check(database.itemStatus(byStatusSyncID: statusID)?.isBookmarked == true)
+check(database.syncTombstoneIDs(withPrefix: "status.", limit: 5).isEmpty)
+try check(reopened.deleteItemsAndQueueStatusDeletions(olderThan: nil, includeBookmarks: true, keeping: []) == [statusID])
+check(database.syncTombstoneIDs(withPrefix: "status.", limit: 5) == [statusID])
+check(database.syncTombstoneIDs(withPrefix: "status.", limit: 5, excluding: [statusID]).isEmpty)
 try reopened.deleteFeed(id: feedID, recordDeletion: true)
 try check(database.allSyncTombstoneIDs() == [feedSyncID])
 

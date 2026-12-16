@@ -19,6 +19,8 @@ public nonisolated extension DatabaseManager {
             let id = existing[articleID]
             try database.run(articles.filter(articleID == id).update(
                 articleIsBookmarked <- true,
+                articleStatusModifiedAt <- Date().timeIntervalSince1970,
+                articleStatusDirty <- true,
                 articleExternalSource <- true
             ))
             articleRowID = id
@@ -29,10 +31,13 @@ public nonisolated extension DatabaseManager {
                 articleURL <- url,
                 articleIsRead <- false,
                 articleIsBookmarked <- true,
+                articleStatusModifiedAt <- Date().timeIntervalSince1970,
+                articleStatusDirty <- true,
                 articleExternalSource <- true,
                 articlePublishedDate <- Date().timeIntervalSince1970
             ))
         }
+        CloudSyncEngine.shared.noteItemStatusChanged()
         if let folderID {
             try setBookmarkFolder(articleID: articleRowID, folderID: folderID)
         }

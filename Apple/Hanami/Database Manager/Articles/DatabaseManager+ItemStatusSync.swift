@@ -106,6 +106,24 @@ public nonisolated extension DatabaseManager {
 
     // MARK: - Cleanup
 
+    func deleteItemsAndQueueStatusDeletions(
+        olderThan date: Date?, includeBookmarks: Bool, keeping: Set<Int64>
+    ) throws -> [String] {
+        var syncIDs: [String] = []
+        try writeBatch {
+            if let date {
+                syncIDs = try uploadedStatusSyncIDs(olderThan: date, includeBookmarks: includeBookmarks, keeping: keeping)
+                try deleteArticles(olderThan: date, includeBookmarks: includeBookmarks, keeping: keeping)
+            } else {
+                syncIDs = try allUploadedStatusSyncIDs(includeBookmarks: includeBookmarks, keeping: keeping)
+                try deleteAllArticlesOnly(includeBookmarks: includeBookmarks, keeping: keeping)
+            }
+            try Task.checkCancellation()
+            try insertSyncTombstones(syncIDs: syncIDs)
+        }
+        return syncIDs
+    }
+
     /// Sync IDs of soon-to-be-deleted items that were uploaded, so the engine
     /// can delete their CloudKit records instead of leaving them orphaned.
     func uploadedStatusSyncIDs(

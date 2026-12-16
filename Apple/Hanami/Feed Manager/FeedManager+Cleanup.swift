@@ -29,20 +29,19 @@ public extension FeedManager {
     ) async -> [String] {
         await withBackgroundActivity(reason: "article-cleanup") {
             guard !Task.isCancelled else { return [] }
-            var syncIDs: [String] = []
+            let syncIDs: [String]
+            do {
+                syncIDs = try database.deleteItemsAndQueueStatusDeletions(
+                    olderThan: date, includeBookmarks: includeBookmarks, keeping: keeping
+                )
+            } catch {
+                log("CloudSyncEngine", "Cleanup rolled back: \(error)")
+                return []
+            }
+            guard !Task.isCancelled else { return syncIDs }
             if let date {
-                syncIDs = (try? database.uploadedStatusSyncIDs(
-                    olderThan: date, includeBookmarks: includeBookmarks, keeping: keeping)) ?? []
-                guard !Task.isCancelled else { return syncIDs }
-                try? database.deleteArticles(olderThan: date, includeBookmarks: includeBookmarks, keeping: keeping)
-                guard !Task.isCancelled else { return syncIDs }
                 try? database.clearImageCache(olderThan: date)
             } else {
-                syncIDs = (try? database.allUploadedStatusSyncIDs(
-                    includeBookmarks: includeBookmarks, keeping: keeping)) ?? []
-                guard !Task.isCancelled else { return syncIDs }
-                try? database.deleteAllArticlesOnly(includeBookmarks: includeBookmarks, keeping: keeping)
-                guard !Task.isCancelled else { return syncIDs }
                 try? database.clearImageCache()
             }
             guard !Task.isCancelled else { return syncIDs }

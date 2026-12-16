@@ -57,6 +57,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     let engineLock = NSLock()
     var submittedRevisions: [String: Date] = [:]
     var deferredStatusIDs: Set<String> = []
+    var deferredDeletionIDs: Set<String> = []
     private var underlyingEngine: CKSyncEngine?
     private var itemStatusEnqueueScheduled = false
     private var startupID: UUID?
@@ -83,7 +84,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         if enabled {
             start()
         } else {
-            stop(clearingSyncMetadata: true)
+            stop(clearingSyncMetadata: false)
         }
     }
 
@@ -162,6 +163,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         underlyingEngine = nil
         submittedRevisions.removeAll()
         deferredStatusIDs.removeAll()
+        deferredDeletionIDs.removeAll()
         itemStatusEnqueueScheduled = false
         startupID = nil
         engineLock.unlock()
@@ -277,7 +279,6 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
                 self.database.removeSyncEngineStateData(
                     forKeys: syncIDs.map { Self.archivedRecordKeyPrefix + $0 }
                 )
-                self.database.insertSyncTombstones(syncIDs: syncIDs)
                 self.enqueueItemStatusDeletions()
             }
         }
@@ -291,7 +292,8 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         }
         guard !isAlreadyDraining else { return }
         let syncIDs = database.syncTombstoneIDs(
-            withPrefix: Self.itemStatusIDPrefix, limit: Self.maxItemStatusEnqueuePerPass
+            withPrefix: Self.itemStatusIDPrefix, limit: Self.maxItemStatusEnqueuePerPass,
+            excluding: engineLock.withLock { Array(deferredDeletionIDs) }
         )
         guard !syncIDs.isEmpty else { return }
         engine.state.add(pendingRecordZoneChanges: syncIDs.map { .deleteRecord(Self.recordID(for: $0)) })
@@ -327,7 +329,10 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
 
     public func syncNow() async throws {
         guard let engine else { throw CKError(.serviceUnavailable) }
-        engineLock.withLock { deferredStatusIDs.removeAll() }
+        engineLock.withLock {
+            deferredStatusIDs.removeAll()
+            deferredDeletionIDs.removeAll()
+        }
         guard replayDownloads() else { throw CKError(.internalError) }
         replayPendingUploads(on: engine)
         enqueueDirtyItemStatuses()

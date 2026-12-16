@@ -112,19 +112,13 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
         }
         for (recordID, error) in sent.failedRecordDeletes {
             log("CloudSyncEngine", "Failed to delete record \(recordID.recordName): \(error.localizedDescription)")
-            // A status deletion the engine gave up on must not be queued again forever.
-            let isAbandonedStatusDeletion = Self.isItemStatusID(recordID.recordName)
-                && !Self.retryableDeleteErrorCodes.contains(error.code)
-            if error.code == .unknownItem || isAbandonedStatusDeletion {
+            if error.code == .unknownItem {
                 try? database.removeSyncTombstone(syncID: recordID.recordName)
+            } else if Self.isItemStatusID(recordID.recordName) {
+                _ = engineLock.withLock { deferredDeletionIDs.insert(recordID.recordName) }
             }
         }
     }
-
-    private static let retryableDeleteErrorCodes: Set<CKError.Code> = [
-        .networkUnavailable, .networkFailure, .serviceUnavailable, .requestRateLimited,
-        .zoneBusy, .notAuthenticated, .accountTemporarilyUnavailable, .operationCancelled
-    ]
 
     private func handleFailedRecordSave(
         _ failedSave: CKSyncEngine.Event.SentRecordZoneChanges.FailedRecordSave,
