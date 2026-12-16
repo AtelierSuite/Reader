@@ -7,6 +7,7 @@ struct ArticlesView: View {
 
     @Environment(FeedManager.self) var feedManager
     let articles: [Article]
+    let isLoadingContent: Bool
     let title: String
     let subtitle: String?
     let feedKey: String
@@ -34,7 +35,7 @@ struct ArticlesView: View {
     let hasImages: Bool
     let hasAudioArticles: Bool
 
-    init(articles: [Article], title: String, subtitle: String? = nil, feedKey: String,
+    init(articles: [Article], isLoadingContent: Bool = false, title: String, subtitle: String? = nil, feedKey: String,
          isVideoFeed: Bool = false, isPodcastFeed: Bool = false,
          preferredStyle: FeedDisplayStyle? = nil,
          isFeedViewDomain: Bool = false, isFeedCompactViewDomain: Bool = false,
@@ -49,6 +50,7 @@ struct ArticlesView: View {
          additionalLeadingToolbar: AnyView? = nil,
          effectiveStyleBinding: Binding<FeedDisplayStyle?>? = nil) {
         self.articles = articles
+        self.isLoadingContent = isLoadingContent
         var foundImage = false
         var foundAudio = false
         for article in articles {
@@ -98,12 +100,7 @@ struct ArticlesView: View {
             return AnyView(
                 VStack(spacing: 0) {
                     headerView
-                    ContentUnavailableView {
-                        Label(String(localized: "Empty.Title", table: "Articles"),
-                              systemImage: "doc.text")
-                    } description: {
-                        Text(String(localized: "Empty.Description", table: "Articles"))
-                    }
+                    emptyContent
                 }
             )
         }()
@@ -202,16 +199,23 @@ struct ArticlesView: View {
         }
         .overlay {
             if effectiveStyle != .scroll, !showsInlineEmpty, articles.isEmpty {
-                ContentUnavailableView {
-                    Label(String(localized: "Empty.Title", table: "Articles"),
-                          systemImage: "doc.text")
-                } description: {
-                    Text(String(localized: "Empty.Description", table: "Articles"))
-                }
+                emptyContent
             }
         }
     }
 
+    @ViewBuilder
+    private var emptyContent: some View {
+        if isLoadingContent {
+            ProgressView()
+        } else {
+            ContentUnavailableView {
+                Label(String(localized: "Empty.Title", table: "Articles"), systemImage: "doc.text")
+            } description: {
+                Text(String(localized: "Empty.Description", table: "Articles"))
+            }
+        }
+    }
 }
 
 struct FeedKindTraits {

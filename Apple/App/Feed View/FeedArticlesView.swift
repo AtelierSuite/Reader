@@ -5,8 +5,10 @@ struct FeedArticlesView: View {
 
     @Environment(FeedManager.self) var feedManager
     @Environment(\.dismiss) var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     let feed: Feed
 
+    @State private var reloadGeneration = 0
     @State private var hasInitializedWindow = false
     @State private var window = ArticleWindow()
     @AppStorage("Instagram.HideReels") private var hideReels: Bool = false
@@ -86,6 +88,7 @@ struct FeedArticlesView: View {
         let shownArticles = visibility.filter(rawArticles, isEnabled: hideViewedContent)
         ArticlesView(
             articles: shownArticles,
+            isLoadingContent: !hasInitializedWindow || feedManager.isLoading,
             title: currentFeed.title,
             subtitle: nil,
             feedKey: String(feed.id),
@@ -150,6 +153,7 @@ struct FeedArticlesView: View {
         .task(id: FeedPreloadKey(
             feedID: feed.id,
             revision: feedManager.dataRevision,
+            reloadGeneration: reloadGeneration,
             hideViewed: hideViewedContent
         )) {
             let feedChanged = lastLoadedFeedID != feed.id
@@ -163,6 +167,12 @@ struct FeedArticlesView: View {
             }
             lastLoadedFeedID = feed.id
             lastLoadedHideViewed = hideViewedContent
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, rawArticles.isEmpty { reloadGeneration += 1 }
+        }
+        .onChange(of: feedManager.isLoading) { _, loading in
+            if !loading, rawArticles.isEmpty { reloadGeneration += 1 }
         }
         .onChange(of: feedExists) { _, exists in
             if !exists { dismiss() }
@@ -246,5 +256,6 @@ extension FeedArticlesView {
 private struct FeedPreloadKey: Hashable {
     let feedID: Int64
     let revision: Int
+    let reloadGeneration: Int
     let hideViewed: Bool
 }
