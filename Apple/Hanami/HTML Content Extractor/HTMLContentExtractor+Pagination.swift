@@ -120,9 +120,11 @@ public nonisolated extension HTMLContentExtractor {
 
     private static func collectNextPageAnchors(
         in container: Element,
+        depth: Int = 0,
         inspectedAnchors: inout Int,
         into collector: inout NextPageURLCollector
     ) {
+        guard depth < maxTraversalDepth else { return }
         for child in container.children().array() {
             if child.tagName().lowercased() == "a" {
                 let href = (try? child.attr("href")) ?? ""
@@ -145,6 +147,7 @@ public nonisolated extension HTMLContentExtractor {
             }
             collectNextPageAnchors(
                 in: child,
+                depth: depth + 1,
                 inspectedAnchors: &inspectedAnchors,
                 into: &collector
             )
