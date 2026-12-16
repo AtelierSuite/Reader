@@ -107,8 +107,10 @@ public nonisolated extension HTMLContentExtractor {
         var buttonCount = 0
         var paragraphCount = 0
         var shareAnchorCount = 0
+        var hasUnvisitedMarkup = false
 
         mutating func add(_ other: SubtreeMetrics) {
+            hasUnvisitedMarkup = hasUnvisitedMarkup || other.hasUnvisitedMarkup
             nonWhitespaceCharacters += other.nonWhitespaceCharacters
             totalCharacters += other.totalCharacters
             hasMedia = hasMedia || other.hasMedia
@@ -128,8 +130,7 @@ public nonisolated extension HTMLContentExtractor {
     private static func sweepBottomUpNoise(_ element: Element, depth: Int = 0) -> SubtreeMetrics {
         var metrics = SubtreeMetrics()
         guard depth < maxTraversalDepth else {
-            // Unvisited markup counts as media so its ancestors are not removed as empty.
-            metrics.hasMedia = true
+            metrics.hasUnvisitedMarkup = true
             return metrics
         }
         let tagName = element.tagName().lowercased()
@@ -164,6 +165,9 @@ public nonisolated extension HTMLContentExtractor {
                 metrics.add(sweepBottomUpNoise(childElement, depth: depth + 1))
             }
         }
+
+        // What lies past the depth limit was not measured, so nothing above it is judged.
+        guard !metrics.hasUnvisitedMarkup else { return metrics }
 
         if emptyContainerTags.contains(tagName),
            metrics.nonWhitespaceCharacters == 0,
