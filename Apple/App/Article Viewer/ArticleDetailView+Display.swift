@@ -93,7 +93,7 @@ extension ArticleDetailView {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .disabled(feed == nil || navigateToFeed == nil || previewMode)
+            .disabled(feed == nil || currentFeedID == feed?.id || navigateToFeed == nil || previewMode)
             if let author {
                 Text("·")
                     .foregroundStyle(.tertiary)
