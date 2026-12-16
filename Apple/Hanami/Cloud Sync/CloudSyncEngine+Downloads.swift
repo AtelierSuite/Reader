@@ -117,7 +117,7 @@ nonisolated extension CloudSyncEngine {
             if records.contains(where: { $0.recordType == Self.feedRecordType || $0.recordType == Self.listRecordType }) {
                 try database.resolvePendingListMembers()
             }
-            archiveSystemFields(of: records)
+            try archiveSystemFields(of: records)
             if let cacheKey { try database.removeDownload(key: cacheKey) }
         }
         for syncID in mergedRecords { noteFeedChanged(syncID: syncID) }

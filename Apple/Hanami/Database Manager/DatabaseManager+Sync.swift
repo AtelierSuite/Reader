@@ -227,9 +227,9 @@ public nonisolated extension DatabaseManager {
         return try? row.get(syncStateData)
     }
 
-    func setSyncEngineStateData(_ entries: [(key: String, data: Data)]) {
+    func setSyncEngineStateData(_ entries: [(key: String, data: Data)]) throws {
         guard !entries.isEmpty else { return }
-        _ = try? database.joinableTransaction {
+        try database.joinableTransaction {
             for entry in entries {
                 _ = try database.run(syncState.insert(
                     or: .replace,
