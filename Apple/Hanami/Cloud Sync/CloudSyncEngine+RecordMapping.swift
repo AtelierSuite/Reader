@@ -5,7 +5,7 @@ nonisolated extension CloudSyncEngine {
 
     // MARK: - Local → CKRecord
 
-    func record(for feed: Feed) -> CKRecord? {
+    func record(for feed: Feed) throws -> CKRecord? {
         guard let syncID = feed.syncID else { return nil }
         let record = archivedRecord(syncID: syncID)
             ?? CKRecord(recordType: Self.feedRecordType, recordID: Self.recordID(for: syncID))
@@ -19,7 +19,7 @@ nonisolated extension CloudSyncEngine {
         record["isMuted"] = feed.isMuted
         record["isTitleCustomized"] = feed.isTitleCustomized
         record["notifiesNewContent"] = feed.notifiesNewContent
-        fill(record, with: FeedSyncedSettings.load(feedID: feed.id, database: database))
+        fill(record, with: try FeedSyncedSettings.load(feedID: feed.id, database: database))
         record["userModifiedAt"] = database.feedUserModifiedAt(syncID: syncID)
         return record
     }

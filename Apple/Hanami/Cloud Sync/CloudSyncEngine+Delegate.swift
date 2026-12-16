@@ -69,11 +69,12 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
     ) {
         switch accountChange.changeType {
         case .signIn:
-            queueInitialSync(on: syncEngine)
-        case .signOut, .switchAccounts:
-            // Local feeds stay; bookkeeping belongs to the previous account.
+            queueInitialSync(on: syncEngine, rebuildStatuses: false)
+        case .signOut:
             clearSyncMetadata()
-            queueInitialSync(on: syncEngine)
+        case .switchAccounts:
+            clearSyncMetadata()
+            queueInitialSync(on: syncEngine, rebuildStatuses: false)
         @unknown default:
             break
         }
@@ -105,6 +106,7 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
         acknowledgeUploads(sent.savedRecords, on: syncEngine)
         forgetFailedSaves(sent.savedRecords.map(\.recordID.recordName))
         let deletedSyncIDs = sent.deletedRecordIDs.map(\.recordName)
+        forgetFailedSaves(deletedSyncIDs)
         database.removeSyncTombstones(syncIDs: deletedSyncIDs)
         database.removeSyncEngineStateData(forKeys: deletedSyncIDs.map { Self.archivedRecordKeyPrefix + $0 })
         for failedSave in sent.failedRecordSaves {
@@ -126,6 +128,10 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
     ) {
         let recordID = failedSave.record.recordID
         engineLock.withLock { submittedRevisions[recordID.recordName] = nil }
+        if database.hasSyncTombstone(syncID: recordID.recordName) {
+            syncEngine.state.add(pendingRecordZoneChanges: [.deleteRecord(recordID)])
+            return
+        }
         switch failedSave.error.code {
         case .serverRecordChanged:
             guard let serverRecord = failedSave.error.serverRecord else { return }

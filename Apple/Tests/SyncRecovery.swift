@@ -1,3 +1,4 @@
+import SQLite3
 import CloudKit
 import Foundation
 @testable import Hanami
@@ -120,4 +121,33 @@ for order in [[first, second], [second, first]] {
     try check(Set(device.deleteFeed(id: shared.id, recordDeletion: true)) == ["first", "second"])
     try check(Set(device.allSyncTombstoneIDs()) == ["first", "second"])
 }
+
+func executeFixture(_ sql: String) {
+    var connection: OpaquePointer?
+    check(sqlite3_open(location.path, &connection) == SQLITE_OK)
+    defer { sqlite3_close(connection) }
+    check(sqlite3_exec(connection, sql, nil, nil, nil) == SQLITE_OK)
+}
+
+executeFixture("""
+    ALTER TABLE feeds DROP COLUMN needs_sync;
+    ALTER TABLE lists DROP COLUMN needs_sync;
+    UPDATE lists SET sync_id = NULL, user_modified_at = NULL;
+    """)
+let upgraded = try DatabaseManager(testDatabaseURL: location)
+let legacyID = try upgraded.backfillListSyncIDs()[0]
+try check(upgraded.pendingUploadIDs() == [legacyID])
+check(upgraded.listAwaitsFirstSync(listID: listID))
+try check(!upgraded.acknowledgeUpload(syncID: legacyID, modifiedAt: nil))
+check(!upgraded.listAwaitsFirstSync(listID: listID))
+try check(upgraded.pendingUploadIDs().isEmpty)
+
+let localID = try upgraded.insertFeed(title: "Local", url: "https://example.org/local", siteURL: "")
+let localSyncID = try upgraded.feed(byID: localID)!.syncID!
+let uploader = CloudSyncEngine(database: upgraded)
+executeFixture("ALTER TABLE feed_rules RENAME TO unavailable_rules")
+check(uploader.uploadSnapshot(for: localSyncID) == nil)
+try check(upgraded.pendingUploadIDs() == [localSyncID])
+executeFixture("ALTER TABLE unavailable_rules RENAME TO feed_rules")
+check(uploader.uploadSnapshot(for: localSyncID)?["title"] as? String == "Local")
 print("Sync recovery checks passed")

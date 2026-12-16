@@ -16,8 +16,8 @@ nonisolated extension CloudSyncEngine {
 
     // MARK: - Local → CKRecord
 
-    func record(forListSyncID syncID: String) -> CKRecord? {
-        guard let list = try? database.syncedList(bySyncID: syncID) else { return nil }
+    func record(forListSyncID syncID: String) throws -> CKRecord? {
+        guard let list = try database.syncedList(bySyncID: syncID) else { return nil }
         let record = archivedRecord(syncID: syncID)
             ?? CKRecord(recordType: Self.listRecordType, recordID: Self.recordID(for: syncID))
         record["name"] = list.name

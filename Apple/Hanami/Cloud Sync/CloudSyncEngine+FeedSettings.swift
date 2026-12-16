@@ -11,11 +11,16 @@ nonisolated extension CloudSyncEngine {
         guard !UserDefaults.standard.bool(forKey: Self.didUploadFeedSettingsKey) else { return }
         let now = Date()
         var recordIDs: [CKRecord.ID] = []
-        for feed in (try? database.allFeeds()) ?? [] {
-            guard let syncID = feed.syncID,
-                  FeedSyncedSettings.load(feedID: feed.id, database: database).hasCustomization else { continue }
-            try? database.setFeedUserModifiedAt(feedID: feed.id, date: now)
-            recordIDs.append(Self.recordID(for: syncID))
+        do {
+            for feed in try database.allFeeds() {
+                guard let syncID = feed.syncID,
+                      try FeedSyncedSettings.load(feedID: feed.id, database: database).hasCustomization else { continue }
+                try database.setFeedUserModifiedAt(feedID: feed.id, date: now)
+                recordIDs.append(Self.recordID(for: syncID))
+            }
+        } catch {
+            log("CloudSyncEngine", "Deferring feed settings migration: \(error)")
+            return
         }
         if !recordIDs.isEmpty {
             engine.state.add(pendingRecordZoneChanges: recordIDs.map { .saveRecord($0) })

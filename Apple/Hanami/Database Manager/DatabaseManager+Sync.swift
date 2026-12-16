@@ -190,6 +190,10 @@ public nonisolated extension DatabaseManager {
         ))
     }
 
+    func hasSyncTombstone(syncID: String) -> Bool {
+        (try? database.pluck(syncTombstones.filter(tombstoneSyncID == syncID))) != nil
+    }
+
     func removeSyncTombstone(syncID: String) throws {
         try database.run(syncTombstones.filter(tombstoneSyncID == syncID).delete())
     }

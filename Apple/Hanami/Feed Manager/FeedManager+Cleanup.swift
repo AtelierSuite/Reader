@@ -7,14 +7,14 @@ public extension FeedManager {
         olderThan date: Date?, includeBookmarks: Bool = false, keeping: Set<Int64> = []
     ) async {
         let cutoff = date ?? Date()
-        UserDefaults.standard.set(cutoff.timeIntervalSince1970, forKey: "Content.CutoffDate")
         let database = database
-        let deletedStatusSyncIDs = await Self.performCleanupAndVacuum(
+        guard let deletedStatusSyncIDs = await Self.performCleanupAndVacuum(
             database: database,
             olderThan: date,
             includeBookmarks: includeBookmarks,
             keeping: keeping
-        )
+        ) else { return }
+        UserDefaults.standard.set(cutoff.timeIntervalSince1970, forKey: "Content.CutoffDate")
         CloudSyncEngine.shared.noteItemStatusesDeleted(syncIDs: deletedStatusSyncIDs)
         SpotlightIndexer.removeAllArticles()
         await loadFromDatabaseInBackground()
@@ -26,9 +26,9 @@ public extension FeedManager {
         olderThan date: Date?,
         includeBookmarks: Bool,
         keeping: Set<Int64>
-    ) async -> [String] {
+    ) async -> [String]? {
         await withBackgroundActivity(reason: "article-cleanup") {
-            guard !Task.isCancelled else { return [] }
+            guard !Task.isCancelled else { return nil }
             let syncIDs: [String]
             do {
                 syncIDs = try database.deleteItemsAndQueueStatusDeletions(
@@ -36,7 +36,7 @@ public extension FeedManager {
                 )
             } catch {
                 log("CloudSyncEngine", "Cleanup rolled back: \(error)")
-                return []
+                return nil
             }
             guard !Task.isCancelled else { return syncIDs }
             if let date {

@@ -8,14 +8,15 @@ nonisolated extension CloudSyncEngine {
         do {
             try database.writeBatch {
                 if Self.isListID(syncID) {
-                    record = self.record(forListSyncID: syncID)
+                    record = try self.record(forListSyncID: syncID)
                 } else if Self.isPagePreferenceID(syncID) {
-                    record = self.record(forPagePreferenceSyncID: syncID)
+                    record = try self.record(forPagePreferenceSyncID: syncID)
                 } else if let feed = try database.feed(bySyncID: syncID) {
-                    record = self.record(for: feed)
+                    record = try self.record(for: feed)
                 }
             }
         } catch {
+            rememberFailedSaves([syncID])
             log("CloudSyncEngine", "Cannot read upload: \(error)")
             return nil
         }

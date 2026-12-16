@@ -147,11 +147,11 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         }
         enqueueUnsyncedLists(on: newEngine)
         uploadCustomizedFeedSettingsIfNeeded(on: newEngine)
-        replayPendingUploads(on: newEngine)
         catchUpListsIfNeeded(startedFresh: stateSerialization == nil)
         catchUpPagePreferencesIfNeeded(startedFresh: stateSerialization == nil)
         requeueFeedsAfterSchemaFixIfNeeded(on: newEngine, startedFresh: stateSerialization == nil)
         retryFailedSaves(on: newEngine)
+        replayPendingUploads(on: newEngine)
         migrateItemStatusesIfNeeded()
         enqueueDirtyItemStatuses()
         enqueueItemStatusDeletions()
@@ -173,7 +173,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         log("CloudSyncEngine", "Stopped (cleared metadata: \(clearingSyncMetadata))")
     }
 
-    func queueInitialSync(on engine: CKSyncEngine) {
+    func queueInitialSync(on engine: CKSyncEngine, rebuildStatuses: Bool = true) {
         _ = try? database.backfillFeedSyncIDs()
         engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneName: Self.zoneName))])
         let feedSyncIDs = (try? database.allFeedSyncIDs()) ?? []
@@ -185,13 +185,18 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         engine.state.add(pendingRecordZoneChanges: pagePreferenceSyncIDs.map { .saveRecord(Self.recordID(for: $0)) })
         let tombstoneIDs = (try? database.allSyncTombstoneIDs()) ?? []
         engine.state.add(pendingRecordZoneChanges: tombstoneIDs.map { .deleteRecord(Self.recordID(for: $0)) })
-        migrateItemStatusesIfNeeded(force: true)
+        if rebuildStatuses { migrateItemStatusesIfNeeded(force: true) }
         enqueueDirtyItemStatuses()
         enqueueItemStatusDeletions()
         log("CloudSyncEngine", "Queued initial sync: \(feedSyncIDs.count) feeds, \(listSyncIDs.count) lists, \(tombstoneIDs.count) tombstones")
     }
 
     func clearSyncMetadata() {
+        engineLock.withLock {
+            submittedRevisions.removeAll()
+            deferredStatusIDs.removeAll()
+            deferredDeletionIDs.removeAll()
+        }
         downloadLock.withLock {
             database.clearSyncEngineState()
             checkpointBlocked = false
