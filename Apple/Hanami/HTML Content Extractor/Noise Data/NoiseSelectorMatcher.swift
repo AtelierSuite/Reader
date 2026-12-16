@@ -70,12 +70,13 @@ nonisolated struct NoiseSelectorMatcher: Sendable {
         }
     }
 
-    private func collectMatches(in container: Element, into matchedElements: inout [Element]) {
+    private func collectMatches(in container: Element, depth: Int = 0, into matchedElements: inout [Element]) {
+        guard depth < HTMLContentExtractor.maxTraversalDepth else { return }
         for child in container.children().array() {
             if matches(child) {
                 matchedElements.append(child)
             } else {
-                collectMatches(in: child, into: &matchedElements)
+                collectMatches(in: child, depth: depth + 1, into: &matchedElements)
             }
         }
     }

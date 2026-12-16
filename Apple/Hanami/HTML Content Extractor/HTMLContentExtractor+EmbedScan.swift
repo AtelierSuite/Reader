@@ -28,8 +28,10 @@ nonisolated extension HTMLContentExtractor {
 
     private static func scanEmbedCandidates(
         in container: Element,
+        depth: Int = 0,
         into candidates: inout CollectedEmbedCandidates
     ) {
+        guard depth < maxTraversalDepth else { return }
         let containerTag = container.tagName().lowercased()
         let children = container.children().array()
         let isSingleChildAnchorContainer = (containerTag == "p" || containerTag == "figure")
@@ -74,7 +76,7 @@ nonisolated extension HTMLContentExtractor {
             default:
                 break
             }
-            scanEmbedCandidates(in: child, into: &candidates)
+            scanEmbedCandidates(in: child, depth: depth + 1, into: &candidates)
         }
     }
 }

@@ -125,9 +125,14 @@ public nonisolated extension HTMLContentExtractor {
         }
     }
 
-    private static func sweepBottomUpNoise(_ element: Element) -> SubtreeMetrics {
-        let tagName = element.tagName().lowercased()
+    private static func sweepBottomUpNoise(_ element: Element, depth: Int = 0) -> SubtreeMetrics {
         var metrics = SubtreeMetrics()
+        guard depth < maxTraversalDepth else {
+            // Unvisited markup counts as media so its ancestors are not removed as empty.
+            metrics.hasMedia = true
+            return metrics
+        }
+        let tagName = element.tagName().lowercased()
 
         if mediaTags.contains(tagName) {
             metrics.hasMedia = true
@@ -156,7 +161,7 @@ public nonisolated extension HTMLContentExtractor {
                     metrics.totalCharacters += 1
                 }
             } else if let childElement = node as? Element {
-                metrics.add(sweepBottomUpNoise(childElement))
+                metrics.add(sweepBottomUpNoise(childElement, depth: depth + 1))
             }
         }
 
