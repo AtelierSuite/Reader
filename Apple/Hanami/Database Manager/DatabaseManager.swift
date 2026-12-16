@@ -157,8 +157,12 @@ public nonisolated final class DatabaseManager: @unchecked Sendable {
         let defaults = Self.versionGateDefaults
         let stored = defaults.integer(forKey: key)
         if stored < ContentResolver.parserVersion {
-            try? invalidateAllCachedArticleContent()
-            defaults.set(ContentResolver.parserVersion, forKey: key)
+            do {
+                try invalidateAllCachedArticleContent()
+                defaults.set(ContentResolver.parserVersion, forKey: key)
+            } catch {
+                log("DatabaseManager", "Cannot invalidate parser cache: \(error)")
+            }
         }
     }
 
@@ -184,12 +188,16 @@ public nonisolated final class DatabaseManager: @unchecked Sendable {
         let defaults = Self.versionGateDefaults
         let stored = defaults.integer(forKey: key)
         guard stored < current else { return }
-        defaults.set(current, forKey: key)
         Task.detached(priority: .utility) { [weak self] in
             guard let databaseManager = self else { return }
             await withBackgroundActivity(reason: "similar-content-cache-invalidation") {
                 guard !Task.isCancelled else { return }
-                try? databaseManager.invalidateSimilarContentCache()
+                do {
+                    try databaseManager.invalidateSimilarContentCache()
+                    DatabaseManager.versionGateDefaults.set(current, forKey: key)
+                } catch {
+                    log("DatabaseManager", "Cannot invalidate similar content cache: \(error)")
+                }
             }
         }
     }
