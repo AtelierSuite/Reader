@@ -76,13 +76,24 @@ extension ArticleDetailView {
         feed: Feed?, feedTitle: String?, author: String?, date: Date?
     ) -> some View {
         HStack(spacing: 12) {
-            feedAvatarView
-            if let feedTitle {
-                Text(feedTitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+            Button {
+                if let feed {
+                    navigateToFeed?(feed)
+                }
+            } label: {
+                HStack(spacing: 12) {
+                    feedAvatarView
+                    if let feedTitle {
+                        Text(feedTitle)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                .contentShape(.rect)
             }
+            .buttonStyle(.plain)
+            .disabled(feed == nil || navigateToFeed == nil || previewMode)
             if let author {
                 Text("·")
                     .foregroundStyle(.tertiary)
