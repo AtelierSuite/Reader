@@ -8,6 +8,7 @@ public final class HTTPSPreferringSession: @unchecked Sendable {
 
     private init() {
         let configuration = URLSessionConfiguration.default
+        configuration.timeoutIntervalForResource = 300
         let queue = OperationQueue()
         queue.maxConcurrentOperationCount = 1
         self.session = URLSession(
