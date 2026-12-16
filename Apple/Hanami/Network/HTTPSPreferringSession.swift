@@ -22,6 +22,10 @@ public final class HTTPSPreferringSession: @unchecked Sendable {
         try await session.data(for: HTTPSRedirectDelegate.upgradeIfNeeded(request))
     }
 
+    public func pageData(for request: URLRequest) async throws -> (Data, URLResponse) {
+        try await session.pageData(for: HTTPSRedirectDelegate.upgradeIfNeeded(request))
+    }
+
     #if canImport(Darwin)
     public func bytes(for request: URLRequest) async throws -> (URLSession.AsyncBytes, URLResponse) {
         try await session.bytes(for: HTTPSRedirectDelegate.upgradeIfNeeded(request))

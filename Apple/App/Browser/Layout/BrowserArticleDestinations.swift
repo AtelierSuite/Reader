@@ -86,7 +86,7 @@ private struct BrowserEphemeralArticleDestination: View {
                   effectiveTitle == nil,
                   let url = URL(string: destination.article.url) else { return }
             let request = URLRequest.sakura(url: url)
-            guard let (data, response) = try? await HTTPSPreferringSession.shared.data(for: request),
+            guard let (data, response) = try? await HTTPSPreferringSession.shared.pageData(for: request),
                   let html = HTMLDataDecoder.decode(data, response: response),
                   !BotChallengeDetector.looksLikeChallenge(html, response: response),
                   let pageTitle = await HTMLContentExtractor.pageTitle(offMainActorFromHTML: html)
