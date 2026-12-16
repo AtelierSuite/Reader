@@ -228,6 +228,9 @@ struct ArticleDetailView: View {
             guard loadedMetadataForArticleID != article.id else { return }
             loadedMetadataForArticleID = article.id
             await loadArticleMetadata()
+            if Task.isCancelled, extractedText == nil {
+                loadedMetadataForArticleID = nil
+            }
         }
         .alert(String(localized: "Article.Summarize.Error", table: "Articles"), isPresented: Binding(
             get: { summarizationError != nil },
