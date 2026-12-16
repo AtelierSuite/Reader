@@ -20,12 +20,12 @@ struct DisplayStylePageRow: View {
             HStack(spacing: 12) {
                 icon
                 Text(page.title)
-                    .lineLimit(1)
-                Spacer()
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
                 let _ = storedStyle
                 Text(page.style(in: feedManager).localizedName)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
