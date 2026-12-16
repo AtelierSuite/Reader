@@ -12,6 +12,7 @@ struct ArticleDetailView: View {
     @Environment(\.openURL) var openURL
     @Environment(\.navigateToEphemeralArticle) var navigateToEphemeralArticle
     @Environment(\.navigateToFeed) var navigateToFeed
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @Environment(\.currentFeedID) var currentFeedID
     let article: Article
     /// When non-nil, forces a specific text-extraction mode for ephemeral
@@ -86,14 +87,16 @@ struct ArticleDetailView: View {
 
     /// Hoisted out of the body: inline, a wrong text style is reported as
     /// the whole expression timing out rather than as an unknown case.
-    private static let titleFont: UIFont = .preferredFont(forTextStyle: .title1).bold()
+    private static func titleFont(for _: DynamicTypeSize) -> UIFont {
+        .preferredFont(forTextStyle: .title1).bold()
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 SelectableText(
                     displayTitle,
-                    font: ArticleDetailView.titleFont,
+                    font: ArticleDetailView.titleFont(for: dynamicTypeSize),
                     textColor: .label
                 )
                 .id(showingTranslation ? translatedTitle : nil)
