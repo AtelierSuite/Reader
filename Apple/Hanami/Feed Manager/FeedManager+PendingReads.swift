@@ -60,12 +60,7 @@ public extension FeedManager {
         unflushedReadIDs.removeAll()
         readMaskRevision += 1
 
-        let databaseManager = database
-        Task.detached(priority: .utility) {
-            await withBackgroundActivity(reason: "flush-pending-reads") {
-                try? databaseManager.markArticlesRead(ids: idArray, read: true)
-            }
-        }
+        writeScrollReads(idArray)
     }
 
     /// Debounces scroll-driven mark-read events; resets the timer on each new mark

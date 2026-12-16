@@ -27,6 +27,16 @@ extension FeedManager {
         }
     }
 
+    /// On the same queue as explicit toggles, so a later Mark as Unread is not overwritten.
+    func writeScrollReads(_ articleIDs: [Int64]) {
+        let databaseManager = database
+        let assertion = BackgroundActivityAssertion.shared.acquire(reason: "flush-pending-reads") {}
+        Self.articleStateWriteQueue.async {
+            try? databaseManager.markArticlesRead(ids: articleIDs, read: true)
+            BackgroundActivityAssertion.shared.relinquish(assertion)
+        }
+    }
+
     /// Returns the generation of the last write that has landed, for `pruneStagedChanges`.
     @discardableResult
     func waitForArticleStateWrites() -> Int {
