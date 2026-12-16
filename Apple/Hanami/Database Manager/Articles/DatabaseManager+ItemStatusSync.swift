@@ -86,7 +86,7 @@ public nonisolated extension DatabaseManager {
             articleStatusDirty <- false
         ))
         if !isBookmarked {
-            try? removeBookmarkFromAllFolders(articleID: row[articleID])
+            try removeBookmarkFromAllFolders(articleID: row[articleID])
         }
         return true
     }

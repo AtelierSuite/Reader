@@ -1,3 +1,4 @@
+import CloudKit
 import Foundation
 @testable import Hanami
 
@@ -52,4 +53,27 @@ try check(reopened.feed(byID: feedID) != nil)
 try check(reopened.allSyncTombstoneIDs().isEmpty)
 try reopened.deleteFeed(id: feedID, recordDeletion: true)
 try check(database.allSyncTombstoneIDs() == [feedSyncID])
+
+let engine = CloudSyncEngine(database: reopened)
+let remote = CKRecord(recordType: "Feed", recordID: CloudSyncEngine.recordID(for: "remote"))
+remote["url"] = "https://example.org/remote"
+remote["title"] = "Remote"
+remote["userModifiedAt"] = Date()
+let completed = DispatchSemaphore(value: 0)
+Task.detached {
+    withUnsafeCurrentTask { $0?.cancel() }
+    check(!engine.receiveChanges(records: [remote], deletions: []))
+    completed.signal()
+}
+check(completed.wait(timeout: .now() + 5) == .success)
+try check(database.oldestDownload() != nil)
+try check(database.feed(bySyncID: "remote") == nil)
+let relaunched = CloudSyncEngine(database: database)
+check(relaunched.replayDownloads())
+try check(database.oldestDownload() == nil)
+try check(database.feed(bySyncID: "remote")?.title == "Remote")
+try check(!database.pendingUploadIDs().contains("remote"))
+check(relaunched.receiveChanges(records: [], deletions: ["remote"]))
+try check(database.feed(bySyncID: "remote") == nil)
+try check(!database.allSyncTombstoneIDs().contains("remote"))
 print("Sync recovery checks passed")

@@ -5,6 +5,7 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
 
     public func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) async {
         await withBackgroundActivity(reason: "iCloud sync event") {
+            guard self.engine === syncEngine else { return }
             switch event {
             case .stateUpdate(let stateUpdate):
                 self.persistEngineState(stateUpdate.stateSerialization)
@@ -13,7 +14,8 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
             case .fetchedDatabaseChanges(let changes):
                 self.handleFetchedDatabaseChanges(changes, syncEngine: syncEngine)
             case .fetchedRecordZoneChanges(let changes):
-                self.applyFetchedRecordZoneChanges(changes)
+                self.receiveChanges(records: changes.modifications.map(\.record),
+                                    deletions: changes.deletions.map(\.recordID.recordName))
             case .sentRecordZoneChanges(let sent):
                 self.handleSentRecordZoneChanges(sent, syncEngine: syncEngine)
             case .didFetchChanges:
@@ -38,6 +40,7 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
         syncEngine: CKSyncEngine
     ) async -> CKSyncEngine.RecordZoneChangeBatch? {
         await withBackgroundActivity(reason: "iCloud sync batch") {
+            guard self.engine === syncEngine else { return nil }
             let scope = context.options.scope
             let pendingChanges = syncEngine.state.pendingRecordZoneChanges.filter { scope.contains($0) }
             let prefetched = self.prefetchItemStatuses(for: pendingChanges)
@@ -161,43 +164,23 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
         let syncID = recordID.recordName
         let serverModifiedAt = serverRecord["userModifiedAt"] as? Date ?? .distantPast
 
+        let localModifiedAt: Date?
         if Self.isItemStatusID(syncID) {
-            let localModifiedAt = (try? database.itemStatus(byStatusSyncID: syncID))
-                .map { Date(timeIntervalSince1970: $0.modifiedAt) } ?? .distantPast
-            if localModifiedAt > serverModifiedAt {
-                syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
-            } else {
-                applyFetchedItemStatus(serverRecord)
-                onRemoteChangesApplied?(false)
-            }
-            return
-        }
-
-        if Self.isPagePreferenceID(syncID) {
-            resolvePagePreferenceConflict(recordID: recordID, serverRecord: serverRecord, syncEngine: syncEngine)
-            return
-        }
-
-        if Self.isListID(syncID) {
-            let localModifiedAt = database.listUserModifiedAt(syncID: syncID) ?? .distantPast
+            localModifiedAt = (try? database.itemStatus(byStatusSyncID: syncID))
+                .map { Date(timeIntervalSince1970: $0.modifiedAt) }
+        } else if Self.isPagePreferenceID(syncID) {
+            localModifiedAt = (try? database.pagePreference(bySyncID: syncID))?.userModifiedAt
+        } else if Self.isListID(syncID) {
             let awaitsFirstSync = database.localListID(bySyncID: syncID)
                 .map { database.listAwaitsFirstSync(listID: $0) } ?? false
-            if localModifiedAt > serverModifiedAt, !awaitsFirstSync {
-                syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
-            } else {
-                applyFetchedList(serverRecord)
-                try? database.resolvePendingListMembers()
-                onRemoteChangesApplied?(false)
-            }
-            return
+            localModifiedAt = awaitsFirstSync ? nil : database.listUserModifiedAt(syncID: syncID)
+        } else {
+            localModifiedAt = database.feedUserModifiedAt(syncID: syncID)
         }
-
-        let localModifiedAt = database.feedUserModifiedAt(syncID: syncID) ?? .distantPast
-        if localModifiedAt > serverModifiedAt {
+        if let localModifiedAt, localModifiedAt > serverModifiedAt {
             syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
         } else {
-            let insertedNewFeeds = applyFetchedRecord(serverRecord)
-            onRemoteChangesApplied?(insertedNewFeeds)
+            receiveChanges(records: [serverRecord], deletions: [])
         }
     }
 }

@@ -58,8 +58,8 @@ public nonisolated extension DatabaseManager {
         try database.run(pending.delete())
     }
 
-    func removePendingItemStatus(syncID: String) {
-        _ = try? database.run(pendingItemStatuses.filter(pendingStatusSyncID == syncID).delete())
+    func removePendingItemStatus(syncID: String) throws {
+        try database.run(pendingItemStatuses.filter(pendingStatusSyncID == syncID).delete())
     }
 
     func removeAllPendingItemStatuses() {

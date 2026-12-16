@@ -12,11 +12,13 @@ public extension FeedManager {
                 }
             }
         }
-        engine.onRemoteFeedDeleted = { [weak self] feed in
+        engine.onRemoteFeedDeleted = { [weak self] feed, articleIDs in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 await withBackgroundActivity(reason: "Apply iCloud feed deletion") {
-                    await self.applyRemoteFeedDeletion(feed)
+                    PodcastDownloadManager.cleanupOrphanedDownloads()
+                    SpotlightIndexer.removeArticles(feedID: feed.id, articleIDs: articleIDs)
+                    await self.loadFromDatabaseInBackground()
                 }
             }
         }
@@ -129,15 +131,5 @@ public extension FeedManager {
                 await self.loadFromDatabaseInBackground(animated: true)
             }
         }
-    }
-
-    /// Mirrors `deleteFeed(_:)` minus the tombstone: the deletion originated
-    /// remotely, so queueing it again would echo it back to CloudKit.
-    private func applyRemoteFeedDeletion(_ feed: Feed) async {
-        let articleIDs = (try? database.articleIDs(forFeedID: feed.id)) ?? []
-        try? database.deleteFeed(id: feed.id)
-        PodcastDownloadManager.cleanupOrphanedDownloads()
-        SpotlightIndexer.removeArticles(feedID: feed.id, articleIDs: articleIDs)
-        await loadFromDatabaseInBackground()
     }
 }

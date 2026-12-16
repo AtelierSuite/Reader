@@ -22,7 +22,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     static let itemStatusIDPrefix = "status."
 
     public var onRemoteChangesApplied: (@Sendable (Bool) -> Void)?
-    public var onRemoteFeedDeleted: (@Sendable (Feed) -> Void)?
+    public var onRemoteFeedDeleted: (@Sendable (Feed, [Int64]) -> Void)?
 
     public func startIfEnabled() {}
     public func noteFeedChanged(syncID: String?) {}

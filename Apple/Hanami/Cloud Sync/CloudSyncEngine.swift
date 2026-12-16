@@ -24,17 +24,23 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName)
     }
 
-    let database = DatabaseManager.shared
+    let database: DatabaseManager
+    let downloadLock = NSLock()
+    var checkpointBlocked = false
+
+    init(database: DatabaseManager = .shared) {
+        self.database = database
+    }
 
     private var remoteChangesAppliedHandler: (@Sendable (_ insertedNewFeeds: Bool) -> Void)?
-    private var remoteFeedDeletedHandler: (@Sendable (Feed) -> Void)?
+    private var remoteFeedDeletedHandler: (@Sendable (Feed, [Int64]) -> Void)?
 
     public var onRemoteChangesApplied: (@Sendable (_ insertedNewFeeds: Bool) -> Void)? {
         get { engineLock.withLock { remoteChangesAppliedHandler } }
         set { engineLock.withLock { remoteChangesAppliedHandler = newValue } }
     }
 
-    public var onRemoteFeedDeleted: (@Sendable (Feed) -> Void)? {
+    public var onRemoteFeedDeleted: (@Sendable (Feed, [Int64]) -> Void)? {
         get { engineLock.withLock { remoteFeedDeletedHandler } }
         set { engineLock.withLock { remoteFeedDeletedHandler = newValue } }
     }
@@ -53,7 +59,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     var deferredStatusIDs: Set<String> = []
     private var underlyingEngine: CKSyncEngine?
     private var itemStatusEnqueueScheduled = false
-    private var isStarting = false
+    private var startupID: UUID?
 
     var engine: CKSyncEngine? {
         engineLock.lock()
@@ -83,7 +89,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
 
     public func resetAfterRestore() {
         engineLock.lock()
-        let wasRunning = underlyingEngine != nil || isStarting
+        let wasRunning = underlyingEngine != nil || startupID != nil
         engineLock.unlock()
         stop(clearingSyncMetadata: true)
         if wasRunning || Self.isEnabled {
@@ -94,16 +100,17 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     private func start() {
         guard CloudKitEntitlement.isAvailable else { return }
         engineLock.lock()
-        guard underlyingEngine == nil, !isStarting else {
+        guard underlyingEngine == nil, startupID == nil else {
             engineLock.unlock()
             return
         }
-        isStarting = true
+        let identifier = UUID()
+        startupID = identifier
         engineLock.unlock()
         Task.detached(priority: .utility) { [weak self] in
             guard let self else { return }
             await withBackgroundActivity(reason: "iCloud sync startup") {
-                self.createAndStartEngine()
+                self.createAndStartEngine(identifier: identifier)
             }
         }
     }
@@ -113,7 +120,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     /// upload backlog this takes seconds and watchdog-kills the app if
     /// it runs during scene creation, so the engine is always created
     /// off the main thread.
-    private func createAndStartEngine() {
+    private func createAndStartEngine(identifier: UUID) {
         let stateSerialization = loadEngineState()
         let container = CKContainer(identifier: Self.containerIdentifier)
         let configuration = CKSyncEngine.Configuration(
@@ -123,14 +130,17 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         )
         let newEngine = CKSyncEngine(configuration)
         engineLock.lock()
-        let shouldInstall = isStarting && underlyingEngine == nil
-        if shouldInstall { underlyingEngine = newEngine }
-        isStarting = false
+        let shouldInstall = startupID == identifier && underlyingEngine == nil
+        if shouldInstall {
+            underlyingEngine = newEngine
+            startupID = nil
+        }
         engineLock.unlock()
         guard shouldInstall else {
             log("CloudSyncEngine", "Discarded engine; stop() raced the startup")
             return
         }
+        replayDownloads()
         if stateSerialization == nil {
             queueInitialSync(on: newEngine)
         }
@@ -153,7 +163,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         submittedRevisions.removeAll()
         deferredStatusIDs.removeAll()
         itemStatusEnqueueScheduled = false
-        isStarting = false
+        startupID = nil
         engineLock.unlock()
         if clearingSyncMetadata {
             clearSyncMetadata()
@@ -180,7 +190,10 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     }
 
     func clearSyncMetadata() {
-        database.clearSyncEngineState()
+        downloadLock.withLock {
+            database.clearSyncEngineState()
+            checkpointBlocked = false
+        }
         try? database.removeAllSyncTombstones()
         database.removeAllPendingItemStatuses()
     }
@@ -315,12 +328,14 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     public func syncNow() async throws {
         guard let engine else { throw CKError(.serviceUnavailable) }
         engineLock.withLock { deferredStatusIDs.removeAll() }
+        guard replayDownloads() else { throw CKError(.internalError) }
         replayPendingUploads(on: engine)
         enqueueDirtyItemStatuses()
         enqueueItemStatusDeletions()
         do {
             try await engine.sendChanges()
             try await engine.fetchChanges()
+            guard replayDownloads() else { throw CKError(.internalError) }
         } catch {
             log("CloudSyncEngine", "Sync Now failed: \(error)")
             throw error
@@ -340,6 +355,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     }
 
     func markSynced() {
+        guard !downloadLock.withLock({ checkpointBlocked }), (try? database.oldestDownload()) == nil else { return }
         UserDefaults.standard.set(Date(), forKey: Self.lastSyncedAtDefaultsKey)
     }
 
@@ -349,6 +365,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     }
 
     func persistEngineState(_ stateSerialization: CKSyncEngine.State.Serialization) {
+        guard !downloadLock.withLock({ checkpointBlocked }) else { return }
         guard let data = try? JSONEncoder().encode(stateSerialization) else { return }
         database.setSyncEngineStateData(data, forKey: Self.engineStateKey)
     }

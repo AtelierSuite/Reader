@@ -138,117 +138,16 @@ nonisolated extension CloudSyncEngine {
         )
     }
 
-    // MARK: - Applying Fetched Changes
-
-    /// Small enough that one transaction never holds the write connection for long.
-    private static var applyChunkSize: Int { 200 }
-
-    func applyFetchedRecordZoneChanges(_ changes: CKSyncEngine.Event.FetchedRecordZoneChanges) {
-        var insertedNewFeeds = false
-        var appliedAnything = false
-        archiveSystemFields(of: changes.modifications.map(\.record))
-        let tombstoneIDs = Set((try? database.allSyncTombstoneIDs()) ?? [])
-        for chunk in changes.modifications.chunked(into: Self.applyChunkSize) {
-            guard !Task.isCancelled, !DatabaseSuspensionGate.shared.isClosed else { break }
-            try? database.writeBatch {
-                for modification in chunk {
-                    if Task.isCancelled || DatabaseSuspensionGate.shared.isClosed {
-                        throw CancellationError()
-                    }
-                    switch modification.record.recordType {
-                    case Self.feedRecordType:
-                        if applyFetchedRecord(modification.record, tombstoneIDs: tombstoneIDs) {
-                            insertedNewFeeds = true
-                        }
-                        appliedAnything = true
-                    case Self.itemStatusRecordType:
-                        applyFetchedItemStatus(modification.record)
-                        appliedAnything = true
-                    case Self.listRecordType:
-                        applyFetchedList(modification.record, tombstoneIDs: tombstoneIDs)
-                        appliedAnything = true
-                    case Self.pagePreferenceRecordType:
-                        applyFetchedPagePreference(modification.record)
-                        appliedAnything = true
-                    default:
-                        break
-                    }
-                }
-            }
-        }
-        for chunk in changes.deletions.chunked(into: Self.applyChunkSize) {
-            guard !Task.isCancelled, !DatabaseSuspensionGate.shared.isClosed else { break }
-            try? database.writeBatch {
-                for deletion in chunk {
-                    if Task.isCancelled || DatabaseSuspensionGate.shared.isClosed {
-                        throw CancellationError()
-                    }
-                    applyRemoteDeletion(recordID: deletion.recordID)
-                    appliedAnything = true
-                }
-            }
-        }
-        if appliedAnything, !Task.isCancelled {
-            // Lists can arrive before the feeds they contain, in this batch or an earlier one.
-            try? database.resolvePendingListMembers()
-            database.prunePendingItemStatuses()
-            onRemoteChangesApplied?(insertedNewFeeds)
-        }
-    }
-
-    func applyFetchedItemStatus(_ record: CKRecord) {
+    func applyFetchedItemStatus(_ record: CKRecord) throws {
         guard let url = record["url"] as? String, !url.isEmpty else { return }
         let modifiedAt = (record["userModifiedAt"] as? Date)?.timeIntervalSince1970 ?? 0
-        try? database.applyRemoteItemStatus(
+        try database.applyRemoteItemStatus(
             url: url,
             isRead: record["isRead"] as? Bool ?? false,
             isBookmarked: record["isBookmarked"] as? Bool ?? false,
             modifiedAt: modifiedAt,
             syncID: record.recordID.recordName
         )
-    }
-
-    @discardableResult
-    func applyFetchedRecord(_ record: CKRecord, tombstoneIDs: Set<String>? = nil) -> Bool {
-        guard let synced = syncedFeed(from: record) else { return false }
-        // A tombstone means the user deleted this feed locally while the
-        // remote edit was in flight; keep the deletion.
-        let tombstones = tombstoneIDs ?? Set((try? database.allSyncTombstoneIDs()) ?? [])
-        if tombstones.contains(synced.syncID) { return false }
-        do {
-            let result = try database.applySyncedFeed(synced)
-            return result.inserted
-        } catch {
-            log("CloudSyncEngine", "Failed to apply record \(synced.syncID): \(error)")
-            return false
-        }
-    }
-
-    func applyRemoteDeletion(recordID: CKRecord.ID) {
-        let syncID = recordID.recordName
-        database.setSyncEngineStateData(nil, forKey: Self.archivedRecordKeyPrefix + syncID)
-        // A deleted status record only clears sync bookkeeping (e.g. the other
-        // device cleaned up an old item); the local read/bookmark state stays.
-        if Self.isItemStatusID(syncID) {
-            database.removePendingItemStatus(syncID: syncID)
-            return
-        }
-        if Self.isListID(syncID) {
-            applyRemoteListDeletion(syncID: syncID)
-            return
-        }
-        if Self.isPagePreferenceID(syncID) {
-            try? database.deletePagePreference(syncID: syncID)
-            return
-        }
-        try? database.removeSyncTombstone(syncID: syncID)
-        try? database.removePendingListMembers(feedSyncID: syncID)
-        guard let feed = try? database.feed(bySyncID: syncID) else { return }
-        if let onRemoteFeedDeleted {
-            onRemoteFeedDeleted(feed)
-        } else {
-            try? database.deleteFeed(id: feed.id)
-        }
     }
 
     // MARK: - System Field Archival
