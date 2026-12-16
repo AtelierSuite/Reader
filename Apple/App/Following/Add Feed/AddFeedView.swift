@@ -108,6 +108,7 @@ struct AddFeedView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .confirm) {
+                        isURLFieldFocused = false
                         session.urlInput = ""
                         session.hasInitialized = false
                         dismiss()
