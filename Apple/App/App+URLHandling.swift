@@ -4,7 +4,7 @@ import Hanami
 extension SakuraRSSApp {
 
     func handleOpenURL(_ url: URL) {
-        guard url.scheme == "sakura" else {
+        guard url.scheme?.lowercased() == "sakura" else {
             pendingFeedURL = url.resolvingFeedScheme
             return
         }
@@ -12,7 +12,7 @@ extension SakuraRSSApp {
     }
 
     private func handleSakuraScheme(_ url: URL) {
-        guard let host = url.host else { return }
+        guard let host = url.host?.lowercased() else { return }
         if handleNavigationHost(host, url: url) { return }
         #if DEBUG
         if handleWeatherSimulationHost(host, url: url) { return }
