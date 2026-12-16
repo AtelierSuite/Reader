@@ -80,13 +80,6 @@ public nonisolated extension DatabaseManager {
         try database.rows(pagePreferences.select(pagePreferenceSyncID)).map { $0[pagePreferenceSyncID] }
     }
 
-    func clearPagePreferencesNeedSync(syncIDs: [String]) throws {
-        guard !syncIDs.isEmpty else { return }
-        try database.run(
-            pagePreferences.filter(syncIDs.contains(pagePreferenceSyncID)).update(pagePreferenceNeedsSync <- false)
-        )
-    }
-
     func deletePagePreference(syncID: String) throws {
         try database.run(pagePreferences.filter(pagePreferenceSyncID == syncID).delete())
     }

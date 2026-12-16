@@ -67,7 +67,6 @@ nonisolated extension CloudSyncEngine {
         let syncIDs = (try? database.pagePreferenceSyncIDsNeedingSync()) ?? []
         guard !syncIDs.isEmpty else { return }
         engine.state.add(pendingRecordZoneChanges: syncIDs.map { .saveRecord(Self.recordID(for: $0)) })
-        try? database.clearPagePreferencesNeedSync(syncIDs: syncIDs)
     }
 
     // MARK: - Upgrades

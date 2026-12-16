@@ -78,7 +78,7 @@ public nonisolated extension DatabaseManager {
 
     func setFeedUserModifiedAt(feedID id: Int64, date: Date) throws {
         let target = feeds.filter(feedID == id)
-        try database.run(target.update(feedUserModifiedAt <- date.timeIntervalSince1970))
+        try database.run(target.update(feedUserModifiedAt <- date.timeIntervalSince1970, needsSync <- true))
     }
 
     func feedUserModifiedAt(syncID: String) -> Date? {
@@ -122,6 +122,7 @@ public nonisolated extension DatabaseManager {
             return (existing.id, false)
         }
         let insertedID = try database.run(feeds.insert(
+            needsSync <- false,
             feedTitle <- synced.title,
             feedURL <- synced.url,
             feedSiteURL <- synced.siteURL,
@@ -143,12 +144,12 @@ public nonisolated extension DatabaseManager {
     /// local change will win the conflict when it is sent to CloudKit.
     private func updateFeedFromSync(feedID id: Int64, synced: SyncedFeed) throws {
         if let localModifiedAt = feedUserModifiedAt(syncID: synced.syncID),
-           let remoteModifiedAt = synced.userModifiedAt,
-           localModifiedAt > remoteModifiedAt {
+           localModifiedAt > (synced.userModifiedAt ?? .distantPast) {
             return
         }
         let target = feeds.filter(feedID == id)
         try database.run(target.update(
+            needsSync <- false,
             feedTitle <- synced.title,
             feedURL <- synced.url,
             feedSiteURL <- synced.siteURL,

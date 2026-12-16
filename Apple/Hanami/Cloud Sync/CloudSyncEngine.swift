@@ -48,7 +48,9 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     /// SQLite and drains chunk by chunk after each successful send.
     static let maxItemStatusEnqueuePerPass = 1000
 
-    private let engineLock = NSLock()
+    let engineLock = NSLock()
+    var submittedRevisions: [String: Date] = [:]
+    var deferredStatusIDs: Set<String> = []
     private var underlyingEngine: CKSyncEngine?
     private var itemStatusEnqueueScheduled = false
     private var isStarting = false
@@ -134,7 +136,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         }
         enqueueUnsyncedLists(on: newEngine)
         uploadCustomizedFeedSettingsIfNeeded(on: newEngine)
-        enqueuePagePreferencesNeedingSync()
+        replayPendingUploads(on: newEngine)
         catchUpListsIfNeeded(startedFresh: stateSerialization == nil)
         catchUpPagePreferencesIfNeeded(startedFresh: stateSerialization == nil)
         requeueFeedsAfterSchemaFixIfNeeded(on: newEngine, startedFresh: stateSerialization == nil)
@@ -148,6 +150,9 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     func stop(clearingSyncMetadata: Bool) {
         engineLock.lock()
         underlyingEngine = nil
+        submittedRevisions.removeAll()
+        deferredStatusIDs.removeAll()
+        itemStatusEnqueueScheduled = false
         isStarting = false
         engineLock.unlock()
         if clearingSyncMetadata {
@@ -168,6 +173,8 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         engine.state.add(pendingRecordZoneChanges: pagePreferenceSyncIDs.map { .saveRecord(Self.recordID(for: $0)) })
         let tombstoneIDs = (try? database.allSyncTombstoneIDs()) ?? []
         engine.state.add(pendingRecordZoneChanges: tombstoneIDs.map { .deleteRecord(Self.recordID(for: $0)) })
+        migrateItemStatusesIfNeeded(force: true)
+        enqueueDirtyItemStatuses()
         enqueueItemStatusDeletions()
         log("CloudSyncEngine", "Queued initial sync: \(feedSyncIDs.count) feeds, \(listSyncIDs.count) lists, \(tombstoneIDs.count) tombstones")
     }
@@ -228,7 +235,15 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         let engine = underlyingEngine
         engineLock.unlock()
         guard let engine else { return }
-        let dirty = (try? database.dirtyItemStatuses(limit: Self.maxItemStatusEnqueuePerPass)) ?? []
+        let pending = engine.state.pendingRecordZoneChanges.reduce(into: Set<String>()) { result, change in
+            if case .saveRecord(let recordID) = change, Self.isItemStatusID(recordID.recordName) {
+                result.insert(recordID.recordName)
+            }
+        }
+        let capacity = Self.maxItemStatusEnqueuePerPass - pending.count
+        guard capacity > 0 else { return }
+        let excluded = engineLock.withLock { deferredStatusIDs.union(pending) }
+        let dirty = (try? database.dirtyItemStatuses(limit: capacity, excluding: Array(excluded))) ?? []
         guard !dirty.isEmpty else { return }
         let syncIDs = dirty.map { (url: $0.url, syncID: Self.itemStatusSyncID(forURL: $0.url)) }
         database.setItemStatusSyncIDs(syncIDs)
@@ -236,7 +251,6 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         database.removeSyncTombstones(syncIDs: syncIDs.map(\.syncID))
         let changes = syncIDs.map { CKSyncEngine.PendingRecordZoneChange.saveRecord(Self.recordID(for: $0.syncID)) }
         engine.state.add(pendingRecordZoneChanges: changes)
-        database.clearItemStatusDirty(urls: dirty.map(\.url))
         log("CloudSyncEngine", "Enqueued \(changes.count) item statuses")
     }
 
@@ -271,9 +285,14 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         log("CloudSyncEngine", "Enqueued \(syncIDs.count) item status deletions")
     }
 
-    func migrateItemStatusesIfNeeded() {
-        guard !UserDefaults.standard.bool(forKey: Self.didMigrateItemStatusesKey) else { return }
-        try? database.migrateItemStatusesForSync()
+    func migrateItemStatusesIfNeeded(force: Bool = false) {
+        guard force || !UserDefaults.standard.bool(forKey: Self.didMigrateItemStatusesKey) else { return }
+        do {
+            try database.migrateItemStatusesForSync()
+        } catch {
+            log("CloudSyncEngine", "Cannot prepare item statuses: \(error)")
+            return
+        }
         UserDefaults.standard.set(true, forKey: Self.didMigrateItemStatusesKey)
         log("CloudSyncEngine", "Migrated existing item statuses for sync")
     }
@@ -294,7 +313,11 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     // MARK: - Manual Sync
 
     public func syncNow() async throws {
-        guard let engine else { return }
+        guard let engine else { throw CKError(.serviceUnavailable) }
+        engineLock.withLock { deferredStatusIDs.removeAll() }
+        replayPendingUploads(on: engine)
+        enqueueDirtyItemStatuses()
+        enqueueItemStatusDeletions()
         do {
             try await engine.sendChanges()
             try await engine.fetchChanges()

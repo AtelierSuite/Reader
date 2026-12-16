@@ -48,10 +48,10 @@ public extension FeedManager {
         let syncID = (try? database.feed(byID: feed.id))?.syncID ?? feed.syncID
         let articleIDs = (try? database.articleIDs(forFeedID: feed.id)) ?? []
         let containingListIDs = (try? database.listIDs(forFeedID: feed.id)) ?? []
-        try database.deleteFeed(id: feed.id)
+        try database.deleteFeed(id: feed.id, recordDeletion: true)
         captureUserFeedDeletion(syncID: syncID)
         Task { await NewContentNotifier.shared.removeDeliveredNotifications(forFeedID: feed.id) }
-        containingListIDs.forEach(captureUserListEdit(listID:))
+        containingListIDs.forEach { captureUserListEdit(listID: $0) }
         PodcastDownloadManager.cleanupOrphanedDownloads()
         SpotlightIndexer.removeArticles(feedID: feed.id, articleIDs: articleIDs)
         Task { await loadFromDatabaseInBackground() }
@@ -59,8 +59,9 @@ public extension FeedManager {
     }
 
     func toggleMuted(_ feed: Feed) {
-        try? database.updateFeedMuted(id: feed.id, isMuted: !feed.isMuted)
-        captureUserFeedEdit(feedID: feed.id)
+        captureUserFeedEdit(feedID: feed.id) {
+            try database.updateFeedMuted(id: feed.id, isMuted: !feed.isMuted)
+        }
         Task { await loadFromDatabaseInBackground() }
         reloadWidgetTimelines()
         if feed.notifiesNewContent {
@@ -105,10 +106,11 @@ public extension FeedManager {
     func updateFeedDetails(_ feed: Feed, title: String, url: String,
                            customIconURL: String?) {
         let titleIsCustomized = feed.isTitleCustomized || title != feed.title
-        try? database.updateFeedDetails(id: feed.id, title: title, url: url,
-                                        customIconURL: customIconURL,
-                                        isTitleCustomized: titleIsCustomized)
-        captureUserFeedEdit(feedID: feed.id)
+        captureUserFeedEdit(feedID: feed.id) {
+            try database.updateFeedDetails(id: feed.id, title: title, url: url,
+                                            customIconURL: customIconURL,
+                                            isTitleCustomized: titleIsCustomized)
+        }
         if title != feed.title {
             generateAcronymIcon(feedID: feed.id, title: title)
         }
@@ -118,8 +120,9 @@ public extension FeedManager {
 
     func updateFeedDescription(_ feed: Feed, description: String) {
         guard description != feed.feedDescription else { return }
-        try? database.updateFeedDescription(id: feed.id, description: description)
-        captureUserFeedEdit(feedID: feed.id)
+        captureUserFeedEdit(feedID: feed.id) {
+            try database.updateFeedDescription(id: feed.id, description: description)
+        }
         Task { await loadFromDatabaseInBackground() }
     }
 

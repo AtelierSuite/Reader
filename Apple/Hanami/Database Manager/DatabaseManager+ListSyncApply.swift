@@ -44,7 +44,8 @@ nonisolated extension DatabaseManager {
             let target = lists.filter(listID == localID)
             try database.run(target.update(
                 listUserModifiedAt <- Date().timeIntervalSince1970,
-                listAwaitsFirstSync <- false
+                listAwaitsFirstSync <- false,
+                needsSync <- true
             ))
             try replaceListMembers(listID: localID, listSyncID: synced.syncID,
                                    memberFeedSyncIDs: Array(mergedMembers))
@@ -57,6 +58,7 @@ nonisolated extension DatabaseManager {
             listIcon <- synced.icon,
             listDisplayStyle <- synced.displayStyle,
             listSortOrder <- synced.sortOrder,
+            needsSync <- false,
             listUserModifiedAt <- synced.userModifiedAt?.timeIntervalSince1970
         ))
         for ruleType in Self.syncedListRuleTypes {

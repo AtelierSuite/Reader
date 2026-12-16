@@ -14,14 +14,20 @@ public extension FeedManager {
     }
 
     func updateList(_ list: FeedList, name: String, icon: String, displayStyle: String?) {
-        try? database.updateList(id: list.id, name: name, icon: icon, displayStyle: displayStyle)
-        captureUserListEdit(listID: list.id)
+        captureUserListEdit(listID: list.id) {
+            try database.updateList(id: list.id, name: name, icon: icon, displayStyle: displayStyle)
+        }
         loadFromDatabase()
     }
 
     func deleteList(_ list: FeedList) {
         let syncID = database.listSyncID(forListID: list.id)
-        try? database.deleteList(id: list.id)
+        do {
+            try database.writeBatch {
+                if let syncID { try database.insertSyncTombstone(syncID: syncID) }
+                try database.deleteList(id: list.id)
+            }
+        } catch { return }
         captureUserListDeletion(syncID: syncID)
         loadFromDatabase()
     }
@@ -29,14 +35,16 @@ public extension FeedManager {
     // MARK: - List-Feed Membership
 
     func addFeedToList(_ list: FeedList, feed: Feed) {
-        try? database.addFeedToList(listID: list.id, feedID: feed.id)
-        captureUserListEdit(listID: list.id)
+        captureUserListEdit(listID: list.id) {
+            try database.addFeedToList(listID: list.id, feedID: feed.id)
+        }
         loadFromDatabase()
     }
 
     func removeFeedFromList(_ list: FeedList, feed: Feed) {
-        try? database.removeFeedFromList(listID: list.id, feedID: feed.id)
-        captureUserListEdit(listID: list.id)
+        captureUserListEdit(listID: list.id) {
+            try database.removeFeedFromList(listID: list.id, feedID: feed.id)
+        }
         loadFromDatabase()
     }
 
@@ -104,18 +112,21 @@ public extension FeedManager {
     }
 
     func saveAllowedKeywords(_ keywords: [String], for list: FeedList) {
-        try? database.replaceListRules(listID: list.id, type: "allowed_keyword", values: keywords)
-        captureUserListEdit(listID: list.id)
+        captureUserListEdit(listID: list.id) {
+            try database.replaceListRules(listID: list.id, type: "allowed_keyword", values: keywords)
+        }
     }
 
     func saveMutedKeywords(_ keywords: [String], for list: FeedList) {
-        try? database.replaceListRules(listID: list.id, type: "muted_keyword", values: keywords)
-        captureUserListEdit(listID: list.id)
+        captureUserListEdit(listID: list.id) {
+            try database.replaceListRules(listID: list.id, type: "muted_keyword", values: keywords)
+        }
     }
 
     func saveMutedAuthors(_ authors: [String], for list: FeedList) {
-        try? database.replaceListRules(listID: list.id, type: "muted_author", values: authors)
-        captureUserListEdit(listID: list.id)
+        captureUserListEdit(listID: list.id) {
+            try database.replaceListRules(listID: list.id, type: "muted_author", values: authors)
+        }
     }
 
     func uniqueAuthorsInList(_ list: FeedList) -> [String] {

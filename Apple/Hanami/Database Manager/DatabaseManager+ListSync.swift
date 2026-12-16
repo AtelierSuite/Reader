@@ -67,7 +67,7 @@ nonisolated extension DatabaseManager {
     }
 
     func setListUserModifiedAt(listID id: Int64, date: Date) throws {
-        try database.run(lists.filter(listID == id).update(listUserModifiedAt <- date.timeIntervalSince1970))
+        try database.run(lists.filter(listID == id).update(listUserModifiedAt <- date.timeIntervalSince1970, needsSync <- true))
     }
 
     func listUserModifiedAt(syncID: String) -> Date? {
@@ -86,7 +86,8 @@ nonisolated extension DatabaseManager {
             let newSyncID = isPreSyncIDTaken ? Self.newListSyncID() : preSyncID
             try database.run(lists.filter(listID == unsyncedList.id).update(
                 listSyncID <- newSyncID,
-                listAwaitsFirstSync <- !isPreSyncIDTaken
+                listAwaitsFirstSync <- !isPreSyncIDTaken,
+                needsSync <- true
             ))
             assignedSyncIDs.append(newSyncID)
         }

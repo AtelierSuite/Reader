@@ -11,8 +11,9 @@ public extension FeedManager {
             NewContentNotifications.startTrackingIfNeeded(database: database)
             UserDefaults.standard.set(true, forKey: NewContentNotifications.enabledKey)
         }
-        try? database.updateFeedNotifiesNewContent(id: feed.id, notifiesNewContent: notifiesNewContent)
-        captureUserFeedEdit(feedID: feed.id)
+        captureUserFeedEdit(feedID: feed.id) {
+            try database.updateFeedNotifiesNewContent(id: feed.id, notifiesNewContent: notifiesNewContent)
+        }
         Task { await loadFromDatabaseInBackground() }
         NewContentNotifications.postDidChange()
         if !notifiesNewContent {

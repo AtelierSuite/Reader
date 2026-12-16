@@ -15,14 +15,14 @@ public extension FeedManager {
     /// Persists or clears the override and refreshes the in-memory cache.
     /// Pass `nil` to delete the row.
     func setContentOverride(_ override: ContentOverride?, forFeedID feedID: Int64) {
-        if let override {
-            try? database.upsertContentOverride(override)
-            contentOverrideCache[feedID] = .init(override: override)
-        } else {
-            try? database.deleteContentOverride(forFeedID: feedID)
-            contentOverrideCache[feedID] = .init(override: nil)
+        captureUserFeedEdit(feedID: feedID) {
+            if let override {
+                try database.upsertContentOverride(override)
+            } else {
+                try database.deleteContentOverride(forFeedID: feedID)
+            }
         }
-        captureUserFeedEdit(feedID: feedID)
+        contentOverrideCache[feedID] = nil
         bumpDataRevision()
     }
 

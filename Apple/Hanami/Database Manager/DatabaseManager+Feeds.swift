@@ -18,7 +18,8 @@ public nonisolated extension DatabaseManager {
             feedCategory <- category,
             feedIsPodcast <- isPodcast,
             feedSyncID <- UUID().uuidString,
-            feedUserModifiedAt <- Date().timeIntervalSince1970
+            feedUserModifiedAt <- Date().timeIntervalSince1970,
+            needsSync <- true
         ))
     }
 
@@ -99,8 +100,11 @@ public nonisolated extension DatabaseManager {
         (try? database.pluck(feeds.filter(feedURL == url))) != nil
     }
 
-    func deleteFeed(id: Int64) throws {
+    func deleteFeed(id: Int64, recordDeletion: Bool = false) throws {
         try database.joinableTransaction {
+            if recordDeletion, let row = try database.pluck(feeds.filter(feedID == id)), let syncID = row[feedSyncID] {
+                try insertSyncTombstone(syncID: syncID)
+            }
             try database.run(articles.filter(articleFeedID == id).delete())
             try database.run(feedRules.filter(ruleFeedID == id).delete())
             try database.run(feedRefreshMetrics.filter(metricFeedID == id).delete())

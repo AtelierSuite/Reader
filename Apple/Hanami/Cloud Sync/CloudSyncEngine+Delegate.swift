@@ -45,19 +45,14 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
                 let record: CKRecord?
                 if Self.isItemStatusID(recordID.recordName) {
                     record = self.record(forItemStatusSyncID: recordID.recordName, prefetched: prefetched)
-                } else if Self.isListID(recordID.recordName) {
-                    record = self.record(forListSyncID: recordID.recordName)
-                } else if Self.isPagePreferenceID(recordID.recordName) {
-                    record = self.record(forPagePreferenceSyncID: recordID.recordName)
-                } else if let feed = try? self.database.feed(bySyncID: recordID.recordName) {
-                    record = self.record(for: feed)
                 } else {
-                    record = nil
+                    record = self.uploadSnapshot(for: recordID.recordName)
                 }
                 guard let record else {
                     syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
                     return nil
                 }
+                self.rememberRevision(of: record)
                 return record
             }
         }
@@ -104,6 +99,7 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
         syncEngine: CKSyncEngine
     ) {
         archiveSystemFields(of: sent.savedRecords)
+        acknowledgeUploads(sent.savedRecords, on: syncEngine)
         forgetFailedSaves(sent.savedRecords.map(\.recordID.recordName))
         let deletedSyncIDs = sent.deletedRecordIDs.map(\.recordName)
         database.removeSyncTombstones(syncIDs: deletedSyncIDs)
@@ -132,6 +128,7 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
         syncEngine: CKSyncEngine
     ) {
         let recordID = failedSave.record.recordID
+        engineLock.withLock { submittedRevisions[recordID.recordName] = nil }
         switch failedSave.error.code {
         case .serverRecordChanged:
             guard let serverRecord = failedSave.error.serverRecord else { return }
@@ -145,7 +142,11 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
             syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
         default:
             log("CloudSyncEngine", "Failed to save record \(recordID.recordName): \(failedSave.error.localizedDescription)")
-            rememberFailedSaves([recordID.recordName])
+            if Self.isItemStatusID(recordID.recordName) {
+                _ = engineLock.withLock { deferredStatusIDs.insert(recordID.recordName) }
+            } else {
+                rememberFailedSaves([recordID.recordName])
+            }
         }
     }
 

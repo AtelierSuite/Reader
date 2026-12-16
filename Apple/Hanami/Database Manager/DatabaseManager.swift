@@ -37,6 +37,14 @@ public nonisolated final class DatabaseManager: @unchecked Sendable {
         }
     }
 
+    #if DEBUG
+    init(testDatabaseURL: URL) throws {
+        primaryConnection = try Connection(testDatabaseURL.path)
+        readOnlyConnection = primaryConnection
+        try createTables()
+    }
+    #endif
+
     private init() {
         do {
             let databaseExisted = FileManager.default.fileExists(atPath: Self.databasePath)

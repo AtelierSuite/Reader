@@ -10,6 +10,7 @@ nonisolated extension DatabaseManager {
         try createNLPTables()
         try createSyncTables()
         try migrateListSyncColumns()
+        try migratePendingUploads()
         try createTodayQuickAccessTable()
         try createPagePreferencesTable()
         try createPodcastTranscriptsTable()

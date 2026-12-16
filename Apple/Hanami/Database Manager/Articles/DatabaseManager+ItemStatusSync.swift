@@ -12,10 +12,13 @@ public nonisolated extension DatabaseManager {
 
     // MARK: - Reading Dirty Rows
 
-    func dirtyItemStatuses(limit: Int? = nil) throws -> [ItemStatusChange] {
+    func dirtyItemStatuses(limit: Int? = nil, excluding syncIDs: [String] = []) throws -> [ItemStatusChange] {
         var query = articles
             .filter(articleStatusDirty == true)
             .select(articleURL, articleIsRead, articleIsBookmarked, articleStatusModifiedAt)
+        if !syncIDs.isEmpty {
+            query = query.filter(articleStatusSyncID == nil || !syncIDs.contains(articleStatusSyncID))
+        }
         if let limit {
             query = query.limit(limit)
         }
@@ -55,11 +58,6 @@ public nonisolated extension DatabaseManager {
         }
     }
 
-    func clearItemStatusDirty(urls: [String]) {
-        guard !urls.isEmpty else { return }
-        _ = try? database.run(articles.filter(urls.contains(articleURL)).update(articleStatusDirty <- false))
-    }
-
     // MARK: - Applying Remote Status
 
     /// Applies a status record fetched from CloudKit. Last-writer-wins on the
@@ -84,7 +82,8 @@ public nonisolated extension DatabaseManager {
             articleIsRead <- isRead,
             articleIsBookmarked <- isBookmarked,
             articleStatusModifiedAt <- modifiedAt,
-            articleStatusSyncID <- syncID
+            articleStatusSyncID <- syncID,
+            articleStatusDirty <- false
         ))
         if !isBookmarked {
             try? removeBookmarkFromAllFolders(articleID: row[articleID])
@@ -99,10 +98,10 @@ public nonisolated extension DatabaseManager {
     func migrateItemStatusesForSync() throws {
         let now = Date().timeIntervalSince1970
         let target = articles.filter(articleIsRead == true || articleIsBookmarked == true)
-        try database.run(target.update(
-            articleStatusModifiedAt <- now,
-            articleStatusDirty <- true
-        ))
+        try database.joinableTransaction {
+            try database.run(target.filter(articleStatusModifiedAt == nil).update(articleStatusModifiedAt <- now))
+            try database.run(articles.filter(articleStatusModifiedAt != nil).update(articleStatusDirty <- true))
+        }
     }
 
     // MARK: - Cleanup
