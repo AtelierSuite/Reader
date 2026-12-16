@@ -166,6 +166,7 @@ public nonisolated extension HTMLContentExtractor {
         excludeTitle: String?,
         depth: Int
     ) throws {
+        guard depth < maxDOMRecursionDepth else { return }
         let tag = child.tagName().lowercased()
         if tag == "details", isSpoilerElement(child) {
             if let marker = try spoilerMarker(from: child, baseURL: baseURL, excludeTitle: excludeTitle, depth: depth) {
