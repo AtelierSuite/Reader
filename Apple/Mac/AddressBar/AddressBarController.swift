@@ -23,6 +23,10 @@ final class AddressBarController: NSObject, NSTextFieldDelegate {
     var outsideClickMonitor: Any?
     var resignKeyObserver: NSObjectProtocol?
 
+    isolated deinit {
+        stopWatchingForDismissal()
+    }
+
     init(feedManager: FeedManager, activity: BrowserPageActivity) {
         self.feedManager = feedManager
         self.activity = activity
