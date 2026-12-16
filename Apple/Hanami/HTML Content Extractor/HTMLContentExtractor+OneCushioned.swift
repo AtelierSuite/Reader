@@ -32,7 +32,7 @@ public nonisolated extension HTMLContentExtractor {
         guard OneCushionedDomains.isOneCushioned(url: url) else { return url }
         do {
             let request = URLRequest.sakura(url: url)
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await URLSession.shared.pageData(for: request)
             guard let html = HTMLDataDecoder.decode(data, response: response) else {
                 return url
             }

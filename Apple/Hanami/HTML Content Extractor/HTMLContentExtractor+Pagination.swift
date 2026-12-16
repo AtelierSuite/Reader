@@ -38,7 +38,7 @@ public nonisolated extension HTMLContentExtractor {
             for (index, nextURL) in uniqueURLs.enumerated() {
                 group.addTask {
                     do {
-                        let (data, response) = try await URLSession.shared.data(
+                        let (data, response) = try await URLSession.shared.pageData(
                             for: URLRequest.sakura(url: nextURL)
                         )
                         guard let pageHTML = HTMLDataDecoder.decode(data, response: response) else {
