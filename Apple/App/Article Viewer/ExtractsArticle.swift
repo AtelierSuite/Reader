@@ -64,6 +64,7 @@ extension ExtractsArticle {
         if let text = extracted.text {
             await ContentBlock.prepareIdentifiedBlocks(offMainActorFrom: text)
         }
+        guard !Task.isCancelled else { return }
         applyExtractedMetadata(extracted.metadata)
         isPaywalled = extracted.paywalled
         isChallenged = extracted.challenged

@@ -71,7 +71,9 @@ struct ArticleDetailView: View {
     @State var conversationComments: [Comment] = []
     @State var conversationURL: URL?
     @State var isLoadingConversation: Bool = false
-    @State var loadedMetadataForArticleID: Int64?
+    @State private var loadedMetadataKey: String?
+
+    private var metadataKey: String { "\(article.id)|\(article.url)" }
 
     init(
         article: Article,
@@ -226,14 +228,12 @@ struct ArticleDetailView: View {
         .toolbar {
             articleToolbar
         }
-        .task(id: article.id) {
-            guard !isInsecureArticle else { return }
-            guard loadedMetadataForArticleID != article.id else { return }
-            loadedMetadataForArticleID = article.id
+        .task(id: metadataKey) {
+            guard !isInsecureArticle, loadedMetadataKey != metadataKey else { return }
+            loadedMetadataKey = nil
             await loadArticleMetadata()
-            if Task.isCancelled, extractedText == nil {
-                loadedMetadataForArticleID = nil
-            }
+            guard !Task.isCancelled else { return }
+            loadedMetadataKey = metadataKey
         }
         .alert(String(localized: "Article.Summarize.Error", table: "Articles"), isPresented: Binding(
             get: { summarizationError != nil },

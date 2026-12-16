@@ -87,6 +87,7 @@ struct ArticleDestinationView: View {
                 article: article,
                 ephemeralTextMode: article.isEphemeral ? overrideTextMode : nil
             )
+            .id(article.isEphemeral ? article.url : nil)
         }
     }
 }

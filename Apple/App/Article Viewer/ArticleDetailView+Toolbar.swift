@@ -94,6 +94,7 @@ extension ArticleDetailView {
         // yet is a network round trip, and holds the content back behind it.
         async let iconLoad: Void = loadFeedIcon(feed)
         await extractArticleContent()
+        guard !Task.isCancelled else { return }
         Task { await resolveLinkedArticleURL() }
         if !article.isEphemeral {
             await loadCachedTranslationAndSummary()
