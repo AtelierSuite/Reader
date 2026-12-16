@@ -25,6 +25,9 @@ extension AudioPlayer {
                 } else {
                     self?.prepareToResume()
                     self?.player?.play()
+                    if let self {
+                        self.player?.rate = self.playbackRate
+                    }
                     self?.isPlaying = true
                     self?.postNowPlayingUpdate()
                 }
