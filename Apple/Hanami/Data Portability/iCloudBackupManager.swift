@@ -158,12 +158,8 @@ public nonisolated final class iCloudBackupManager: @unchecked Sendable {
 
             let stagedURL = dbURL.deletingLastPathComponent()
                 .appendingPathComponent("Restore-\(UUID().uuidString).feeds")
-            do {
-                try FileManager.default.copyItem(at: backupURL, to: stagedURL)
-            } catch {
-                try? FileManager.default.removeItem(at: stagedURL)
-                throw error
-            }
+            defer { try? FileManager.default.removeItem(at: stagedURL) }
+            try FileManager.default.copyItem(at: backupURL, to: stagedURL)
 
             for suffix in ["", "-wal", "-shm"] {
                 let fileURL = URL(fileURLWithPath: dbPath + suffix)
