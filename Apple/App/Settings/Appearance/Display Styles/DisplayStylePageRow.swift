@@ -20,11 +20,13 @@ struct DisplayStylePageRow: View {
             HStack(spacing: 12) {
                 icon
                 Text(page.title)
+                    .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 let _ = storedStyle
                 Text(page.style(in: feedManager).localizedName)
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.trailing)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
