@@ -22,9 +22,9 @@ public extension FeedManager {
 
     func preloadedArticleEntries(for feed: Feed, requireUnread: Bool = false) -> [ArticleIDEntry] {
         _ = dataRevision
-        return Self.computeFeedPreloadedEntries(
+        return (try? Self.computeFeedPreloadedEntries(
             database: database, feedID: feed.id, requireUnread: requireUnread
-        )
+        )) ?? []
     }
 
     // MARK: - Section
@@ -82,9 +82,9 @@ public extension FeedManager {
     func articlesAsync(withPreloadedIDs ids: [Int64]) async -> [Article] {
         guard !ids.isEmpty else { return [] }
         let database = self.database
-        let fetched = await Task.detached {
-            (try? database.articlesList(withIDs: ids)) ?? []
-        }.value
+        let fetched = await Self.readPreload {
+            try database.articlesList(withIDs: ids)
+        }
         let byID = Dictionary(fetched.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return applyContentOverrides(ids.compactMap { byID[$0] })
     }
@@ -107,11 +107,27 @@ public extension FeedManager {
     ) async -> [ArticleIDEntry] {
         let database = self.database
         let feedID = feed.id
-        return await Task.detached {
-            FeedManager.computeFeedPreloadedEntries(
+        return await Self.readPreload {
+            try FeedManager.computeFeedPreloadedEntries(
                 database: database, feedID: feedID, requireUnread: requireUnread
             )
-        }.value
+        }
+    }
+
+    private nonisolated static func readPreload<Row: Sendable>(
+        _ read: @Sendable @escaping () throws -> [Row]
+    ) async -> [Row] {
+        for attempt in 0...2 {
+            guard !Task.isCancelled else { return [] }
+            do {
+                return try await Task.detached(operation: read).value
+            } catch {
+                log("FeedManager", "Preload failed: \(error)")
+                guard attempt < 2 else { break }
+                try? await Task.sleep(for: .milliseconds(150 * (attempt + 1)))
+            }
+        }
+        return []
     }
 
     func preloadedArticleEntriesAsync(

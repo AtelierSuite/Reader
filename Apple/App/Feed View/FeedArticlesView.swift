@@ -8,6 +8,7 @@ struct FeedArticlesView: View {
     @Environment(\.scenePhase) private var scenePhase
     let feed: Feed
 
+    @AppStorage("App.StartupInProgress") private var startupInProgress = false
     @State private var reloadGeneration = 0
     @State private var hasInitializedWindow = false
     @State private var window = ArticleWindow()
@@ -20,6 +21,13 @@ struct FeedArticlesView: View {
     @State private var undatedTail: [Article] = []
     @State private var lastLoadedFeedID: Int64?
     @State private var lastLoadedHideViewed: Bool?
+
+    private var waitingForFeedData: Bool {
+        scenePhase != .active || isScopedRefreshActive
+            || (startupInProgress && !feedManager.isLoading)
+            || feedManager.refreshingFeedIDs.contains(feed.id)
+            || feedManager.pendingRefreshFeedIDs.contains(feed.id)
+    }
 
     private var pageKey: String {
         feedManager.pageKey(for: currentFeed)
@@ -88,7 +96,7 @@ struct FeedArticlesView: View {
         let shownArticles = visibility.filter(rawArticles, isEnabled: hideViewedContent)
         ArticlesView(
             articles: shownArticles,
-            isLoadingContent: !hasInitializedWindow || feedManager.isLoading,
+            isLoadingContent: !hasInitializedWindow || waitingForFeedData,
             title: currentFeed.title,
             subtitle: nil,
             feedKey: String(feed.id),
@@ -169,10 +177,9 @@ struct FeedArticlesView: View {
             lastLoadedHideViewed = hideViewedContent
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active, rawArticles.isEmpty { reloadGeneration += 1 }
-        }
-        .onChange(of: feedManager.isLoading) { _, loading in
-            if !loading, rawArticles.isEmpty { reloadGeneration += 1 }
+            guard phase == .active, rawArticles.isEmpty, hasInitializedWindow else { return }
+            hasInitializedWindow = false
+            reloadGeneration += 1
         }
         .onChange(of: feedExists) { _, exists in
             if !exists { dismiss() }
@@ -198,7 +205,7 @@ extension FeedArticlesView {
             resetting: resettingWindow
         )
         let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
-        guard window.apply(request, articles: fetched) != nil else { return }
+        guard !Task.isCancelled, window.apply(request, articles: fetched) != nil else { return }
         if hideViewedContent, visibility.visibleIDs == nil, !window.entries.isEmpty {
             visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
         }

@@ -208,6 +208,7 @@ struct ArticlesView: View {
     private var emptyContent: some View {
         if isLoadingContent {
             ProgressView()
+                .padding(.vertical, 32)
         } else {
             ContentUnavailableView {
                 Label(String(localized: "Empty.Title", table: "Articles"), systemImage: "doc.text")
