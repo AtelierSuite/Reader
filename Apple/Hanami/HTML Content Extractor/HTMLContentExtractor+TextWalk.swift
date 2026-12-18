@@ -65,7 +65,7 @@ nonisolated extension HTMLContentExtractor {
                 appendImage(from: childElement)
             case "a":
                 consecutiveBreaks = 0
-                appendAnchor(childElement)
+                appendAnchor(childElement, depth: depth + 1)
             case "strong", "b":
                 consecutiveBreaks = 0
                 appendWrapped(
@@ -182,7 +182,7 @@ nonisolated extension HTMLContentExtractor {
             return Double(trimmed)
         }
 
-        private mutating func appendAnchor(_ anchor: Element) {
+        private mutating func appendAnchor(_ anchor: Element, depth: Int) {
             let children = anchor.children()
             if children.size() == 1, let onlyChild = children.first() {
                 let childTag = onlyChild.tagName().lowercased()
@@ -211,13 +211,13 @@ nonisolated extension HTMLContentExtractor {
 
             let href = (try? anchor.attr("href")) ?? ""
             guard !href.isEmpty else {
-                walkChildren(of: anchor)
+                walkChildren(of: anchor, depth: depth)
                 return
             }
 
             var innerWalker = DOMTextWalker(baseURL: baseURL)
             innerWalker.lastWasSpace = false
-            innerWalker.walkChildren(of: anchor)
+            innerWalker.walkChildren(of: anchor, depth: depth)
 
             let visibleText = ((try? anchor.text()) ?? "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)

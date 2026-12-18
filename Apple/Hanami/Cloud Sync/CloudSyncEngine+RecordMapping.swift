@@ -161,9 +161,9 @@ nonisolated extension CloudSyncEngine {
         )
     }
 
-    func archiveSystemFields(of records: [CKRecord]) {
+    func archiveSystemFields(of records: [CKRecord]) throws {
         guard !records.isEmpty else { return }
-        database.setSyncEngineStateData(records.map { record in
+        try database.setSyncEngineStateData(records.map { record in
             (key: Self.archivedRecordKeyPrefix + record.recordID.recordName,
              data: archivedSystemFields(of: record))
         })

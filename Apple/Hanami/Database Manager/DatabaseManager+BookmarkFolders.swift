@@ -76,17 +76,23 @@ public nonisolated extension DatabaseManager {
     /// Deletes a folder. When `removeBookmarks` is true the bookmarks inside are
     /// un-bookmarked; otherwise they return to the unorganized Bookmarks area.
     func deleteBookmarkFolder(id: Int64, removeBookmarks: Bool) throws {
-        if removeBookmarks {
-            let ids = try articleIDs(inFolderID: id)
-            if !ids.isEmpty {
-                let target = articles.filter(ids.contains(articleID))
-                try database.run(target.update(articleIsBookmarked <- false, articleStatusDirty <- true,
-                                               articleStatusModifiedAt <- Date().timeIntervalSince1970))
-                CloudSyncEngine.shared.noteItemStatusChanged()
+        var removedBookmarks = false
+        try database.joinableTransaction {
+            if removeBookmarks {
+                let ids = try articleIDs(inFolderID: id)
+                if !ids.isEmpty {
+                    let target = articles.filter(ids.contains(articleID))
+                    try database.run(target.update(articleIsBookmarked <- false, articleStatusDirty <- true,
+                                                   articleStatusModifiedAt <- Date().timeIntervalSince1970))
+                    removedBookmarks = true
+                }
             }
+            try database.run(bookmarkFolderItems.filter(bookmarkFolderItemFolderID == id).delete())
+            try database.run(bookmarkFolders.filter(bookmarkFolderID == id).delete())
         }
-        try database.run(bookmarkFolderItems.filter(bookmarkFolderItemFolderID == id).delete())
-        try database.run(bookmarkFolders.filter(bookmarkFolderID == id).delete())
+        if removedBookmarks {
+            CloudSyncEngine.shared.noteItemStatusChanged()
+        }
     }
 
     // MARK: - Folder Membership

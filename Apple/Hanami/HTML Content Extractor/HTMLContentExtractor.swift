@@ -202,7 +202,7 @@ public nonisolated final class HTMLContentExtractor {
 
         do {
             let request = URLRequest.sakura(url: url)
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await URLSession.shared.pageData(for: request)
             guard let html = HTMLDataDecoder.decode(data, response: response) else {
                 return nil
             }
@@ -225,7 +225,7 @@ public nonisolated final class HTMLContentExtractor {
 
         do {
             let request = URLRequest.sakura(url: url)
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await URLSession.shared.pageData(for: request)
             guard let html = HTMLDataDecoder.decode(data, response: response) else {
                 return ExtractionResult()
             }

@@ -33,7 +33,7 @@ public struct OpenArticleRequest: Equatable, Sendable {
 
     /// Parses `sakura://open?mode=...&textMode=...&url=...` into a request.
     public init?(url: URL) {
-        guard url.scheme == "sakura", url.host == "open",
+        guard url.scheme?.lowercased() == "sakura", url.host?.lowercased() == "open",
               let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let items = components.queryItems else {
             return nil

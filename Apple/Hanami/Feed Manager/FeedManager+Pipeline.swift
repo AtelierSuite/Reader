@@ -46,11 +46,11 @@ public extension FeedManager {
 
         try Task.checkCancellation()
         let feedTitleForIndex = parsedFeed.title.isEmpty ? feed.title : parsedFeed.title
-        let insertedIDs = (try? database.insertArticles(
+        let insertedIDs = try database.insertArticles(
             feedID: feed.id,
             articles: articleTuples,
             undatedFallbackDate: Date()
-        )) ?? []
+        )
         log("FeedRefresh.RSS", "inserted id=\(feed.id) new=\(insertedIDs.count)/\(articleTuples.count) metadataImages.from=parsed")
         let transcriptLinks = parsedFeed.articles.reduce(into: [String: PublisherTranscriptLink]()) { links, article in
             links[article.url] = article.transcript

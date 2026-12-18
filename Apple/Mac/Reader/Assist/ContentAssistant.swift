@@ -65,6 +65,7 @@ final class ContentAssistant {
     }
 
     func loadCached() async {
+        guard !article.isEphemeral else { return }
         let articleID = article.id
         let (translation, cachedSummary) = await Task.detached(priority: .userInitiated) {
             (
@@ -172,12 +173,14 @@ final class ContentAssistant {
                     source: response.sourceLanguage,
                     target: response.targetLanguage
                 )
-                try? DatabaseManager.shared.cacheTranslatedSummary(
-                    response.targetText,
-                    sourceLanguage: sourceLanguage?.minimalIdentifier,
-                    targetLanguage: targetLanguage?.minimalIdentifier,
-                    for: article.id
-                )
+                if !article.isEphemeral {
+                    try? DatabaseManager.shared.cacheTranslatedSummary(
+                        response.targetText,
+                        sourceLanguage: sourceLanguage?.minimalIdentifier,
+                        targetLanguage: targetLanguage?.minimalIdentifier,
+                        for: article.id
+                    )
+                }
             } else {
                 let source = source ?? ""
                 guard !ContentBlock.plainText(from: source).isEmpty else { return }
@@ -190,13 +193,15 @@ final class ContentAssistant {
                     source: result.sourceLanguage,
                     target: result.targetLanguage
                 )
-                try? DatabaseManager.shared.cacheArticleTranslation(
-                    title: result.title,
-                    text: result.text,
-                    sourceLanguage: sourceLanguage?.minimalIdentifier,
-                    targetLanguage: targetLanguage?.minimalIdentifier,
-                    for: article.id
-                )
+                if !article.isEphemeral {
+                    try? DatabaseManager.shared.cacheArticleTranslation(
+                        title: result.title,
+                        text: result.text,
+                        sourceLanguage: sourceLanguage?.minimalIdentifier,
+                        targetLanguage: targetLanguage?.minimalIdentifier,
+                        for: article.id
+                    )
+                }
             }
             withAnimation(.smooth.speed(2.0)) { showingTranslation = true }
         } catch {
@@ -310,7 +315,8 @@ final class ContentAssistant {
     }
 
     private func summarize(source: String?) async {
-        if let cached = try? DatabaseManager.shared.cachedArticleSummary(for: article.id), !cached.isEmpty {
+        if !article.isEphemeral,
+           let cached = try? DatabaseManager.shared.cachedArticleSummary(for: article.id), !cached.isEmpty {
             summary = cached
             return
         }
@@ -324,7 +330,9 @@ final class ContentAssistant {
             let response = try await session.respond(to: plainSource)
             summary = response.content
             hasCachedSummary = true
-            try? DatabaseManager.shared.cacheArticleSummary(response.content, for: article.id)
+            if !article.isEphemeral {
+                try? DatabaseManager.shared.cacheArticleSummary(response.content, for: article.id)
+            }
         } catch {
             summaryError = error.localizedDescription
         }

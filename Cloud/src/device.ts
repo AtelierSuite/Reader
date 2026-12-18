@@ -87,7 +87,10 @@ export class Device extends DurableObject<Env> {
   }
 
   async settle(id: string, tokens: number, fallback: number, now = Date.now()): Promise<number> {
-    const spends = (await this.spends(now)).map((spend) => (spend.id === id ? { ...spend, tokens } : spend));
+    const current = await this.spends(now);
+    const spends = current.some((spend) => spend.id === id)
+      ? current.map((spend) => (spend.id === id ? { ...spend, tokens } : spend))
+      : [...current, { id, at: now, tokens }];
     await this.ctx.storage.put("spends", spends);
     const used = spends.reduce((total, spend) => total + spend.tokens, 0);
     return Math.max(0, this.limit(fallback) - used);

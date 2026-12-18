@@ -102,7 +102,11 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
         _ sent: CKSyncEngine.Event.SentRecordZoneChanges,
         syncEngine: CKSyncEngine
     ) {
-        archiveSystemFields(of: sent.savedRecords)
+        do {
+            try archiveSystemFields(of: sent.savedRecords)
+        } catch {
+            log("CloudSyncEngine", "Cannot archive saved records: \(error)")
+        }
         acknowledgeUploads(sent.savedRecords, on: syncEngine)
         forgetFailedSaves(sent.savedRecords.map(\.recordID.recordName))
         let deletedSyncIDs = sent.deletedRecordIDs.map(\.recordName)

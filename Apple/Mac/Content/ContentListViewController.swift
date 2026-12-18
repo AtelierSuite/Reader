@@ -200,7 +200,6 @@ final class ContentListViewController: NSViewController {
         guard let location else { return }
         if !keepingSelection {
             ContentQuery.resetLimit(for: location)
-            isLoadingQueryPage = false
         }
         pendingDataReload?.cancel()
         needsDataUpdate = false
@@ -213,18 +212,19 @@ final class ContentListViewController: NSViewController {
     func loadNextQueryPageIfFilled() {
         guard let location, !isLoadingQueryPage,
               ContentQuery.raiseLimitIfFilled(for: location, loadedCount: allArticles.count) else { return }
-        isLoadingQueryPage = true
         loadArticles(for: location) { [weak self] reloaded in
             guard let self else { return }
             applyUpdatedArticles(reloaded, at: location)
             isLoadingQueryPage = false
             loadMoreIfAvailable()
         }
+        isLoadingQueryPage = true
     }
 
     /// The query runs off the main thread; a newer load or a page change drops an older result.
     private func loadArticles(for location: BrowserLocation, then apply: @escaping ([Article]) -> Void) {
         articleLoad?.cancel()
+        isLoadingQueryPage = false
         articleLoad = Task { [weak self] in
             guard let self else { return }
             let reloaded = await queriedArticles(for: location)

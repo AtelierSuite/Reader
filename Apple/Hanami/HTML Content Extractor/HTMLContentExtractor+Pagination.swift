@@ -38,7 +38,7 @@ public nonisolated extension HTMLContentExtractor {
             for (index, nextURL) in uniqueURLs.enumerated() {
                 group.addTask {
                     do {
-                        let (data, response) = try await URLSession.shared.data(
+                        let (data, response) = try await URLSession.shared.pageData(
                             for: URLRequest.sakura(url: nextURL)
                         )
                         guard let pageHTML = HTMLDataDecoder.decode(data, response: response) else {
@@ -120,9 +120,11 @@ public nonisolated extension HTMLContentExtractor {
 
     private static func collectNextPageAnchors(
         in container: Element,
+        depth: Int = 0,
         inspectedAnchors: inout Int,
         into collector: inout NextPageURLCollector
     ) {
+        guard depth < maxTraversalDepth else { return }
         for child in container.children().array() {
             if child.tagName().lowercased() == "a" {
                 let href = (try? child.attr("href")) ?? ""
@@ -145,6 +147,7 @@ public nonisolated extension HTMLContentExtractor {
             }
             collectNextPageAnchors(
                 in: child,
+                depth: depth + 1,
                 inspectedAnchors: &inspectedAnchors,
                 into: &collector
             )

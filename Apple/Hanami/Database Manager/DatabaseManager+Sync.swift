@@ -163,10 +163,9 @@ public nonisolated extension DatabaseManager {
             return
         }
         let target = feeds.filter(feedID == id)
-        try database.run(target.update(
+        var changes: [Setter] = [
             needsSync <- false,
             feedTitle <- synced.title,
-            feedURL <- synced.url,
             feedSiteURL <- synced.siteURL,
             feedDescription <- synced.feedDescription,
             feedIconURL <- synced.iconURL,
@@ -176,7 +175,13 @@ public nonisolated extension DatabaseManager {
             feedIsTitleCustomized <- synced.isTitleCustomized,
             feedNotifiesNewContent <- synced.notifiesNewContent,
             feedUserModifiedAt <- synced.userModifiedAt?.timeIntervalSince1970
-        ))
+        ]
+        // The URL is unique, so taking one another feed holds would fail every later download.
+        let urlBelongsToAnotherFeed = try database.pluck(feeds.filter(feedURL == synced.url && feedID != id)) != nil
+        if !urlBelongsToAnotherFeed {
+            changes.append(feedURL <- synced.url)
+        }
+        try database.run(target.update(changes))
         try synced.settings?.apply(toFeedID: id, database: self)
     }
 
@@ -222,9 +227,9 @@ public nonisolated extension DatabaseManager {
         return try? row.get(syncStateData)
     }
 
-    func setSyncEngineStateData(_ entries: [(key: String, data: Data)]) {
+    func setSyncEngineStateData(_ entries: [(key: String, data: Data)]) throws {
         guard !entries.isEmpty else { return }
-        _ = try? database.joinableTransaction {
+        try database.joinableTransaction {
             for entry in entries {
                 _ = try database.run(syncState.insert(
                     or: .replace,

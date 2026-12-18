@@ -12,6 +12,7 @@ struct ArticleDetailView: View {
     @Environment(\.openURL) var openURL
     @Environment(\.navigateToEphemeralArticle) var navigateToEphemeralArticle
     @Environment(\.navigateToFeed) var navigateToFeed
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @Environment(\.currentFeedID) var currentFeedID
     let article: Article
     /// When non-nil, forces a specific text-extraction mode for ephemeral
@@ -70,7 +71,9 @@ struct ArticleDetailView: View {
     @State var conversationComments: [Comment] = []
     @State var conversationURL: URL?
     @State var isLoadingConversation: Bool = false
-    @State var loadedMetadataForArticleID: Int64?
+    @State private var loadedMetadataKey: String?
+
+    private var metadataKey: String { "\(article.id)|\(article.url)" }
 
     init(
         article: Article,
@@ -86,14 +89,16 @@ struct ArticleDetailView: View {
 
     /// Hoisted out of the body: inline, a wrong text style is reported as
     /// the whole expression timing out rather than as an unknown case.
-    private static let titleFont: UIFont = .preferredFont(forTextStyle: .title1).bold()
+    private static func titleFont(for _: DynamicTypeSize) -> UIFont {
+        .preferredFont(forTextStyle: .title1).bold()
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 SelectableText(
                     displayTitle,
-                    font: ArticleDetailView.titleFont,
+                    font: ArticleDetailView.titleFont(for: dynamicTypeSize),
                     textColor: .label
                 )
                 .id(showingTranslation ? translatedTitle : nil)
@@ -223,11 +228,12 @@ struct ArticleDetailView: View {
         .toolbar {
             articleToolbar
         }
-        .task(id: article.id) {
-            guard !isInsecureArticle else { return }
-            guard loadedMetadataForArticleID != article.id else { return }
-            loadedMetadataForArticleID = article.id
+        .task(id: metadataKey) {
+            guard !isInsecureArticle, loadedMetadataKey != metadataKey else { return }
+            loadedMetadataKey = nil
             await loadArticleMetadata()
+            guard !Task.isCancelled else { return }
+            loadedMetadataKey = metadataKey
         }
         .alert(String(localized: "Article.Summarize.Error", table: "Articles"), isPresented: Binding(
             get: { summarizationError != nil },

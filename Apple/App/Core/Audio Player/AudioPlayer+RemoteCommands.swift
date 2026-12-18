@@ -22,11 +22,12 @@ extension AudioPlayer {
                 if YouTubePlayerSession.shared.isActive {
                     log("YT Native", "remote play command")
                     YouTubePlayerSession.shared.play()
-                } else {
-                    self?.prepareToResume()
-                    self?.player?.play()
-                    self?.isPlaying = true
-                    self?.postNowPlayingUpdate()
+                } else if let self, let player = self.player {
+                    self.prepareToResume()
+                    player.play()
+                    player.rate = self.playbackRate
+                    self.isPlaying = true
+                    self.postNowPlayingUpdate()
                 }
             }
             return .success

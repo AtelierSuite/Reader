@@ -26,7 +26,7 @@ extension ExtractsArticle {
     /// extraction takes the JS-rendered or paywalled path.
     func fetchEphemeralPageTitle(from url: URL) async {
         let request = URLRequest.sakura(url: url)
-        guard let (data, response) = try? await HTTPSPreferringSession.shared.data(for: request),
+        guard let (data, response) = try? await HTTPSPreferringSession.shared.pageData(for: request),
               let html = HTMLDataDecoder.decode(data, response: response),
               !BotChallengeDetector.looksLikeChallenge(html, response: response),
               let pageTitle = await HTMLContentExtractor.pageTitle(offMainActorFromHTML: html)
@@ -64,6 +64,7 @@ extension ExtractsArticle {
         if let text = extracted.text {
             await ContentBlock.prepareIdentifiedBlocks(offMainActorFrom: text)
         }
+        guard !Task.isCancelled else { return }
         applyExtractedMetadata(extracted.metadata)
         isPaywalled = extracted.paywalled
         isChallenged = extracted.challenged

@@ -8,6 +8,7 @@ public final class HTTPSPreferringSession: @unchecked Sendable {
 
     private init() {
         let configuration = URLSessionConfiguration.default
+        configuration.timeoutIntervalForResource = 300
         let queue = OperationQueue()
         queue.maxConcurrentOperationCount = 1
         self.session = URLSession(
@@ -19,6 +20,10 @@ public final class HTTPSPreferringSession: @unchecked Sendable {
 
     public func data(for request: URLRequest) async throws -> (Data, URLResponse) {
         try await session.data(for: HTTPSRedirectDelegate.upgradeIfNeeded(request))
+    }
+
+    public func pageData(for request: URLRequest) async throws -> (Data, URLResponse) {
+        try await session.pageData(for: HTTPSRedirectDelegate.upgradeIfNeeded(request))
     }
 
     #if canImport(Darwin)

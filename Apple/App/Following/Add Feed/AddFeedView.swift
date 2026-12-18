@@ -85,6 +85,7 @@ struct AddFeedView: View {
                 if showsGenerateWebFeed {
                     Section {
                         Button {
+                            isURLFieldFocused = false
                             showPetalBuilder = true
                         } label: {
                             Label(String(localized: "AddFeed.Generate", table: "Petal"), systemImage: "leaf.fill")
@@ -108,6 +109,10 @@ struct AddFeedView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .confirm) {
+                        if isURLFieldFocused {
+                            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                            isURLFieldFocused = false
+                        }
                         session.urlInput = ""
                         session.hasInitialized = false
                         dismiss()
@@ -116,6 +121,10 @@ struct AddFeedView: View {
                 }
             }
             .onAppear(perform: handleAppear)
+            .onDisappear { isURLFieldFocused = false }
+            .onChange(of: addingURLs) { _, urls in
+                if !urls.isEmpty { isURLFieldFocused = false }
+            }
         }
         .interactiveDismissDisabled()
         .sheet(isPresented: $showXLogin) {

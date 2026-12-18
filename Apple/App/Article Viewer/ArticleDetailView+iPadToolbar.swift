@@ -27,7 +27,7 @@ extension ArticleDetailView {
     }
 
     private var hasiPadIntelligenceActions: Bool {
-        !isExtracting && displayText != nil
+        !isExtracting && displayText != nil && !isInsecureArticle
     }
 
     private var hasiPadOpenActions: Bool {

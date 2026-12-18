@@ -4,6 +4,7 @@ import Hanami
 extension AddFeedView {
 
     func searchFeeds() {
+        isURLFieldFocused = false
         isSearching = true
         errorMessage = nil
         discoveredFeeds = []

@@ -47,12 +47,16 @@ public nonisolated extension HTMLContentExtractor {
         }
     }
 
+    static let maxTraversalDepth = 256
+
     private static func collectNoiseClassPatternMatches(
         in container: Element,
         matcher: NoiseClassPatternMatcher,
         totalParagraphCharacters: Int,
+        depth: Int = 0,
         into matchedElements: inout [Element]
     ) {
+        guard depth < maxTraversalDepth else { return }
         for child in container.children().array() {
             let tagName = child.tagName().lowercased()
             if classPatternContainerTags.contains(tagName),
@@ -65,6 +69,7 @@ public nonisolated extension HTMLContentExtractor {
                 in: child,
                 matcher: matcher,
                 totalParagraphCharacters: totalParagraphCharacters,
+                depth: depth + 1,
                 into: &matchedElements
             )
         }
@@ -96,12 +101,13 @@ public nonisolated extension HTMLContentExtractor {
         return total
     }
 
-    private static func accumulateParagraphCharacters(in container: Element, total: inout Int) {
+    private static func accumulateParagraphCharacters(in container: Element, depth: Int = 0, total: inout Int) {
+        guard depth < maxTraversalDepth else { return }
         for child in container.children().array() {
             if child.tagName().lowercased() == "p" {
                 total += (try? child.text().count) ?? 0
             } else {
-                accumulateParagraphCharacters(in: child, total: &total)
+                accumulateParagraphCharacters(in: child, depth: depth + 1, total: &total)
             }
         }
     }

@@ -21,14 +21,16 @@ nonisolated enum TumblrReblogTrail {
         return (try? document.body()?.html()) ?? html
     }
 
-    private static func flattened(_ elements: [Element]) -> [String] {
+    private static let maxTrailDepth = 100
+
+    private static func flattened(_ elements: [Element], depth: Int = 0) -> [String] {
         var pieces: [String] = []
         var index = 0
         while index < elements.count {
             let element = elements[index]
-            if let blog = blogLink(element), index + 1 < elements.count,
+            if depth < maxTrailDepth, let blog = blogLink(element), index + 1 < elements.count,
                elements[index + 1].tagName().lowercased() == "blockquote" {
-                pieces.append(contentsOf: flattenedReblog(of: blog, quote: elements[index + 1]))
+                pieces.append(contentsOf: flattenedReblog(of: blog, quote: elements[index + 1], depth: depth))
                 index += 2
             } else {
                 pieces.append((try? element.outerHtml()) ?? "")
@@ -38,7 +40,9 @@ nonisolated enum TumblrReblogTrail {
         return pieces
     }
 
-    private static func flattenedReblog(of blog: (name: String, href: String), quote: Element) -> [String] {
+    private static func flattenedReblog(
+        of blog: (name: String, href: String), quote: Element, depth: Int
+    ) -> [String] {
         let inner = quote.children().array()
         let link = "<a href=\"\(FeedDialectText.escaped(blog.href))\">\(FeedDialectText.escaped(blog.name))</a>"
         guard !inner.isEmpty else {
@@ -47,7 +51,7 @@ nonisolated enum TumblrReblogTrail {
         let startsWithReblog = inner.count >= 2 && blogLink(inner[0]) != nil
             && inner[1].tagName().lowercased() == "blockquote"
         if startsWithReblog {
-            return flattened(Array(inner.prefix(2))) + [attribution(link, isOriginalPost: false)]
+            return flattened(Array(inner.prefix(2)), depth: depth + 1) + [attribution(link, isOriginalPost: false)]
                 + inner.dropFirst(2).map { (try? $0.outerHtml()) ?? "" }
         }
         return [attribution(link, isOriginalPost: true)] + inner.map { (try? $0.outerHtml()) ?? "" }

@@ -29,12 +29,12 @@ extension FeedManager {
         database: DatabaseManager,
         feedID: Int64,
         requireUnread: Bool
-    ) -> [ArticleIDEntry] {
-        let rules = filterRules(forFeedID: feedID, database: database)
+    ) throws -> [ArticleIDEntry] {
+        let rules = try FeedFilterRules(grouped: database.allRules(forFeedID: feedID))
         guard !rules.isEmpty else {
-            return (try? database.articleIDEntries(feedIDs: [feedID], requireUnread: requireUnread)) ?? []
+            return try database.articleIDEntries(feedIDs: [feedID], requireUnread: requireUnread)
         }
-        let raw = (try? database.articlesList(forFeedID: feedID)) ?? []
+        let raw = try database.articlesList(forFeedID: feedID)
         var pool = applyRules(raw, rules: rules)
         if requireUnread {
             pool = pool.filter { !$0.isRead }
