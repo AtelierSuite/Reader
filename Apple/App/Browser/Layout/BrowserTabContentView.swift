@@ -12,19 +12,24 @@ struct BrowserTabContentView: View {
     /// Handed in rather than looked up: reading `store.tabs` here re-runs
     /// this body, and every page under it, whenever any tab changes.
     let location: BrowserLocation
+    let startsDeferredForSwipe: Bool
     @State private var reporters: BrowserTabReporters
 
     init(store: BrowserTabStore, slots: BrowserPageSlots, tabID: UUID, location: BrowserLocation) {
         self.store = store
         self.tabID = tabID
         self.location = location
+        self.startsDeferredForSwipe = tabID == store.selectedTabID && store.tabSwipeNeighbour != nil
         _reporters = State(initialValue: BrowserTabReporters(store: store, slots: slots, tabID: tabID))
     }
 
     var body: some View {
         let path = store.pathBinding(for: tabID)
         NavigationStack(path: path) {
-            BrowserRootContentView(location: location)
+            BrowserRootContentView(
+                location: location,
+                startsDeferredForSwipe: startsDeferredForSwipe
+            )
                 .browserNavigationEnvironment(path: path)
                 .browserNavigationDestinations(path: path)
         }

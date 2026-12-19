@@ -37,18 +37,10 @@ extension TodayView {
     }
 
     private func landscapeTrailingScrollView(leadingContentInset: CGFloat) -> some View {
-        let episodes = visibleEpisodes
-        let sections = contentSections(episodes: episodes)
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                if isEditing {
-                    EmptyView()
-                } else if !todayManager.hasLoadedInitially {
-                    loadingIndicator
-                } else if sections.isEmpty {
-                    emptyContentView
-                } else {
-                    contentSectionsStack(sections, episodes: episodes)
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 16) {
+                if !isEditing {
+                    TodayContentSectionsView()
                 }
             }
             .padding(.top, 8)
@@ -80,7 +72,7 @@ extension TodayView {
                 TodayGreetingView(isCompact: true, isOnGlass: !HomeLayout.usesPadLayout)
                     .padding(.horizontal)
 
-                pinnedSection
+                pinnedSection()
 
                 if isWeatherShowing {
                     sectionDivider

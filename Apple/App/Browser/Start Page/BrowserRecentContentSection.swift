@@ -3,21 +3,10 @@ import Hanami
 
 struct BrowserRecentContentSection: View {
 
-    private static let contentLimit = 6
-
-    @Environment(FeedManager.self) private var feedManager
-
-    private var articles: [Article] {
-        _ = feedManager.recentsRevision
-        let unread = feedManager.articles(limit: BrowserRecentContentSection.contentLimit, requireUnread: true)
-        guard unread.isEmpty else { return unread }
-        return feedManager.articles(limit: BrowserRecentContentSection.contentLimit)
-    }
+    @Environment(TodayManager.self) private var todayManager
 
     var body: some View {
-        // Read once: each read is a database query, and the rows below would
-        // otherwise run it again for every divider they place.
-        let articles = articles
+        let articles = todayManager.recentContentArticles
         if !articles.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 BrowserStartPageSectionHeader(
