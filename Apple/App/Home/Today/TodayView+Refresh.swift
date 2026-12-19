@@ -18,8 +18,8 @@ extension TodayView {
         Task { @MainActor in
             await feedManager.refreshFeeds(scope: "section.today", feeds: feeds, runNLP: loadEntities)
             todayManager.load(
-                feeds: feedManager.feeds,
-                dataRevision: feedManager.dataRevision,
+                feedManager: feedManager,
+                dataRevision: feedManager.dataAndRecentsRevision,
                 loadEntities: loadEntities
             )
         }

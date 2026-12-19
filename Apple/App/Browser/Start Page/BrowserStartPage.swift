@@ -16,21 +16,18 @@ struct BrowserStartPage: View {
         // visionOS has no Today, so the start page keeps its own sections there.
         BrowserFallbackStartPage()
         #else
-        TodayView(
-            pinnedSection: AnyView(
-                VStack(alignment: .leading, spacing: 16) {
-                    BrowserTodayQuickAccessGrid(
-                        isEditing: isEditingQuickAccess,
-                        onBeginEditing: { setEditingQuickAccess(true) }
-                    )
-                    if !hidesContentBelowQuickAccess {
-                        BrowserRecentContentSection()
-                    }
+        TodayView(isEditing: hidesContentBelowQuickAccess) {
+            VStack(alignment: .leading, spacing: 16) {
+                BrowserTodayQuickAccessGrid(
+                    isEditing: isEditingQuickAccess,
+                    onBeginEditing: { setEditingQuickAccess(true) }
+                )
+                if !hidesContentBelowQuickAccess {
+                    BrowserRecentContentSection()
                 }
-                .padding(.horizontal)
-            ),
-            isEditing: hidesContentBelowQuickAccess
-        )
+            }
+            .padding(.horizontal)
+        }
         .safeAreaInset(edge: .bottom) {
             if isEditingQuickAccess {
                 TodayQuickAccessEndEditingButton { setEditingQuickAccess(false) }

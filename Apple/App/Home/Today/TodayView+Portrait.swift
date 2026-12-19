@@ -4,36 +4,24 @@ import SwiftUI
 extension TodayView {
 
     var portraitLayout: some View {
-        let episodes = visibleEpisodes
-        let sections = contentSections(episodes: episodes)
-        let showEmpty = todayManager.hasLoadedInitially && sections.isEmpty
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 16) {
                 TodayGreetingView()
                     .padding(.horizontal)
 
-                if let pinnedSection {
-                    pinnedSection
-                        .padding(.top, isWeatherShowing ? 8 : 0)
-                }
+                pinnedSection()
+                    .padding(.top, isWeatherShowing ? 8 : 0)
 
                 if isWeatherShowing {
                     sectionDivider
                 }
 
                 if !isEditing {
-                    if !isWeatherShowing,
-                       !todayManager.hasLoadedInitially || !sections.isEmpty || showEmpty {
+                    if !isWeatherShowing {
                         sectionDivider
                     }
 
-                    if !todayManager.hasLoadedInitially {
-                        loadingIndicator
-                    } else if showEmpty {
-                        emptyContentView
-                    } else {
-                        contentSectionsStack(sections, episodes: episodes)
-                    }
+                    TodayContentSectionsView()
                 }
 
                 TodayAttributionFooter()
