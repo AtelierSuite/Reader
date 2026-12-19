@@ -151,6 +151,11 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         catchUpPagePreferencesIfNeeded(startedFresh: stateSerialization == nil)
         requeueFeedsAfterSchemaFixIfNeeded(on: newEngine, startedFresh: stateSerialization == nil)
         retryFailedSaves(on: newEngine)
+        do {
+            try database.backfillQuickAccessSettings()
+        } catch {
+            log("CloudSyncEngine", "Cannot prepare Quick Access settings: \(error)")
+        }
         replayPendingUploads(on: newEngine)
         migrateItemStatusesIfNeeded()
         enqueueDirtyItemStatuses()
@@ -339,13 +344,18 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
             deferredDeletionIDs.removeAll()
         }
         guard replayDownloads() else { throw CKError(.internalError) }
-        replayPendingUploads(on: engine)
-        enqueueDirtyItemStatuses()
-        enqueueItemStatusDeletions()
         do {
-            try await engine.sendChanges()
-            try await engine.fetchChanges()
-            guard replayDownloads() else { throw CKError(.internalError) }
+            try await Self.syncWithConflictRecovery {
+                guard self.engine === engine else { throw CancellationError() }
+                self.replayPendingUploads(on: engine)
+                self.enqueueDirtyItemStatuses()
+                self.enqueueItemStatusDeletions()
+                try await engine.sendChanges()
+            } fetch: {
+                try await engine.fetchChanges()
+                guard self.engine === engine else { throw CancellationError() }
+                guard self.replayDownloads() else { throw CKError(.internalError) }
+            }
         } catch {
             log("CloudSyncEngine", "Sync Now failed: \(error)")
             throw error

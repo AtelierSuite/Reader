@@ -3,6 +3,29 @@ import Foundation
 
 nonisolated extension CloudSyncEngine {
 
+    static func syncWithConflictRecovery(
+        send: () async throws -> Void, fetch: () async throws -> Void
+    ) async throws {
+        do {
+            try await send()
+        } catch where containsOnlyRecordConflicts(error) {
+            // The delegate has already merged server records and queued newer local edits.
+            try Task.checkCancellation()
+            try await fetch()
+            try Task.checkCancellation()
+            try await send()
+        }
+        try await fetch()
+    }
+
+    private static func containsOnlyRecordConflicts(_ error: Error) -> Bool {
+        guard let cloudError = error as? CKError else { return false }
+        if cloudError.code == .serverRecordChanged { return true }
+        guard cloudError.code == .partialFailure,
+              let failures = cloudError.partialErrorsByItemID, !failures.isEmpty else { return false }
+        return failures.values.allSatisfy(containsOnlyRecordConflicts)
+    }
+
     func uploadSnapshot(for syncID: String) -> CKRecord? {
         var record: CKRecord?
         do {

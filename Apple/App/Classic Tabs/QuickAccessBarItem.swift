@@ -16,7 +16,7 @@ struct QuickAccessBarItem: Identifiable, Hashable {
         let quickAccessItems: [TodayQuickAccessItem] = feedSections.map { .feedSection($0) }
             + [.allContent]
             + lists.map { .list($0.id) }
-        return TodayQuickAccessPreferences.shared.ordered(quickAccessItems).compactMap { item in
+        return TodayQuickAccessPreferences.shared.visible(quickAccessItems).compactMap { item in
             guard let source = ClassicHomeSource(item) else { return nil }
             var listIconName: String?
             if case .list(let listID) = source {

@@ -54,6 +54,10 @@ struct ClassicHomePage: View {
                 .environment(feedManager)
                 .presentationDetents([.medium, .large])
         }
+        .onChange(of: tabs.map(\.source), initial: true) { _, sources in
+            guard TodayQuickAccessPreferences.shared.isHidden(selection.quickAccessItem) else { return }
+            selection = sources.contains(.allContent) ? .allContent : sources.first ?? .allContent
+        }
         .onChange(of: scenePhase) {
             if scenePhase != .active {
                 UserDefaults.standard.set(selection.token, forKey: ClassicHomeSource.storageKey)

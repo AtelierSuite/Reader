@@ -17,6 +17,9 @@ nonisolated extension CloudSyncEngine {
         let record = archivedRecord(syncID: syncID)
             ?? CKRecord(recordType: Self.pagePreferenceRecordType, recordID: Self.recordID(for: syncID))
         record["pageKey"] = preference.pageKey
+        if let order = preference.quickAccessOrder {
+            record["quickAccessOrder"] = order
+        }
         record["hidesReadContent"] = preference.hidesReadContent
         record["userModifiedAt"] = preference.userModifiedAt
         return record
@@ -26,10 +29,13 @@ nonisolated extension CloudSyncEngine {
 
     func applyFetchedPagePreference(_ record: CKRecord) throws {
         guard let pageKey = record["pageKey"] as? String, !pageKey.isEmpty else { return }
+        let order = record["quickAccessOrder"] as? [String]
+        guard pageKey != DatabaseManager.quickAccessOrderKey || order != nil else { return }
         let synced = PagePreference(
             pageKey: pageKey,
             hidesReadContent: record["hidesReadContent"] as? Bool ?? false,
-            userModifiedAt: record["userModifiedAt"] as? Date ?? .distantPast
+            userModifiedAt: record["userModifiedAt"] as? Date ?? .distantPast,
+            quickAccessOrder: order
         )
         try database.applySyncedPagePreference(synced)
     }
@@ -68,7 +74,7 @@ nonisolated extension CloudSyncEngine {
         guard let engine else { return }
         guard let records = await fetchAllRecords(
             ofType: Self.pagePreferenceRecordType,
-            desiredKeys: ["pageKey", "hidesReadContent", "userModifiedAt"]
+            desiredKeys: ["pageKey", "hidesReadContent", "userModifiedAt", "quickAccessOrder"]
         ) else { return }
         guard await withBackgroundActivity(reason: "cloud-sync-catchup", {
             guard self.engine === engine else { return false }
