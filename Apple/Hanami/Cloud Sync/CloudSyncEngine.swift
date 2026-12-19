@@ -151,6 +151,11 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         catchUpPagePreferencesIfNeeded(startedFresh: stateSerialization == nil)
         requeueFeedsAfterSchemaFixIfNeeded(on: newEngine, startedFresh: stateSerialization == nil)
         retryFailedSaves(on: newEngine)
+        do {
+            try database.backfillQuickAccessVisibility()
+        } catch {
+            log("CloudSyncEngine", "Cannot prepare Quick Access visibility: \(error)")
+        }
         replayPendingUploads(on: newEngine)
         migrateItemStatusesIfNeeded()
         enqueueDirtyItemStatuses()

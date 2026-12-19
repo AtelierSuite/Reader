@@ -9,19 +9,49 @@ public final class TodayQuickAccessPreferences {
 
     public static let shared = TodayQuickAccessPreferences()
 
-    private var settings: TodayQuickAccessSettings
+    private struct PendingSave: Codable {
+        let settings: TodayQuickAccessSettings
+        let changedVisibility: Set<String>
+    }
+
+    private var changedVisibility = Set<String>()
+    private let database: DatabaseManager
+    private let defaults: UserDefaults
+    private let pendingKey = "TodayQuickAccess.PendingSettings"
+    private var settings = TodayQuickAccessSettings.empty
 
     public var isCustomized: Bool {
         settings != .empty
     }
 
-    private init() {
-        settings = (try? DatabaseManager.shared.todayQuickAccessSettings()) ?? .empty
+    init(database: DatabaseManager = .shared, defaults: UserDefaults = .standard) {
+        self.database = database
+        self.defaults = defaults
+        if let data = defaults.data(forKey: pendingKey),
+           let pending = try? PropertyListDecoder().decode(PendingSave.self, from: data) {
+            settings = pending.settings
+            changedVisibility = pending.changedVisibility
+            save()
+        } else {
+            reload()
+        }
     }
 
     /// Picks up settings from a database restored from an iCloud backup.
     public func reload() {
-        settings = (try? DatabaseManager.shared.todayQuickAccessSettings()) ?? .empty
+        changedVisibility.removeAll()
+        defaults.removeObject(forKey: pendingKey)
+        refreshVisibility()
+    }
+
+    func refreshVisibility() {
+        guard defaults.data(forKey: pendingKey) == nil else { return }
+        do {
+            let loaded = try database.todayQuickAccessSettings()
+            if loaded != settings { settings = loaded }
+        } catch {
+            log("QuickAccess", "Cannot load settings: \(error)")
+        }
     }
 
     public func ordered(_ items: [TodayQuickAccessItem]) -> [TodayQuickAccessItem] {
@@ -45,6 +75,7 @@ public final class TodayQuickAccessPreferences {
     }
 
     public func setHidden(_ isHidden: Bool, for item: TodayQuickAccessItem) {
+        changedVisibility.insert(item.id)
         if isHidden {
             settings.hiddenIDs.insert(item.id)
         } else {
@@ -63,11 +94,23 @@ public final class TodayQuickAccessPreferences {
     }
 
     public func reset() {
+        changedVisibility.formUnion(settings.hiddenIDs)
         settings = .empty
         save()
     }
 
     private func save() {
-        try? DatabaseManager.shared.saveTodayQuickAccessSettings(settings)
+        do {
+            try database.saveTodayQuickAccessSettings(settings, changedVisibility: changedVisibility)
+            if !changedVisibility.isEmpty {
+                changedVisibility.removeAll()
+                CloudSyncEngine.shared.notePagePreferenceChanged()
+            }
+            defaults.removeObject(forKey: pendingKey)
+        } catch {
+            log("QuickAccess", "Deferring settings save: \(error)")
+            let pending = PendingSave(settings: settings, changedVisibility: changedVisibility)
+            defaults.set(try? PropertyListEncoder().encode(pending), forKey: pendingKey)
+        }
     }
 }

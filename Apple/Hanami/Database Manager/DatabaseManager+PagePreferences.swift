@@ -63,7 +63,7 @@ public nonisolated extension DatabaseManager {
     @discardableResult
     func applySyncedPagePreference(_ synced: PagePreference) throws -> Bool {
         let syncID = Self.pagePreferenceSyncID(forPageKey: synced.pageKey)
-        if let local = try pagePreference(bySyncID: syncID), local.userModifiedAt >= synced.userModifiedAt {
+        if let local = try pagePreference(bySyncID: syncID), local.userModifiedAt > synced.userModifiedAt {
             return false
         }
         try upsertPagePreference(synced, needsSync: false)
