@@ -150,4 +150,50 @@ check(uploader.uploadSnapshot(for: localSyncID) == nil)
 try check(upgraded.pendingUploadIDs() == [localSyncID])
 executeFixture("ALTER TABLE unavailable_rules RENAME TO feed_rules")
 check(uploader.uploadSnapshot(for: localSyncID)?["title"] as? String == "Local")
+func checkConflictRecovery() async throws {
+    let conflict = CKError(.serverRecordChanged)
+    func partial(_ errors: [CKError]) -> CKError {
+        let failures = Dictionary(uniqueKeysWithValues: errors.enumerated().map { index, error in
+            (CloudSyncEngine.recordID(for: index == 0 ? "status.test" : "feed-\(index)"), error)
+        })
+        return CKError(.partialFailure, userInfo: [CKPartialErrorsByItemIDKey: failures])
+    }
+
+    let batch = partial([conflict, conflict, conflict])
+    var events: [String] = []
+    try await CloudSyncEngine.syncWithConflictRecovery {
+        events.append("send")
+        if events.count == 1 { throw batch }
+    } fetch: {
+        events.append("fetch")
+    }
+    check(events == ["send", "fetch", "send", "fetch"])
+
+    for failure in [partial([]), partial([conflict, CKError(.quotaExceeded)]), conflict] {
+        events = []
+        do {
+            try await CloudSyncEngine.syncWithConflictRecovery {
+                events.append("send")
+                throw failure
+            } fetch: {
+                events.append("fetch")
+            }
+            preconditionFailure("Unresolved sync failure was suppressed")
+        } catch let error as CKError {
+            check(error.code == failure.code)
+        }
+        check(events == (failure.code == .serverRecordChanged ? ["send", "fetch", "send"] : ["send"]))
+    }
+}
+
+let recoveryCompleted = DispatchSemaphore(value: 0)
+Task.detached {
+    do {
+        try await checkConflictRecovery()
+    } catch {
+        preconditionFailure("Conflict recovery failed: \(error)")
+    }
+    recoveryCompleted.signal()
+}
+check(recoveryCompleted.wait(timeout: .now() + 5) == .success)
 print("Sync recovery checks passed")
