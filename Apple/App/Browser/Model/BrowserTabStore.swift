@@ -9,7 +9,8 @@ typealias BrowserOverlayPage = OverlayPage<BrowserPageIdentity>
 extension TabStoreConfiguration {
     static let browser = TabStoreConfiguration(
         persistenceKeyPrefix: "Browser",
-        snapshotDirectoryName: "BrowserTabSnapshots"
+        snapshotDirectoryName: "BrowserTabSnapshots",
+        preloadsNewTab: true
     )
 }
 

@@ -7,46 +7,26 @@ import Hanami
 struct BrowserStartPage: View {
 
     @Environment(FeedManager.self) private var feedManager
-    @State private var isReadyForContent: Bool
     @State private var isPresentingNewListSheet = false
     @State private var isEditingQuickAccess = false
     @State private var isPresentingWeatherSettings = false
-
-    init(startsDeferredForSwipe: Bool = false) {
-        _isReadyForContent = State(initialValue: !startsDeferredForSwipe)
-    }
 
     var body: some View {
         #if os(visionOS)
         // visionOS has no Today, so the start page keeps its own sections there.
         BrowserFallbackStartPage()
         #else
-        Group {
-            if isReadyForContent {
-                TodayView(isEditing: hidesContentBelowQuickAccess) {
-                    VStack(alignment: .leading, spacing: 16) {
-                        BrowserTodayQuickAccessGrid(
-                            isEditing: isEditingQuickAccess,
-                            onBeginEditing: { setEditingQuickAccess(true) }
-                        )
-                        if !hidesContentBelowQuickAccess {
-                            BrowserRecentContentSection()
-                        }
-                    }
-                    .padding(.horizontal)
+        TodayView(isEditing: hidesContentBelowQuickAccess) {
+            VStack(alignment: .leading, spacing: 16) {
+                BrowserTodayQuickAccessGrid(
+                    isEditing: isEditingQuickAccess,
+                    onBeginEditing: { setEditingQuickAccess(true) }
+                )
+                if !hidesContentBelowQuickAccess {
+                    BrowserRecentContentSection()
                 }
-                .transition(.opacity)
-            } else {
-                Color(uiColor: .systemBackground)
-                    .ignoresSafeArea()
-                    .background {
-                        BrowserSwipeSettleObserver {
-                            withAnimation(.easeOut(duration: 0.18)) {
-                                isReadyForContent = true
-                            }
-                        }
-                    }
             }
+            .padding(.horizontal)
         }
         .safeAreaInset(edge: .bottom) {
             if isEditingQuickAccess {

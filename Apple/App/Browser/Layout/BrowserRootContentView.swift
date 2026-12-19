@@ -9,12 +9,11 @@ struct BrowserRootContentView: View {
     @Environment(FeedManager.self) private var feedManager
     @Namespace private var followingZoom
     let location: BrowserLocation
-    var startsDeferredForSwipe: Bool = false
 
     var body: some View {
         switch location {
         case .startPage:
-            BrowserStartPage(startsDeferredForSwipe: startsDeferredForSwipe)
+            BrowserStartPage()
                 .toolbarVisibility(.hidden, for: .navigationBar)
                 .browserPage(
                     title: String(localized: "StartPage.Title", table: "Browser"),
