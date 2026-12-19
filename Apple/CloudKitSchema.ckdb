@@ -54,6 +54,7 @@ DEFINE SCHEMA
     RECORD TYPE PagePreference (
         hidesReadContent  INT64,
         pageKey           STRING,
+        quickAccessOrder  LIST<STRING>,
         userModifiedAt    TIMESTAMP QUERYABLE SORTABLE,
         GRANT WRITE TO "_creator",
         GRANT CREATE TO "_icloud",

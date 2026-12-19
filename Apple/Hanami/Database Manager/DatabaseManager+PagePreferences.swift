@@ -10,6 +10,7 @@ public nonisolated struct PagePreference: Sendable, Equatable {
     public let pageKey: String
     public var hidesReadContent: Bool
     public var userModifiedAt: Date
+    public var quickAccessOrder: [String]? = nil
 }
 
 public nonisolated extension DatabaseManager {
@@ -22,6 +23,8 @@ public nonisolated extension DatabaseManager {
     }
 
     var pagePreferences: Table { Table("page_preferences") }
+    static let quickAccessOrderKey = "quickAccess.order"
+    var pagePreferenceOrder: SQLite.Expression<Data?> { SQLite.Expression<Data?>("quick_access_order") }
     var pagePreferenceKey: SQLite.Expression<String> { SQLite.Expression<String>("page_key") }
     var pagePreferenceSyncID: SQLite.Expression<String> { SQLite.Expression<String>("sync_id") }
     var pagePreferenceHidesReadContent: SQLite.Expression<Bool> {
@@ -35,11 +38,15 @@ public nonisolated extension DatabaseManager {
     func createPagePreferencesTable() throws {
         try database.run(pagePreferences.create(ifNotExists: true) { table in
             table.column(pagePreferenceKey, primaryKey: true)
+            table.column(pagePreferenceOrder)
             table.column(pagePreferenceSyncID, unique: true)
             table.column(pagePreferenceHidesReadContent, defaultValue: false)
             table.column(pagePreferenceUserModifiedAt, defaultValue: 0)
             table.column(pagePreferenceNeedsSync, defaultValue: false)
         })
+        if try !columnNames(ofTable: "page_preferences").contains("quick_access_order") {
+            try database.run(pagePreferences.addColumn(pagePreferenceOrder))
+        }
     }
 
     func allPagePreferences() throws -> [PagePreference] {
@@ -84,10 +91,11 @@ public nonisolated extension DatabaseManager {
         try database.run(pagePreferences.filter(pagePreferenceSyncID == syncID).delete())
     }
 
-    private func upsertPagePreference(_ preference: PagePreference, needsSync: Bool) throws {
+    internal func upsertPagePreference(_ preference: PagePreference, needsSync: Bool) throws {
         try database.run(pagePreferences.insert(
             or: .replace,
             pagePreferenceKey <- preference.pageKey,
+            pagePreferenceOrder <- (try preference.quickAccessOrder.map { try JSONEncoder().encode($0) }),
             pagePreferenceSyncID <- Self.pagePreferenceSyncID(forPageKey: preference.pageKey),
             pagePreferenceHidesReadContent <- preference.hidesReadContent,
             pagePreferenceUserModifiedAt <- preference.userModifiedAt.timeIntervalSince1970,
@@ -95,11 +103,12 @@ public nonisolated extension DatabaseManager {
         ))
     }
 
-    private func rowToPagePreference(_ row: Row) -> PagePreference {
+    private func rowToPagePreference(_ row: Row) throws -> PagePreference {
         PagePreference(
             pageKey: row[pagePreferenceKey],
             hidesReadContent: row[pagePreferenceHidesReadContent],
-            userModifiedAt: Date(timeIntervalSince1970: row[pagePreferenceUserModifiedAt])
+            userModifiedAt: Date(timeIntervalSince1970: row[pagePreferenceUserModifiedAt]),
+            quickAccessOrder: try row[pagePreferenceOrder].map { try JSONDecoder().decode([String].self, from: $0) }
         )
     }
 }

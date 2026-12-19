@@ -35,7 +35,8 @@ public nonisolated extension DatabaseManager {
                 hiddenIDs.insert(itemID)
             }
         }
-        for preference in try allPagePreferences() where preference.pageKey.hasPrefix(Self.quickAccessPrefix) {
+        let preferences = try allPagePreferences()
+        for preference in preferences where preference.pageKey.hasPrefix(Self.quickAccessPrefix) {
             var itemID = String(preference.pageKey.dropFirst(Self.quickAccessPrefix.count))
             if itemID.hasPrefix(Self.listSyncIDPrefix) {
                 guard let localID = localListID(bySyncID: itemID) else { continue }
@@ -47,6 +48,14 @@ public nonisolated extension DatabaseManager {
                 hiddenIDs.remove(itemID)
             }
         }
+        if let synced = preferences.first(where: { $0.pageKey == Self.quickAccessOrderKey })?.quickAccessOrder {
+            let order = synced.map { itemID in
+                guard itemID.hasPrefix(Self.listSyncIDPrefix) else { return itemID }
+                guard let localID = localListID(bySyncID: itemID) else { return "pending." + itemID }
+                return TodayQuickAccessItem.list(localID).id
+            }
+            return TodayQuickAccessSettings(order: order, hiddenIDs: hiddenIDs)
+        }
         let order = orderedIDs.sorted { $0.sortOrder < $1.sortOrder }.map(\.id)
         return TodayQuickAccessSettings(order: order, hiddenIDs: hiddenIDs)
     }
@@ -54,14 +63,34 @@ public nonisolated extension DatabaseManager {
     private static let quickAccessPrefix = "quickAccess.hidden."
 
     private func visibilityKey(for itemID: String) -> String? {
-        guard itemID.hasPrefix(Self.listSyncIDPrefix) else { return Self.quickAccessPrefix + itemID }
-        guard let localID = Int64(itemID.dropFirst(Self.listSyncIDPrefix.count)),
-              let syncID = listSyncID(forListID: localID) else { return nil }
-        return Self.quickAccessPrefix + syncID
+        sharedItemID(itemID).map { Self.quickAccessPrefix + $0 }
     }
 
-    func backfillQuickAccessVisibility() throws {
+    private func sharedItemID(_ itemID: String) -> String? {
+        if itemID.hasPrefix("pending.list.") { return String(itemID.dropFirst("pending.".count)) }
+        guard itemID.hasPrefix(Self.listSyncIDPrefix) else { return itemID }
+        guard let localID = Int64(itemID.dropFirst(Self.listSyncIDPrefix.count)),
+              let syncID = listSyncID(forListID: localID) else { return nil }
+        return syncID
+    }
+
+    private func saveQuickAccessOrder(_ order: [String], modifiedAt: Date) throws {
+        let preference = PagePreference(
+            pageKey: Self.quickAccessOrderKey, hidesReadContent: false, userModifiedAt: modifiedAt,
+            quickAccessOrder: order.compactMap(sharedItemID)
+        )
+        try upsertPagePreference(preference, needsSync: true)
+    }
+
+    func backfillQuickAccessSettings() throws {
         try database.transaction {
+            let orderID = Self.pagePreferenceSyncID(forPageKey: Self.quickAccessOrderKey)
+            if try pagePreference(bySyncID: orderID) == nil {
+                let order = try todayQuickAccessSettings().order
+                if !order.isEmpty {
+                    try saveQuickAccessOrder(order, modifiedAt: Date(timeIntervalSince1970: 1))
+                }
+            }
             for row in try database.rows(todayQuickAccess.filter(todayQuickAccessIsHidden == true)) {
                 guard let key = visibilityKey(for: row[todayQuickAccessItemID]) else { continue }
                 // Undated legacy hides must lose to any explicit visibility change.
@@ -78,7 +107,7 @@ public nonisolated extension DatabaseManager {
     }
 
     func saveTodayQuickAccessSettings(
-        _ settings: TodayQuickAccessSettings, changedVisibility: Set<String> = []
+        _ settings: TodayQuickAccessSettings, changedVisibility: Set<String> = [], orderChanged: Bool = false
     ) throws {
         let sortOrders = Dictionary(
             settings.order.enumerated().map { ($0.element, $0.offset) },
@@ -86,6 +115,7 @@ public nonisolated extension DatabaseManager {
         )
         let itemIDs = Set(sortOrders.keys).union(settings.hiddenIDs)
         try database.transaction {
+            if orderChanged { try saveQuickAccessOrder(settings.order, modifiedAt: Date()) }
             for itemID in changedVisibility {
                 guard let key = visibilityKey(for: itemID) else { continue }
                 try saveUserPagePreference(pageKey: key, hidesReadContent: settings.hiddenIDs.contains(itemID))

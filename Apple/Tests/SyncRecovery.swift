@@ -132,6 +132,7 @@ func executeFixture(_ sql: String) {
 executeFixture("""
     ALTER TABLE feeds DROP COLUMN needs_sync;
     ALTER TABLE lists DROP COLUMN needs_sync;
+    ALTER TABLE page_preferences DROP COLUMN quick_access_order;
     UPDATE lists SET sync_id = NULL, user_modified_at = NULL;
     """)
 let upgraded = try DatabaseManager(testDatabaseURL: location)
@@ -225,6 +226,7 @@ func checkQuickAccessRecovery() throws {
 
 try MainActor.assumeIsolated { try checkQuickAccessRecovery() }
 
+@MainActor
 func checkQuickAccessSync() throws {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -237,8 +239,8 @@ func checkQuickAccessSync() throws {
     let desktopHidden: Set<String> = ["section.note", "section.bluesky"]
     try phone.saveTodayQuickAccessSettings(.init(order: [], hiddenIDs: phoneHidden))
     try desktop.saveTodayQuickAccessSettings(.init(order: ["analytics"], hiddenIDs: desktopHidden))
-    try phone.backfillQuickAccessVisibility()
-    try desktop.backfillQuickAccessVisibility()
+    try phone.backfillQuickAccessSettings()
+    try desktop.backfillQuickAccessSettings()
     let phoneRecords = try phone.pagePreferenceSyncIDsNeedingSync().compactMap(phoneEngine.uploadSnapshot)
     let desktopRecords = try desktop.pagePreferenceSyncIDsNeedingSync().compactMap(desktopEngine.uploadSnapshot)
     check(desktopEngine.receiveChanges(records: phoneRecords, deletions: []))
@@ -246,28 +248,48 @@ func checkQuickAccessSync() throws {
     let combined = phoneHidden.union(desktopHidden)
     try check(desktop.todayQuickAccessSettings() == .init(order: ["analytics"], hiddenIDs: combined))
     try check(phone.todayQuickAccessSettings().hiddenIDs == combined)
-    try check(desktop.pagePreferenceSyncIDsNeedingSync().count == 1)
+    try check(phone.todayQuickAccessSettings().order == ["analytics"])
+    try check(desktop.pagePreferenceSyncIDsNeedingSync().count == 2)
     let visibleAgain = combined.subtracting(["section.dmm"])
     try phone.saveTodayQuickAccessSettings(.init(order: [], hiddenIDs: visibleAgain), changedVisibility: ["section.dmm"])
     let updated = try phone.pagePreferenceSyncIDsNeedingSync().compactMap(phoneEngine.uploadSnapshot)
     check(desktopEngine.receiveChanges(records: updated + phoneRecords, deletions: []))
-    try desktop.backfillQuickAccessVisibility()
+    try desktop.backfillQuickAccessSettings()
     try check(desktop.todayQuickAccessSettings().hiddenIDs == visibleAgain)
 
     let phoneID = try phone.insertList(name: "Synced", icon: "star", sortOrder: 0)
     let unrelatedID = try desktop.insertList(name: "Other", icon: "star", sortOrder: 0)
     let syncID = phone.listSyncID(forListID: phoneID)!
     let itemID = TodayQuickAccessItem.list(phoneID).id
-    try phone.saveTodayQuickAccessSettings(.init(order: [], hiddenIDs: [itemID]), changedVisibility: [itemID])
+    let orderedIDs = ["analytics", "following", itemID, "bookmarks"]
+    try phone.saveTodayQuickAccessSettings(
+        .init(order: orderedIDs, hiddenIDs: [itemID]), changedVisibility: [itemID], orderChanged: true
+    )
     let preferences = try phone.pagePreferenceSyncIDsNeedingSync().compactMap(phoneEngine.uploadSnapshot)
     check(desktopEngine.receiveChanges(records: preferences, deletions: []))
+    let suite = UUID().uuidString
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let editor = TodayQuickAccessPreferences(database: desktop, defaults: defaults)
+    editor.saveOrder([.bookmarks, .analytics, .allContent])
+    let orderID = DatabaseManager.pagePreferenceSyncID(forPageKey: DatabaseManager.quickAccessOrderKey)
+    let reordered = desktopEngine.uploadSnapshot(for: orderID)!
+    check(reordered["quickAccessOrder"] as? [String] == ["bookmarks", "following", syncID, "analytics", "allContent"])
+    check(phoneEngine.receiveChanges(records: [reordered] + desktopRecords, deletions: []))
+    try check(phone.todayQuickAccessSettings().order == ["bookmarks", "following", itemID, "analytics", "allContent"])
     check(desktopEngine.receiveChanges(records: [phoneEngine.uploadSnapshot(for: syncID)!], deletions: []))
     let desktopID = desktop.localListID(bySyncID: syncID)!
     check(desktopID != unrelatedID)
+    editor.refreshSettings()
+    check(editor.ordered([.analytics, .list(desktopID), .bookmarks]) == [.bookmarks, .list(desktopID), .analytics])
     let hidden = try desktop.todayQuickAccessSettings().hiddenIDs
     check(hidden.contains(TodayQuickAccessItem.list(desktopID).id))
     check(!hidden.contains(TodayQuickAccessItem.list(unrelatedID).id))
+    editor.reset()
+    check(phoneEngine.receiveChanges(records: [desktopEngine.uploadSnapshot(for: orderID)!], deletions: []))
+    try check(phone.todayQuickAccessSettings().order.isEmpty)
+    try check(phone.todayQuickAccessSettings().hiddenIDs.contains(itemID))
 }
 
-try checkQuickAccessSync()
+try MainActor.assumeIsolated { try checkQuickAccessSync() }
 print("Sync recovery checks passed")

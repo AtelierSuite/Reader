@@ -96,7 +96,7 @@ public extension FeedManager {
     }
 
     private func handleRemoteSyncChanges(insertedNewFeeds: Bool) async {
-        TodayQuickAccessPreferences.shared.refreshVisibility()
+        TodayQuickAccessPreferences.shared.refreshSettings()
         contentOverrideCache.removeAll()
         await loadFromDatabaseInBackground()
         guard insertedNewFeeds else { return }
