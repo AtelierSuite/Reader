@@ -21,6 +21,11 @@ struct FeedArticlesView: View {
     @State private var undatedTail: [Article] = []
     @State private var lastLoadedFeedID: Int64?
     @State private var lastLoadedHideViewed: Bool?
+    @State private var lastMarkAllReadRevision = 0
+
+    private var markAllReadRevision: Int {
+        hideViewedContent ? feedManager.markAllReadRevisions[pageKey, default: 0] : 0
+    }
 
     private var waitingForFeedData: Bool {
         scenePhase != .active || isScopedRefreshActive
@@ -161,19 +166,24 @@ struct FeedArticlesView: View {
         .task(id: FeedPreloadKey(
             feedID: feed.id,
             revision: feedManager.dataRevision,
+            markAllReadRevision: markAllReadRevision,
             reloadGeneration: reloadGeneration,
             hideViewed: hideViewedContent
         )) {
             let feedChanged = lastLoadedFeedID != feed.id
+            let readRevision = markAllReadRevision
+            let markedAllRead = readRevision != lastMarkAllReadRevision
             let hideViewedChanged = lastLoadedHideViewed != hideViewedContent
-            let isFreshLoad = feedChanged || hideViewedChanged || !hasInitializedWindow
+            let isFreshLoad = feedChanged || hideViewedChanged || markedAllRead || !hasInitializedWindow
             await reloadPreloadedEntries(keepingShownContent: !isFreshLoad, resettingWindow: isFreshLoad)
             if Task.isCancelled { return }
+            if markedAllRead { visibility = ArticleVisibilityTracker() }
             if isFreshLoad {
                 visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
                 hasInitializedWindow = true
             }
             lastLoadedFeedID = feed.id
+            lastMarkAllReadRevision = readRevision
             lastLoadedHideViewed = hideViewedContent
         }
         .onChange(of: scenePhase) { _, phase in
@@ -196,7 +206,8 @@ extension FeedArticlesView {
             requireUnread: hideViewedContent
         )
         if Task.isCancelled { return }
-        if entries.isEmpty, !window.entries.isEmpty, lastLoadedFeedID == feed.id {
+        if entries.isEmpty, keepingShownContent || !hideViewedContent,
+           !window.entries.isEmpty, lastLoadedFeedID == feed.id {
             return
         }
         refreshUndatedTail()
@@ -263,6 +274,7 @@ extension FeedArticlesView {
 private struct FeedPreloadKey: Hashable {
     let feedID: Int64
     let revision: Int
+    let markAllReadRevision: Int
     let reloadGeneration: Int
     let hideViewed: Bool
 }

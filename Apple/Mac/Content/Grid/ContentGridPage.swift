@@ -38,13 +38,14 @@ struct ContentGridPage: View {
             if presentedLocation != location {
                 ContentQuery.resetLimit(for: location)
             }
+            let settings = currentSettings
             let loaded = await ContentQuery(feedManager: feedManager).loadArticles(for: location)
             guard !Task.isCancelled else { return }
             if presentedLocation == location {
-                presentation.absorb(loaded, isRead: feedManager.isRead)
+                presentation.absorb(loaded, isRead: feedManager.isRead, settings: settings)
             } else {
                 presentedLocation = location
-                presentation.begin(with: loaded, isRead: feedManager.isRead, settings: currentSettings)
+                presentation.begin(with: loaded, isRead: feedManager.isRead, settings: settings)
             }
             allArticles = loaded
             articles = presentation.present(loaded)

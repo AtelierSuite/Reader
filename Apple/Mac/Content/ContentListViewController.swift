@@ -188,7 +188,7 @@ final class ContentListViewController: NSViewController {
             return
         }
         allArticles = reloaded
-        presentation.absorb(reloaded, isRead: feedManager.isRead)
+        presentation.absorb(reloaded, isRead: feedManager.isRead, settings: .current(for: location, in: feedManager))
         applyRowChanges(to: presentation.present(reloaded))
         emptyStateView.isHidden = !articles.isEmpty
         reloadVisibleRows()
@@ -227,8 +227,10 @@ final class ContentListViewController: NSViewController {
         isLoadingQueryPage = false
         articleLoad = Task { [weak self] in
             guard let self else { return }
+            let settings = ContentPresentation.Settings.current(for: location, in: feedManager)
             let reloaded = await queriedArticles(for: location)
             guard !Task.isCancelled, self.location == location else { return }
+            guard settings == .current(for: location, in: feedManager) else { return }
             apply(reloaded)
         }
     }
@@ -238,7 +240,7 @@ final class ContentListViewController: NSViewController {
         let style = ContentStyleContext(location: location, articles: reloaded, feedManager: feedManager)?
             .effectiveStyle ?? .inbox
         if keepingSelection {
-            presentation.absorb(reloaded, isRead: feedManager.isRead)
+            presentation.absorb(reloaded, isRead: feedManager.isRead, settings: .current(for: location, in: feedManager))
         } else {
             presentation.begin(
                 with: reloaded,

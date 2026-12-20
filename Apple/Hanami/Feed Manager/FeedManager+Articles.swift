@@ -172,6 +172,7 @@ public extension FeedManager {
         waitForArticleStateWrites()
         stagedReadChanges.removeAll()
         try? database.markAllRead(feedID: feed.id)
+        markAllReadRevisions[pageKey(for: feed), default: 0] &+= 1
         Task { await loadFromDatabaseInBackground(animated: true) }
         updateBadgeCount()
     }
@@ -180,6 +181,7 @@ public extension FeedManager {
         waitForArticleStateWrites()
         stagedReadChanges.removeAll()
         try? database.markAllRead()
+        markAllReadRevisions[ContentPageKey.section(nil), default: 0] &+= 1
         Task { await loadFromDatabaseInBackground(animated: true) }
         updateBadgeCount()
     }
@@ -288,9 +290,9 @@ public extension FeedManager {
     func markAllRead(forTopic topic: String) {
         waitForArticleStateWrites()
         stagedReadChanges.removeAll()
-        let ids = preloadedArticleEntries(forTopic: topic).map(\.id)
-        guard !ids.isEmpty else { return }
+        let ids = preloadedArticleEntries(forTopic: topic, requireUnread: true).map(\.id)
         try? database.markArticlesRead(ids: ids, read: true)
+        markAllReadRevisions[ContentPageKey.topic(topic), default: 0] &+= 1
         Task { await loadFromDatabaseInBackground(animated: true) }
         updateBadgeCount()
     }
@@ -302,6 +304,7 @@ public extension FeedManager {
         for feed in sectionFeeds {
             try? database.markAllRead(feedID: feed.id)
         }
+        markAllReadRevisions[ContentPageKey.section(section), default: 0] &+= 1
         Task { await loadFromDatabaseInBackground(animated: true) }
         updateBadgeCount()
     }

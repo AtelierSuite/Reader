@@ -82,10 +82,12 @@ public extension FeedManager {
     }
 
     func markAllRead(for list: FeedList) {
+        waitForArticleStateWrites()
         let ids = feedIDs(for: list)
         for id in ids {
             try? database.markAllRead(feedID: id)
         }
+        markAllReadRevisions[pageKey(for: list), default: 0] &+= 1
         loadFromDatabase()
         updateBadgeCount()
     }

@@ -29,7 +29,7 @@ extension HomeSectionView {
             )
         }
         if Task.isCancelled { return }
-        if entries.isEmpty,
+        if entries.isEmpty, keepingShownContent || !hideViewedContent,
            !window.entries.isEmpty,
            lastLoadedSource == source {
             return
@@ -39,7 +39,7 @@ extension HomeSectionView {
             resetting: resettingWindow
         )
         let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
-        guard window.apply(request, articles: fetched) != nil else { return }
+        guard !Task.isCancelled, window.apply(request, articles: fetched) != nil else { return }
         if hideViewedContent, visibility.visibleIDs == nil, !window.entries.isEmpty {
             visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
         }
