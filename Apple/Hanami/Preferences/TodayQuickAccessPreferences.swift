@@ -20,6 +20,8 @@ public final class TodayQuickAccessPreferences {
     private let database: DatabaseManager
     private let defaults: UserDefaults
     private let pendingKey = "TodayQuickAccess.PendingSettings"
+    private let cacheKey = "TodayQuickAccess.LastSavedSettings"
+    private var needsRefresh = false
     private var settings = TodayQuickAccessSettings.empty
 
     public var isCustomized: Bool {
@@ -36,6 +38,10 @@ public final class TodayQuickAccessPreferences {
             orderChanged = pending.orderChanged ?? true
             save()
         } else {
+            if let data = defaults.data(forKey: cacheKey),
+               let cached = try? PropertyListDecoder().decode(TodayQuickAccessSettings.self, from: data) {
+                settings = cached
+            }
             reload()
         }
     }
@@ -48,13 +54,35 @@ public final class TodayQuickAccessPreferences {
         refreshSettings()
     }
 
+    public func retryIfNeeded() {
+        if orderChanged || !changedVisibility.isEmpty { save() }
+        if needsRefresh { refreshSettings() }
+    }
+
+    private func cacheSettings() {
+        defaults.set(try? PropertyListEncoder().encode(settings), forKey: cacheKey)
+    }
+
     func refreshSettings() {
-        guard defaults.data(forKey: pendingKey) == nil else { return }
+        guard defaults.data(forKey: pendingKey) == nil else {
+            needsRefresh = true
+            return
+        }
         do {
             let loaded = try database.todayQuickAccessSettings()
-            if loaded != settings { settings = loaded }
+            needsRefresh = false
+            if loaded != settings {
+                settings = loaded
+                cacheSettings()
+            }
         } catch {
             log("QuickAccess", "Cannot load settings: \(error)")
+            guard !needsRefresh else { return }
+            needsRefresh = true
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(1))
+                self?.retryIfNeeded()
+            }
         }
     }
 
@@ -117,6 +145,7 @@ public final class TodayQuickAccessPreferences {
                 changedVisibility.removeAll()
                 CloudSyncEngine.shared.notePagePreferenceChanged()
             }
+            cacheSettings()
             defaults.removeObject(forKey: pendingKey)
         } catch {
             log("QuickAccess", "Deferring settings save: \(error)")

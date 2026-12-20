@@ -220,7 +220,17 @@ func checkQuickAccessRecovery() throws {
     relaunched.setHidden(false, for: .bookmarks)
     let restored = TodayQuickAccessPreferences(database: upgraded, defaults: defaults)
     check(restored.visible(items) == [.allContent, .bookmarks])
+    check(sqlite3_exec(writer, "BEGIN EXCLUSIVE", nil, nil, nil) == SQLITE_OK)
+    let interrupted = TodayQuickAccessPreferences(database: upgraded, defaults: defaults)
+    defaults.removePersistentDomain(forName: suite)
+    let uncached = TodayQuickAccessPreferences(database: upgraded, defaults: defaults)
+    check(interrupted.visible(items) == [.allContent, .bookmarks])
+    check(sqlite3_exec(writer, "ROLLBACK", nil, nil, nil) == SQLITE_OK)
+    uncached.retryIfNeeded()
+    check(uncached.visible(items) == [.allContent, .bookmarks])
     restored.reset()
+    interrupted.retryIfNeeded()
+    check(interrupted.visible(items) == items)
     try check(upgraded.todayQuickAccessSettings() == .empty)
 }
 
