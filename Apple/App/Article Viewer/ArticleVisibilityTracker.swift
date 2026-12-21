@@ -52,9 +52,13 @@ struct ArticleVisibilityTracker {
             visibleIDs = nil
             return
         }
+        let showingSnapshot = (activeRefreshCount > 0 || hasPendingRefresh) && !preRefreshSnapshot.isEmpty
+        if showingSnapshot, let visibleIDs, preRefreshSnapshot.contains(where: { visibleIDs.contains($0.id) }) {
+            return
+        }
         let content = articles()
         guard !content.isEmpty else {
-            visibleIDs = nil
+            visibleIDs = showingSnapshot ? [] : nil
             return
         }
         if let visibleIDs, !visibleIDs.isEmpty, content.contains(where: { visibleIDs.contains($0.id) }) {

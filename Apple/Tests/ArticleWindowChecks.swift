@@ -35,6 +35,30 @@ struct ArticleWindowChecks {
         tracker.updateAfterReload(articles: [article], isEnabled: true, isRead: { _ in false })
         tracker.updateAfterReload(articles: [article], isEnabled: true, isRead: { $0.isRead })
         precondition(tracker.filter([article], isEnabled: true).first?.id == article.id)
+        checkRefreshSnapshot(read: article, unread: incoming)
         print("Article window checks passed")
+    }
+
+    static func checkRefreshSnapshot(read: Article, unread: Article) {
+        let page = (1...InfiniteScroll.batchSize).map { offset in
+            Article(id: unread.id + Int64(offset), feedID: 2, title: "New", url: "https://example.org/\(offset)", isRead: false)
+        }
+        var tracker = ArticleVisibilityTracker()
+        tracker.beginRefresh(from: [read, unread], isEnabled: true)
+        for content in [page, []] {
+            tracker.updateAfterReload(articles: content, isEnabled: true, isRead: { $0.isRead })
+            precondition(tracker.filter(content, isEnabled: true).map(\.id) == [unread.id])
+        }
+        tracker.endRefresh(from: page, isEnabled: true)
+        precondition(tracker.hasPendingRefresh)
+        tracker.updateAfterReload(articles: page, isEnabled: true, isRead: { $0.isRead })
+        precondition(tracker.filter(page, isEnabled: true).map(\.id) == [unread.id])
+        tracker.acceptPendingRefresh()
+        precondition(tracker.filter(page, isEnabled: true).map(\.id) == page.map(\.id))
+
+        var readOnly = ArticleVisibilityTracker()
+        readOnly.beginRefresh(from: [read], isEnabled: true)
+        readOnly.updateAfterReload(articles: [], isEnabled: true, isRead: { $0.isRead })
+        precondition(readOnly.filter([], isEnabled: true).isEmpty)
     }
 }
