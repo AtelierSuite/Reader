@@ -15,6 +15,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, RefreshActions {
     private var notificationSettingsObserver: NSObjectProtocol?
     private var schedulingSettings = SchedulingSettings.current
 
+    func applicationDidBecomeActive(_ notification: Notification) {
+        TodayQuickAccessPreferences.shared.retryIfNeeded()
+    }
+
     func applicationWillFinishLaunching(_ notification: Notification) {
         // The same defaults iOS registers at launch.
         UserDefaults.standard.register(defaults: ["Intelligence.ContentInsights.Enabled": true])

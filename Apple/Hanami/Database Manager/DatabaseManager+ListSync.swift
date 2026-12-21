@@ -50,20 +50,32 @@ nonisolated extension DatabaseManager {
     // MARK: - List Sync Metadata
 
     func listSyncID(forListID id: Int64) -> String? {
-        guard let row = try? database.pluck(lists.filter(listID == id).select(listSyncID)) else { return nil }
-        return (try? row.get(listSyncID)) ?? nil
+        (try? readListSyncID(forListID: id))
+    }
+
+    func readListSyncID(forListID id: Int64) throws -> String? {
+        guard let row = try database.pluck(lists.filter(listID == id).select(listSyncID)) else { return nil }
+        return try row.get(listSyncID)
     }
 
     func localListID(bySyncID syncID: String) -> Int64? {
-        guard let row = try? database.pluck(lists.filter(listSyncID == syncID).select(listID)) else { return nil }
+        (try? readLocalListID(bySyncID: syncID))
+    }
+
+    func readLocalListID(bySyncID syncID: String, connection: Connection? = nil) throws -> Int64? {
+        guard let row = try (connection ?? database).pluck(lists.filter(listSyncID == syncID).select(listID)) else { return nil }
         return row[listID]
     }
 
     func listAwaitsFirstSync(listID id: Int64) -> Bool {
-        guard let row = try? database.pluck(lists.filter(listID == id).select(listAwaitsFirstSync)) else {
+        (try? readListAwaitsFirstSync(listID: id)) ?? false
+    }
+
+    func readListAwaitsFirstSync(listID id: Int64) throws -> Bool {
+        guard let row = try database.pluck(lists.filter(listID == id).select(listAwaitsFirstSync)) else {
             return false
         }
-        return (try? row.get(listAwaitsFirstSync)) ?? false
+        return try row.get(listAwaitsFirstSync)
     }
 
     func setListUserModifiedAt(listID id: Int64, date: Date) throws {
@@ -71,8 +83,12 @@ nonisolated extension DatabaseManager {
     }
 
     func listUserModifiedAt(syncID: String) -> Date? {
-        guard let row = try? database.pluck(lists.filter(listSyncID == syncID).select(listUserModifiedAt)),
-              let timestamp = try? row.get(listUserModifiedAt) else { return nil }
+        (try? readListUserModifiedAt(syncID: syncID))
+    }
+
+    func readListUserModifiedAt(syncID: String) throws -> Date? {
+        guard let row = try database.pluck(lists.filter(listSyncID == syncID).select(listUserModifiedAt)),
+              let timestamp = try row.get(listUserModifiedAt) else { return nil }
         return Date(timeIntervalSince1970: timestamp)
     }
 

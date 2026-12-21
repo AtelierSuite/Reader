@@ -232,6 +232,16 @@ func checkQuickAccessRecovery() throws {
     interrupted.retryIfNeeded()
     check(interrupted.visible(items) == items)
     try check(upgraded.todayQuickAccessSettings() == .empty)
+
+    let legacy = try DatabaseManager(testDatabaseURL: location.appendingPathExtension("legacy"))
+    defer { try? FileManager.default.removeItem(at: location.appendingPathExtension("legacy")) }
+    try legacy.saveTodayQuickAccessSettings(.init(order: ["bookmarks", "following"], hiddenIDs: ["section.note"]))
+    let stale = TodayQuickAccessPreferences(database: legacy, defaults: defaults)
+    try legacy.saveTodayQuickAccessSettings(.init(order: ["following", "bookmarks"], hiddenIDs: ["section.dmm"]))
+    stale.setHidden(true, for: .analytics)
+    try check(legacy.todayQuickAccessSettings() == .init(
+        order: ["following", "bookmarks"], hiddenIDs: ["section.dmm", "analytics"]
+    ))
 }
 
 try MainActor.assumeIsolated { try checkQuickAccessRecovery() }

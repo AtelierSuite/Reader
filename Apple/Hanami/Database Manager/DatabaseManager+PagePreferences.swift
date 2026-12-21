@@ -50,7 +50,7 @@ public nonisolated extension DatabaseManager {
     }
 
     func allPagePreferences() throws -> [PagePreference] {
-        try database.rows(pagePreferences).map(rowToPagePreference)
+        try readDatabase.rows(pagePreferences).map(rowToPagePreference)
     }
 
     func pagePreference(bySyncID syncID: String) throws -> PagePreference? {
@@ -103,7 +103,7 @@ public nonisolated extension DatabaseManager {
         ))
     }
 
-    private func rowToPagePreference(_ row: Row) throws -> PagePreference {
+    internal func rowToPagePreference(_ row: Row) throws -> PagePreference {
         PagePreference(
             pageKey: row[pagePreferenceKey],
             hidesReadContent: row[pagePreferenceHidesReadContent],

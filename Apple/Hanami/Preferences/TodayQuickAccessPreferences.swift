@@ -13,8 +13,11 @@ public final class TodayQuickAccessPreferences {
         let settings: TodayQuickAccessSettings
         let changedVisibility: Set<String>
         let orderChanged: Bool?
+        var reset: Bool?
     }
 
+    @ObservationIgnored private var retryTask: Task<Void, Never>?
+    private var resetRequested = false
     private var orderChanged = false
     private var changedVisibility = Set<String>()
     private let database: DatabaseManager
@@ -36,6 +39,7 @@ public final class TodayQuickAccessPreferences {
             settings = pending.settings
             changedVisibility = pending.changedVisibility
             orderChanged = pending.orderChanged ?? true
+            resetRequested = pending.reset ?? false
             save()
         } else {
             if let data = defaults.data(forKey: cacheKey),
@@ -48,6 +52,7 @@ public final class TodayQuickAccessPreferences {
 
     /// Picks up settings from a database restored from an iCloud backup.
     public func reload() {
+        resetRequested = false
         orderChanged = false
         changedVisibility.removeAll()
         defaults.removeObject(forKey: pendingKey)
@@ -77,11 +82,20 @@ public final class TodayQuickAccessPreferences {
             }
         } catch {
             log("QuickAccess", "Cannot load settings: \(error)")
-            guard !needsRefresh else { return }
             needsRefresh = true
-            Task { [weak self] in
-                try? await Task.sleep(for: .seconds(1))
-                self?.retryIfNeeded()
+            scheduleRetry()
+        }
+    }
+
+    private func scheduleRetry() {
+        guard retryTask == nil else { return }
+        retryTask = Task { [weak self] in
+            defer { self?.retryTask = nil }
+            for delay in [1, 2, 4, 8, 16] {
+                try? await Task.sleep(for: .seconds(delay))
+                guard let self, !Task.isCancelled else { return }
+                self.retryIfNeeded()
+                if !self.needsRefresh && !self.orderChanged && self.changedVisibility.isEmpty { return }
             }
         }
     }
@@ -131,6 +145,7 @@ public final class TodayQuickAccessPreferences {
     }
 
     public func reset() {
+        resetRequested = true
         changedVisibility.formUnion(settings.hiddenIDs)
         orderChanged = true
         settings = .empty
@@ -139,7 +154,11 @@ public final class TodayQuickAccessPreferences {
 
     private func save() {
         do {
-            try database.saveTodayQuickAccessSettings(settings, changedVisibility: changedVisibility, orderChanged: orderChanged)
+            settings = try database.mergeQuickAccessEdits(
+                settings, visibility: changedVisibility, orderChanged: orderChanged, reset: resetRequested
+            )
+            resetRequested = false
+            needsRefresh = false
             if orderChanged || !changedVisibility.isEmpty {
                 orderChanged = false
                 changedVisibility.removeAll()
@@ -149,7 +168,10 @@ public final class TodayQuickAccessPreferences {
             defaults.removeObject(forKey: pendingKey)
         } catch {
             log("QuickAccess", "Deferring settings save: \(error)")
-            let pending = PendingSave(settings: settings, changedVisibility: changedVisibility, orderChanged: orderChanged)
+            let pending = PendingSave(
+                settings: settings, changedVisibility: changedVisibility, orderChanged: orderChanged, reset: resetRequested
+            )
+            scheduleRetry()
             defaults.set(try? PropertyListEncoder().encode(pending), forKey: pendingKey)
         }
     }

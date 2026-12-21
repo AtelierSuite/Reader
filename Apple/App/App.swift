@@ -11,7 +11,7 @@ import Hanami
 struct SakuraRSSApp: App {
 
     @Environment(\.requestReview) var requestReview
-    @State var feedManager = FeedManager()
+    @State var feedManager: FeedManager
     @State var todayManager = TodayManager()
     @State var pendingFeedURL: String?
     @State var pendingArticleID: Int64?
@@ -192,6 +192,10 @@ struct SakuraRSSApp: App {
     }
 
     init() {
+        if UIApplication.shared.applicationState != .background {
+            AppSuspensionCoordinator.shared.appDidEnterForeground()
+        }
+        _feedManager = State(initialValue: FeedManager())
         let defaults = UserDefaults.standard
 
         defaults.register(defaults: [
