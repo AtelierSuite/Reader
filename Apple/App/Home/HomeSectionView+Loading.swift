@@ -35,7 +35,7 @@ extension HomeSectionView {
             resetting: resettingWindow
         )
         let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
-        guard window.apply(request, articles: fetched) != nil else { return false }
+        guard !Task.isCancelled, window.apply(request, articles: fetched) != nil else { return false }
         visibility.updateAfterReload(
             articles: rawArticles,
             isEnabled: hideViewedContent, isRead: feedManager.isRead

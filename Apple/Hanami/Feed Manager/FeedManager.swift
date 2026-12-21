@@ -127,6 +127,7 @@ public final class FeedManager {
     @ObservationIgnored var articleStateWriteGenerations: [Int64: Int] = [:]
     /// Fired after a bookmark is added (not removed), so the app can confirm the action.
     @ObservationIgnored public var onBookmarkAdded: ((Article) -> Void)?
+    public internal(set) var markAllReadRevisions: [String: Int] = [:]
     public var readMaskRevision: Int = 0
     @ObservationIgnored public var pendingReadDecrements: [Int64: Int] = [:]
     @ObservationIgnored public var pendingReadReelsDecrements: [Int64: Int] = [:]

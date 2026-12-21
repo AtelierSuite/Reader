@@ -95,10 +95,8 @@ extension HomeSectionView {
             }
         case .list(let list):
             feedManager.markAllRead(for: list)
-        case .topic:
-            for article in rawArticles where !feedManager.isRead(article) {
-                feedManager.markRead(article)
-            }
+        case .topic(let name):
+            feedManager.markAllRead(forTopic: name)
         }
     }
 

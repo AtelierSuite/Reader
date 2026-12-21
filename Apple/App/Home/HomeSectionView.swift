@@ -67,6 +67,11 @@ struct HomeSectionView: View {
     @State private var scrollToTopTick: Int = 0
     @State var lastLoadedSource: HomeContentSource?
     @State private var lastLoadedHideViewed: Bool?
+    @State private var lastMarkAllReadRevision = 0
+
+    private var markAllReadRevision: Int {
+        hideViewedContent ? feedManager.markAllReadRevisions[pageKey, default: 0] : 0
+    }
 
     var hideViewedContent: Bool {
         feedManager.hidesReadContent(onPage: pageKey)
@@ -157,18 +162,23 @@ struct HomeSectionView: View {
         .task(id: PreloadKey(
             source: source,
             revision: feedManager.dataRevision,
+            markAllReadRevision: markAllReadRevision,
             hideViewed: hideViewedContent
         )) {
             let sourceChanged = lastLoadedSource != source
+            let readRevision = markAllReadRevision
+            let markedAllRead = readRevision != lastMarkAllReadRevision
             let hideViewedChanged = lastLoadedHideViewed != hideViewedContent
-            let isFreshLoad = sourceChanged || hideViewedChanged || !hasInitializedWindow
+            let isFreshLoad = sourceChanged || hideViewedChanged || markedAllRead || !hasInitializedWindow
             guard await reloadPreloadedEntries(keepingShownContent: !isFreshLoad, resettingWindow: isFreshLoad) else { return }
             if Task.isCancelled { return }
+            if markedAllRead { visibility = ArticleVisibilityTracker() }
             if isFreshLoad {
                 visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
                 hasInitializedWindow = true
             }
             lastLoadedSource = source
+            lastMarkAllReadRevision = readRevision
             lastLoadedHideViewed = hideViewedContent
         }
     }
@@ -197,5 +207,6 @@ extension HomeSectionView {
 private struct PreloadKey: Hashable {
     let source: HomeContentSource
     let revision: Int
+    let markAllReadRevision: Int
     let hideViewed: Bool
 }
