@@ -100,6 +100,12 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
                 self.replayLibraryChanges(on: engine)
                 self.enqueueDirtyItemStatuses()
                 self.enqueueItemStatusDeletions()
+                guard self.engine === engine, !engine.state.pendingRecordZoneChanges.isEmpty else { return }
+                do {
+                    try await engine.sendChanges()
+                } catch {
+                    self.requestReplay(on: engine)
+                }
             }
         }
     }
