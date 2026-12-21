@@ -24,7 +24,7 @@ public nonisolated extension DatabaseManager {
     }
 
     func bookmarkFolder(byID id: Int64) throws -> BookmarkFolder? {
-        guard let row = try database.pluck(bookmarkFolders.filter(bookmarkFolderID == id)) else { return nil }
+        guard let row = try readDatabase.pluck(bookmarkFolders.filter(bookmarkFolderID == id)) else { return nil }
         return rowToBookmarkFolder(row)
     }
 

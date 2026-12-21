@@ -23,7 +23,7 @@ public nonisolated extension DatabaseManager {
     }
 
     func allBookmarkTags() throws -> [BookmarkTag] {
-        try database.rows(bookmarkTags.order(bookmarkTagName.asc)).map(rowToBookmarkTag)
+        try readDatabase.rows(bookmarkTags.order(bookmarkTagName.asc)).map(rowToBookmarkTag)
     }
 
     /// Tags applied to at least one bookmark, most used first.
@@ -77,11 +77,11 @@ public nonisolated extension DatabaseManager {
     }
 
     func bookmarkTags(forArticleID aid: Int64) throws -> [BookmarkTag] {
-        let ids = try database.rows(
+        let ids = try readDatabase.rows(
             bookmarkTagItems.filter(bookmarkTagItemArticleID == aid).select(bookmarkTagItemTagID)
         ).map { $0[bookmarkTagItemTagID] }
         guard !ids.isEmpty else { return [] }
-        return try database.rows(
+        return try readDatabase.rows(
             bookmarkTags.filter(ids.contains(bookmarkTagID)).order(bookmarkTagName.asc)
         ).map(rowToBookmarkTag)
     }
@@ -101,7 +101,7 @@ public nonisolated extension DatabaseManager {
 
     func bookmarkTagCounts() throws -> [Int64: Int] {
         var counts: [Int64: Int] = [:]
-        for row in try database.rows(bookmarkTagItems.select(bookmarkTagItemTagID)) {
+        for row in try readDatabase.rows(bookmarkTagItems.select(bookmarkTagItemTagID)) {
             counts[row[bookmarkTagItemTagID], default: 0] += 1
         }
         return counts
