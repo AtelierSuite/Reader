@@ -205,7 +205,7 @@ extension FeedArticlesView {
         let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
         guard !Task.isCancelled, window.apply(request, articles: fetched) != nil else { return false }
         visibility.updateAfterReload(
-            isEmpty: window.articles.isEmpty, articles: rawArticles,
+            articles: rawArticles,
             isEnabled: hideViewedContent, isRead: feedManager.isRead
         )
         return true

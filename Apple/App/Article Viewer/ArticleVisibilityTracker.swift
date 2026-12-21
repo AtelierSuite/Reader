@@ -46,13 +46,21 @@ struct ArticleVisibilityTracker {
     }
 
     mutating func updateAfterReload(
-        isEmpty: Bool, articles: @autoclosure () -> [Article], isEnabled: Bool, isRead: (Article) -> Bool
+        articles: @autoclosure () -> [Article], isEnabled: Bool, isRead: (Article) -> Bool
     ) {
-        if isEmpty || !isEnabled {
+        guard isEnabled else {
             visibleIDs = nil
-        } else if visibleIDs == nil {
-            capture(from: articles(), isEnabled: true, isRead: isRead)
+            return
         }
+        let content = articles()
+        guard !content.isEmpty else {
+            visibleIDs = nil
+            return
+        }
+        if let visibleIDs, !visibleIDs.isEmpty, content.contains(where: { visibleIDs.contains($0.id) }) {
+            return
+        }
+        capture(from: content, isEnabled: true, isRead: isRead)
     }
 
     mutating func capture(
