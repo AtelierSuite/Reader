@@ -20,6 +20,20 @@ nonisolated extension DatabaseManager {
         return pendingFeeds.compactMap { $0[feedSyncID] } + pendingLists.compactMap { $0[listSyncID] }
     }
 
+    func deferUploads(_ syncIDs: [String]) throws {
+        try database.joinableTransaction {
+            for syncID in syncIDs {
+                if syncID.hasPrefix(Self.pagePreferenceSyncIDPrefix) {
+                    try database.run(pagePreferences.filter(pagePreferenceSyncID == syncID).update(pagePreferenceNeedsSync <- true))
+                } else if syncID.hasPrefix(Self.listSyncIDPrefix) {
+                    try database.run(lists.filter(listSyncID == syncID).update(needsSync <- true))
+                } else {
+                    try database.run(feeds.filter(feedSyncID == syncID).update(needsSync <- true))
+                }
+            }
+        }
+    }
+
     func acknowledgeUpload(syncID: String, modifiedAt: Date?) throws -> Bool {
         let timestamp = modifiedAt?.timeIntervalSince1970
         if syncID.hasPrefix(CloudSyncEngine.itemStatusIDPrefix) {

@@ -18,8 +18,7 @@ nonisolated extension CloudSyncEngine {
         guard var names = try? loadFailedSaves() else { return false }
         names.formUnion(recordNames)
         guard names.count <= Self.maxRememberedFailedSaves else {
-            log("CloudSyncEngine", "Failed save list full; not remembering \(recordNames.count) more")
-            return false
+            return (try? database.deferUploads(recordNames)) != nil
         }
         return (try? storeFailedSaves(names)) != nil
     }
@@ -58,7 +57,16 @@ nonisolated extension CloudSyncEngine {
 
     private func loadFailedSaves() throws -> Set<String> {
         guard let data = try database.readSyncEngineStateData(forKey: Self.failedSavesKey) else { return [] }
-        return Set(try JSONDecoder().decode([String].self, from: data))
+        do {
+            return Set(try JSONDecoder().decode([String].self, from: data))
+        } catch is DecodingError {
+            try database.setSyncEngineStateData([
+                (key: Self.failedSavesKey + ".corrupt", data: data),
+                (key: Self.failedSavesKey, data: Data("[]".utf8))
+            ])
+            log("CloudSyncEngine", "Archived unreadable failed saves")
+            return []
+        }
     }
 
     private func storeFailedSaves(_ names: Set<String>) throws {

@@ -339,6 +339,24 @@ func checkInterruptedSyncReads() throws {
 
 try checkInterruptedSyncReads()
 
+func checkFailedSaveRecovery() throws {
+    let key = CloudSyncEngine.failedSavesKey
+    let invalid = Data("invalid".utf8)
+    try upgraded.setSyncEngineStateData([(key: key, data: invalid)])
+    check(uploader.rememberFailedSaves(["recovered"]))
+    try check(upgraded.readSyncEngineStateData(forKey: key + ".corrupt") == invalid)
+    let recovered = try upgraded.readSyncEngineStateData(forKey: key)!
+    try check(JSONDecoder().decode([String].self, from: recovered) == ["recovered"])
+    let full = try JSONEncoder().encode((0..<CloudSyncEngine.maxRememberedFailedSaves).map(String.init))
+    try upgraded.setSyncEngineStateData([(key: key, data: full)])
+    try check(!upgraded.pendingUploadIDs().contains(legacyID))
+    check(uploader.rememberFailedSaves([legacyID]))
+    try check(upgraded.pendingUploadIDs().contains(legacyID))
+    try check(upgraded.readSyncEngineStateData(forKey: key) == full)
+}
+
+try checkFailedSaveRecovery()
+
 func checkInitialSyncRecovery() {
     let suite = UUID().uuidString
     let defaults = UserDefaults(suiteName: suite)!
