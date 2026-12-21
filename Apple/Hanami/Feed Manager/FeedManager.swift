@@ -140,7 +140,7 @@ public final class FeedManager {
     /// Hide Read Content choices made on individual pages, keyed by `ContentPageKey`.
     public internal(set) var pageHidesReadContent = [String: Bool]()
     @ObservationIgnored var libraryRetry: Task<Void, Never>?
-    @ObservationIgnored var failedBackgroundLoad = false
+    @ObservationIgnored public private(set) var failedBackgroundLoad = false
     @ObservationIgnored var preferenceRetry: Task<Void, Never>?
 
     @ObservationIgnored nonisolated(unsafe) private var userDefaultsObserver: NSObjectProtocol?

@@ -30,9 +30,9 @@ public nonisolated enum NewContentNotifications {
         return checkInterval.rawValue
     }
 
-    public static func notifyingFeedIDs(database: DatabaseManager = .shared) -> Set<Int64> {
+    public static func notifyingFeedIDs(database: DatabaseManager = .shared) throws -> Set<Int64> {
         guard isEnabled else { return [] }
-        return Set((try? database.notifyingFeedIDs()) ?? [])
+        return Set(try database.notifyingFeedIDs())
     }
 
     /// Starts from the current newest content so turning notifications on

@@ -68,7 +68,14 @@ extension SakuraRSSApp {
             return
         }
 
-        let notifyingFeedIDs = Self.isFullRefreshDue() ? nil : NewContentNotifications.notifyingFeedIDs()
+        let notifyingFeedIDs: Set<Int64>?
+        do {
+            notifyingFeedIDs = Self.isFullRefreshDue() ? nil : try NewContentNotifications.notifyingFeedIDs()
+        } catch {
+            scheduleAppRefresh(continuingSoon: true)
+            completion.complete(success: false)
+            return
+        }
         log("BackgroundRefresh", "run kind=\(notifyingFeedIDs == nil ? "full" : "notifications")")
 
         let refreshTask = Task { () -> Int in
@@ -79,7 +86,8 @@ extension SakuraRSSApp {
             }
             let options = await Self.backgroundImageOptions()
             let manager = await MainActor.run { FeedManager.forBackgroundRefresh() }
-            let latestArticleIDBefore = DatabaseManager.shared.latestArticleID()
+            guard await !manager.failedBackgroundLoad else { return 1 }
+            let latestArticleIDBefore = try? DatabaseManager.shared.readLatestArticleID()
             let deferredCount = await Self.refreshFeedsWithinHardLimit(
                 manager, limitedTo: notifyingFeedIDs, options: options
             )
@@ -89,7 +97,8 @@ extension SakuraRSSApp {
             if Task.isCancelled { return deferredCount }
             await MainActor.run { manager.reloadUnreadCounts() }
             manager.updateBadgeCount()
-            if DatabaseManager.shared.latestArticleID() != latestArticleIDBefore {
+            if let latestArticleIDBefore, let latest = try? DatabaseManager.shared.readLatestArticleID(),
+               latest != latestArticleIDBefore {
                 WidgetCenter.shared.reloadAllTimelines()
             } else {
                 log("BackgroundRefresh", "no new articles, skipping widget reload")
