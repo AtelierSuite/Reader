@@ -87,14 +87,14 @@ public nonisolated extension DatabaseManager {
     }
 
     func bookmarkedArticles(taggedWithID tagID: Int64) throws -> [Article] {
-        let ids = try database.rows(
+        let ids = try readDatabase.rows(
             bookmarkTagItems.filter(bookmarkTagItemTagID == tagID).select(bookmarkTagItemArticleID)
         ).map { $0[bookmarkTagItemArticleID] }
         guard !ids.isEmpty else { return [] }
         let query = selectingListColumns(articles)
             .filter(ids.contains(articleID) && articleIsBookmarked == true)
             .order(articlePublishedDate.desc)
-        return try database.rows(query).map(rowToListArticle)
+        return try readDatabase.rows(query).map(rowToListArticle)
     }
 
     // MARK: - Maintenance

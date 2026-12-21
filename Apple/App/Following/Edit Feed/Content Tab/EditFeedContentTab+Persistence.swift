@@ -3,14 +3,13 @@ import Hanami
 
 extension EditFeedContentTab {
 
-    func initializeStateIfNeeded() {
+    func initializeStateIfNeeded() async {
         guard !hasInitialized else { return }
-        let stored: ContentOverride?
-        do {
-            stored = try feedManager.database.contentOverride(forFeedID: feedID)
-        } catch {
-            return
-        }
+        let database = feedManager.database
+        let identifier = feedID
+        guard let stored = await DatabaseManager.retryRead({
+            try database.contentOverride(forFeedID: identifier)
+        }), !Task.isCancelled else { return }
         hasInitialized = true
 
         let openModeRaw = UserDefaults.standard.string(forKey: "openMode-\(feedID)")

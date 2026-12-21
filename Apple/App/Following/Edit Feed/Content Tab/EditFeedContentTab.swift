@@ -28,7 +28,7 @@ struct EditFeedContentTab: View {
             }
         }
         .disabled(!hasInitialized)
-        .onAppear { initializeStateIfNeeded() }
+        .task { await initializeStateIfNeeded() }
         .onChange(of: openMode) { _, newValue in
             feedManager.setFeedSetting(
                 newValue.rawValue, forKey: FeedSyncedSettings.openModeKey(feedID: feedID), feedID: feedID

@@ -71,6 +71,7 @@ struct BookmarkFolderEditSheet: View {
                              ? String(localized: "FolderEdit.Title.Edit", table: "Articles")
                              : String(localized: "FolderEdit.Title.New", table: "Articles"))
             .inlineNavigationTitle()
+            .disabled(!hasInitialized)
             .compatibleSoftScrollEdgeEffectStyle()
             .sheetActions {
                 Button(role: .cancel) {
@@ -82,8 +83,8 @@ struct BookmarkFolderEditSheet: View {
                 }
                 .disabled(!canSave || !hasInitialized)
             }
-            .onAppear {
-                initializeIfNeeded()
+            .task {
+                await initializeIfNeeded()
             }
         }
     }
@@ -149,11 +150,13 @@ struct BookmarkFolderEditSheet: View {
         .buttonStyle(.plain)
     }
 
-    private func initializeIfNeeded() {
+    private func initializeIfNeeded() async {
         guard !hasInitialized else { return }
         if let folder {
-            guard let bookmarks = try? feedManager.database.bookmarkedArticles(),
-                  let members = try? feedManager.database.articleIDs(inFolderID: folder.id) else { return }
+            let database = feedManager.database
+            guard let (bookmarks, members) = await DatabaseManager.retryRead({
+                try (database.bookmarkedArticles(), database.articleIDs(inFolderID: folder.id))
+            }), !Task.isCancelled else { return }
             allBookmarks = bookmarks
             name = folder.name
             selectedIcon = folder.icon

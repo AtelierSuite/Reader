@@ -61,11 +61,13 @@ struct BookmarkTagArticlesView: View {
 
     private func reloadArticles() async {
         let tagID = tag.id
-        let loaded = await Task.detached {
-            (try? DatabaseManager.shared.bookmarkedArticles(taggedWithID: tagID)) ?? []
-        }.value
-        if Task.isCancelled { return }
-        if loaded.isEmpty, !feedManager.allBookmarkTags().contains(where: { $0.id == tagID }) {
+        guard let (loaded, missing) = await DatabaseManager.retryRead({
+            let database = DatabaseManager.shared
+            let articles = try database.bookmarkedArticles(taggedWithID: tagID)
+            let missing = try articles.isEmpty && !database.allBookmarkTags().contains { $0.id == tagID }
+            return (articles, missing)
+        }), !Task.isCancelled else { return }
+        if missing {
             dismiss()
             return
         }

@@ -35,10 +35,12 @@ struct EditFeedRulesTab: View {
                 Color.clear
             }
         }
-        .onAppear {
+        .task {
             guard let feed else { return }
             if !hasInitialized {
-                guard let rules = try? feedManager.database.allRules(forFeedID: feed.id) else { return }
+                guard let rules = await DatabaseManager.retryRead({ [database = feedManager.database] in
+                    try database.allRules(forFeedID: feed.id)
+                }), !Task.isCancelled else { return }
                 hasInitialized = true
                 allowedKeywords = rules["allowed_keyword"] ?? []
                 mutedKeywords = rules["muted_keyword"] ?? []

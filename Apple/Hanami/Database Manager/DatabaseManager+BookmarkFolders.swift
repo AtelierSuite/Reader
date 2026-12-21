@@ -60,7 +60,7 @@ public nonisolated extension DatabaseManager {
         }
         guard !optionsByFolderID.isEmpty else { return [:] }
         var result: [Int64: BookmarkFolderReadingOptions] = [:]
-        for row in try database.rows(bookmarkFolderItems) {
+        for row in try readDatabase.rows(bookmarkFolderItems) {
             let folderID = row[bookmarkFolderItemFolderID]
             guard let options = optionsByFolderID[folderID] else { continue }
             result[row[bookmarkFolderItemArticleID]] = options
@@ -79,7 +79,7 @@ public nonisolated extension DatabaseManager {
         var removedBookmarks = false
         try database.joinableTransaction {
             if removeBookmarks {
-                let ids = try articleIDs(inFolderID: id)
+                let ids = try articleIDs(inFolderID: id, forWrite: true)
                 if !ids.isEmpty {
                     let target = articles.filter(ids.contains(articleID))
                     try database.run(target.update(articleIsBookmarked <- false, articleStatusDirty <- true,
@@ -113,8 +113,8 @@ public nonisolated extension DatabaseManager {
         try database.run(bookmarkFolderItems.filter(bookmarkFolderItemArticleID == aid).delete())
     }
 
-    func articleIDs(inFolderID fid: Int64) throws -> [Int64] {
-        try database.rows(
+    func articleIDs(inFolderID fid: Int64, forWrite: Bool = false) throws -> [Int64] {
+        try (forWrite ? database : readDatabase).rows(
             bookmarkFolderItems
                 .filter(bookmarkFolderItemFolderID == fid)
                 .select(bookmarkFolderItemArticleID)
@@ -122,7 +122,7 @@ public nonisolated extension DatabaseManager {
     }
 
     func bookmarkFolderID(forArticleID aid: Int64) throws -> Int64? {
-        try database.pluck(
+        try readDatabase.pluck(
             bookmarkFolderItems
                 .filter(bookmarkFolderItemArticleID == aid)
                 .select(bookmarkFolderItemFolderID)

@@ -174,9 +174,11 @@ struct ListRulesSheet: View {
                 }
                 .disabled(!hasInitialized)
             }
-            .onAppear {
+            .task {
                 if !hasInitialized {
-                    guard let rules = try? feedManager.database.allListRules(forListID: list.id) else { return }
+                    guard let rules = await DatabaseManager.retryRead({ [database = feedManager.database] in
+                        try database.allListRules(forListID: list.id)
+                    }), !Task.isCancelled else { return }
                     originalRules = rules
                     allowedKeywords = rules["allowed_keyword"] ?? []
                     mutedKeywords = rules["muted_keyword"] ?? []

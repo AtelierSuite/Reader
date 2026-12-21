@@ -55,7 +55,7 @@ public extension FeedManager {
     func setBookmarkFolderMembership(_ folder: BookmarkFolder, articleIDs: Set<Int64>) {
         do {
             try database.writeBatch {
-                let current = Set(try database.articleIDs(inFolderID: folder.id))
+                let current = Set(try database.articleIDs(inFolderID: folder.id, forWrite: true))
                 for removedID in current.subtracting(articleIDs) {
                     try database.removeBookmarkFromAllFolders(articleID: removedID)
                 }
