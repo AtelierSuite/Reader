@@ -82,8 +82,12 @@ public nonisolated extension DatabaseManager {
     }
 
     func feedUserModifiedAt(syncID: String) -> Date? {
-        guard let row = try? database.pluck(feeds.filter(feedSyncID == syncID)),
-              let timestamp = try? row.get(feedUserModifiedAt) else { return nil }
+        (try? readFeedUserModifiedAt(syncID: syncID))
+    }
+
+    func readFeedUserModifiedAt(syncID: String) throws -> Date? {
+        guard let row = try database.pluck(feeds.filter(feedSyncID == syncID)),
+              let timestamp = try row.get(feedUserModifiedAt) else { return nil }
         return Date(timeIntervalSince1970: timestamp)
     }
 
@@ -118,7 +122,7 @@ public nonisolated extension DatabaseManager {
                 return (existing.id, false, nil)
             }
             let canonicalID = min(previousID, synced.syncID)
-            let localDate = feedUserModifiedAt(syncID: previousID) ?? .distantPast
+            let localDate = try readFeedUserModifiedAt(syncID: previousID) ?? .distantPast
             let remoteDate = synced.userModifiedAt ?? .distantPast
             let preferRemote = remoteDate > localDate || (remoteDate == localDate && canonicalID == synced.syncID)
             let upload = preferRemote ? canonicalID != synced.syncID : canonicalID != previousID
@@ -158,7 +162,7 @@ public nonisolated extension DatabaseManager {
     /// Skips the update when the local row has a newer user edit; the pending
     /// local change will win the conflict when it is sent to CloudKit.
     private func updateFeedFromSync(feedID id: Int64, synced: SyncedFeed) throws {
-        if let localModifiedAt = feedUserModifiedAt(syncID: synced.syncID),
+        if let localModifiedAt = try readFeedUserModifiedAt(syncID: synced.syncID),
            localModifiedAt > (synced.userModifiedAt ?? .distantPast) {
             return
         }
@@ -196,7 +200,11 @@ public nonisolated extension DatabaseManager {
     }
 
     func hasSyncTombstone(syncID: String) -> Bool {
-        (try? database.pluck(syncTombstones.filter(tombstoneSyncID == syncID))) != nil
+        (try? readHasSyncTombstone(syncID: syncID)) ?? false
+    }
+
+    func readHasSyncTombstone(syncID: String) throws -> Bool {
+        (try database.pluck(syncTombstones.filter(tombstoneSyncID == syncID))) != nil
     }
 
     func removeSyncTombstone(syncID: String) throws {
@@ -223,8 +231,12 @@ public nonisolated extension DatabaseManager {
     }
 
     func syncEngineStateData(forKey key: String) -> Data? {
-        guard let row = try? database.pluck(syncState.filter(syncStateKey == key)) else { return nil }
-        return try? row.get(syncStateData)
+        (try? readSyncEngineStateData(forKey: key))
+    }
+
+    func readSyncEngineStateData(forKey key: String) throws -> Data? {
+        guard let row = try database.pluck(syncState.filter(syncStateKey == key)) else { return nil }
+        return try row.get(syncStateData)
     }
 
     func setSyncEngineStateData(_ entries: [(key: String, data: Data)]) throws {

@@ -78,12 +78,13 @@ public nonisolated final class DatabaseSuspensionGate: @unchecked Sendable {
             guard activityCount == 0 else { return nil }
             closedUntil = ContinuousClock.now.advanced(by: Self.closedDuration)
             isClosedFlag.store(true, ordering: .relaxed)
-            return connections.compactMap(\.connection)
+            let activeConnections = connections.compactMap(\.connection)
+            for connection in activeConnections { connection.interrupt() }
+            return activeConnections
         }
         guard let registeredConnections else { return }
         log("DatabaseSuspensionGate", "closing connections=\(registeredConnections.count)")
         for connection in registeredConnections {
-            connection.interrupt()
             _ = try? connection.scalar("SELECT 1")
         }
     }

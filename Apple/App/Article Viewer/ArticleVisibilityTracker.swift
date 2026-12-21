@@ -45,6 +45,28 @@ struct ArticleVisibilityTracker {
         return (fresh + kept).sorted { ($0.publishedDate ?? .distantPast) > ($1.publishedDate ?? .distantPast) }
     }
 
+    mutating func updateAfterReload(
+        articles: @autoclosure () -> [Article], isEnabled: Bool, isRead: (Article) -> Bool
+    ) {
+        guard isEnabled else {
+            visibleIDs = nil
+            return
+        }
+        let showingSnapshot = (activeRefreshCount > 0 || hasPendingRefresh) && !preRefreshSnapshot.isEmpty
+        if showingSnapshot, let visibleIDs, preRefreshSnapshot.contains(where: { visibleIDs.contains($0.id) }) {
+            return
+        }
+        let content = articles()
+        guard !content.isEmpty else {
+            visibleIDs = showingSnapshot ? [] : nil
+            return
+        }
+        if let visibleIDs, !visibleIDs.isEmpty, content.contains(where: { visibleIDs.contains($0.id) }) {
+            return
+        }
+        capture(from: content, isEnabled: true, isRead: isRead)
+    }
+
     mutating func capture(
         from articles: [Article],
         isEnabled: Bool,

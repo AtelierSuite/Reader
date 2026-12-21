@@ -23,7 +23,7 @@ public actor NewContentNotifier {
 
     public func postNotificationsForNewContent() async {
         let defaults = UserDefaults.standard
-        let latestArticleID = database.latestArticleID()
+        guard let latestArticleID = try? database.readLatestArticleID() else { return }
         guard let lastCheckedArticleID = defaults.object(
             forKey: NewContentNotifications.lastCheckedArticleIDKey
         ) as? Int64 else {
@@ -31,10 +31,15 @@ public actor NewContentNotifier {
             return
         }
         guard latestArticleID > lastCheckedArticleID else { return }
+        guard let feedIDs = try? database.notifyingFeedIDs() else { return }
+        guard NewContentNotifications.isEnabled, !feedIDs.isEmpty else {
+            defaults.set(latestArticleID, forKey: NewContentNotifications.lastCheckedArticleIDKey)
+            return
+        }
+        guard let articles = try? newArticles(after: lastCheckedArticleID, feedIDs: Array(feedIDs)),
+              let feeds = articles.isEmpty ? [] : try? database.allFeeds() else { return }
         defaults.set(latestArticleID, forKey: NewContentNotifications.lastCheckedArticleIDKey)
-
-        let feedIDs = NewContentNotifications.notifyingFeedIDs(database: database)
-        guard !feedIDs.isEmpty else { return }
+        guard !articles.isEmpty else { return }
         let center = UNUserNotificationCenter.current()
         let settings = await center.notificationSettings()
         guard NewContentNotifications.isAllowingAlerts(settings) else {
@@ -42,10 +47,8 @@ public actor NewContentNotifier {
             return
         }
 
-        let articles = newArticles(after: lastCheckedArticleID, feedIDs: Array(feedIDs))
-        guard !articles.isEmpty else { return }
         let feedsByID = Dictionary(
-            ((try? database.allFeeds()) ?? []).map { ($0.id, $0) },
+            feeds.map { ($0.id, $0) },
             uniquingKeysWith: { first, _ in first }
         )
         log("Notifications", "posting count=\(articles.count)")
@@ -73,7 +76,7 @@ public actor NewContentNotifier {
         let delivered = await center.deliveredNotifications()
         let deliveredArticleIDs = delivered.compactMap(Self.articleID(of:))
         guard !deliveredArticleIDs.isEmpty else { return }
-        let unreadArticleIDs = (try? database.unreadArticleIDs(among: deliveredArticleIDs)) ?? []
+        guard let unreadArticleIDs = try? database.unreadArticleIDs(among: deliveredArticleIDs) else { return }
         let staleIdentifiers = deliveredArticleIDs
             .filter { !unreadArticleIDs.contains($0) }
             .map(Self.requestIdentifier(forArticleID:))
@@ -91,11 +94,11 @@ public actor NewContentNotifier {
         center.removeDeliveredNotifications(withIdentifiers: identifiers)
     }
 
-    private func newArticles(after lastCheckedArticleID: Int64, feedIDs: [Int64]) -> [Article] {
-        let candidates = (try? database.unreadArticles(
+    private func newArticles(after lastCheckedArticleID: Int64, feedIDs: [Int64]) throws -> [Article] {
+        let candidates = try database.unreadArticles(
             insertedAfter: lastCheckedArticleID, feedIDs: feedIDs
-        )) ?? []
-        let rulesByFeedID = FeedManager.allFilterRules(database: database)
+        )
+        let rulesByFeedID = try FeedManager.readFilterRules(database: database)
         let oldestAllowedDate = Date().addingTimeInterval(-Self.maximumContentAge)
         var countsByFeedID: [Int64: Int] = [:]
         var selected: [Article] = []

@@ -27,34 +27,34 @@ nonisolated extension CloudSyncEngine {
     }
 
     func uploadSnapshot(for syncID: String) -> CKRecord? {
-        var record: CKRecord?
         do {
-            try database.writeBatch {
-                if Self.isListID(syncID) {
-                    record = try self.record(forListSyncID: syncID)
-                } else if Self.isPagePreferenceID(syncID) {
-                    record = try self.record(forPagePreferenceSyncID: syncID)
-                } else if let feed = try database.feed(bySyncID: syncID) {
-                    record = try self.record(for: feed)
-                }
-            }
+            return try readUploadSnapshot(for: syncID)
         } catch {
             rememberFailedSaves([syncID])
             log("CloudSyncEngine", "Cannot read upload: \(error)")
             return nil
         }
+    }
+
+    func readUploadSnapshot(for syncID: String) throws -> CKRecord? {
+        var record: CKRecord?
+        try database.writeBatch {
+            if Self.isListID(syncID) {
+                record = try self.record(forListSyncID: syncID)
+            } else if Self.isPagePreferenceID(syncID) {
+                record = try self.record(forPagePreferenceSyncID: syncID)
+            } else if let feed = try database.feed(bySyncID: syncID) {
+                record = try self.record(for: feed)
+            }
+        }
         return record
     }
 
-    func replayPendingUploads(on engine: CKSyncEngine) {
-        do {
-            let saves = try database.pendingUploadIDs() + database.pagePreferenceSyncIDsNeedingSync()
-            let deletions = try database.allSyncTombstoneIDs()
-            engine.state.add(pendingRecordZoneChanges: saves.map { .saveRecord(Self.recordID(for: $0)) })
-            engine.state.add(pendingRecordZoneChanges: deletions.map { .deleteRecord(Self.recordID(for: $0)) })
-        } catch {
-            log("CloudSyncEngine", "Cannot load pending changes: \(error)")
-        }
+    func replayPendingUploads(on engine: CKSyncEngine) throws {
+        let saves = try database.pendingUploadIDs() + database.pagePreferenceSyncIDsNeedingSync()
+        let deletions = try database.allSyncTombstoneIDs()
+        engine.state.add(pendingRecordZoneChanges: saves.map { .saveRecord(Self.recordID(for: $0)) })
+        engine.state.add(pendingRecordZoneChanges: deletions.map { .deleteRecord(Self.recordID(for: $0)) })
     }
 
     // CloudKit may round timestamps. Compare against the exact revision we submitted.
@@ -85,5 +85,39 @@ nonisolated extension CloudSyncEngine {
         } catch {
             log("CloudSyncEngine", "Retaining pending uploads after acknowledgement failure: \(error)")
         }
+    }
+}
+
+nonisolated struct InitialSyncRequest {
+    private let defaults: UserDefaults
+    private let key = "iCloudSync.PendingInitialUpload"
+    private(set) var generation = UUID()
+    private(set) var rebuildStatuses: Bool?
+
+    init(defaults: UserDefaults) {
+        self.defaults = defaults
+        rebuildStatuses = defaults.object(forKey: key) as? Bool
+    }
+
+    mutating func begin(rebuildStatuses requested: Bool) -> (generation: UUID, rebuild: Bool) {
+        invalidate()
+        let rebuild = requested || rebuildStatuses == true
+        rebuildStatuses = rebuild
+        defaults.set(rebuild, forKey: key)
+        return (generation, rebuild)
+    }
+
+    mutating func invalidate() {
+        generation = UUID()
+    }
+
+    mutating func complete(_ identifier: UUID) {
+        if generation == identifier { clear() }
+    }
+
+    mutating func clear() {
+        invalidate()
+        rebuildStatuses = nil
+        defaults.removeObject(forKey: key)
     }
 }

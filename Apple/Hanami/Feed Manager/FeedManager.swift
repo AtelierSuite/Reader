@@ -139,7 +139,10 @@ public final class FeedManager {
     @ObservationIgnored public var contentOverrideCache: [Int64: CachedContentOverride] = [:]
 
     /// Hide Read Content choices made on individual pages, keyed by `ContentPageKey`.
-    public internal(set) var pageHidesReadContent = FeedManager.loadPageHidesReadContent(from: .shared)
+    public internal(set) var pageHidesReadContent = [String: Bool]()
+    @ObservationIgnored var libraryRetry: Task<Void, Never>?
+    @ObservationIgnored public private(set) var failedBackgroundLoad = false
+    @ObservationIgnored var preferenceRetry: Task<Void, Never>?
 
     @ObservationIgnored nonisolated(unsafe) private var userDefaultsObserver: NSObjectProtocol?
     /// Defaults writes arrive in bursts, so the checks they trigger are coalesced into one.
@@ -153,10 +156,15 @@ public final class FeedManager {
 
     init(loadsFullState: Bool) {
         if loadsFullState {
+            retryPendingPagePreferences()
             createDefaultBookmarkFoldersIfNeeded()
             loadFromDatabase()
         } else {
-            feeds = (try? database.allFeeds()) ?? []
+            guard let loaded = try? database.allFeeds() else {
+                failedBackgroundLoad = true
+                return
+            }
+            feeds = loaded
             feedsByID = Dictionary(uniqueKeysWithValues: feeds.map { ($0.id, $0) })
         }
         userDefaultsObserver = NotificationCenter.default.addObserver(
@@ -192,16 +200,33 @@ public final class FeedManager {
         updateBadgeCount()
     }
 
+    private nonisolated static func readLibrary(_ dbm: DatabaseManager) throws -> (
+        [Feed], [Article], [Int64: Int], [Int64: Int], [FeedList], [Int64: Set<Int64>], [BookmarkFolder], [String: Bool]
+    ) {
+        let feeds = try dbm.allFeeds()
+        let articles = try dbm.allArticlesList(limit: 200)
+        let rawUnreadCounts = try dbm.allUnreadCounts()
+        let unreadCounts = try FeedManager.applyRulesToUnreadCounts(rawUnreadCounts, database: dbm)
+        let instagramFeedIDs = Set(feeds.filter { $0.isInstagramFeed }.map(\.id))
+        let reelsCounts = try dbm.unreadReelsCounts(forFeedIDs: instagramFeedIDs)
+        let lists = try dbm.allLists()
+        let listFeedIDs = try dbm.allListFeedIDs()
+        let bookmarkFolders = try dbm.allBookmarkFolders()
+        let pageHidesReadContent = try dbm.pageVisibility()
+        return (
+            feeds, articles, unreadCounts, reelsCounts, lists, listFeedIDs, bookmarkFolders,
+            pageHidesReadContent
+        )
+    }
+
     public func loadFromDatabase() {
         let settledGeneration = waitForArticleStateWrites()
         do {
-            feeds = try database.allFeeds()
+            let snapshot = try Self.readLibrary(database)
+            (feeds, articles, unreadCounts, unreadReelsCounts, lists, listFeedIDs, bookmarkFolders, _) = snapshot
             feedsByID = Dictionary(uniqueKeysWithValues: feeds.map { ($0.id, $0) })
-            articles = try database.allArticlesList(limit: 200)
-            reloadUnreadCounts()
-            lists = (try? database.allLists()) ?? []
-            listFeedIDs = (try? database.allListFeedIDs()) ?? [:]
-            bookmarkFolders = (try? database.allBookmarkFolders()) ?? []
+            libraryRetry?.cancel()
+            applyLoadedPageHidesReadContent(snapshot.7)
             pendingReadIDs.removeAll()
             unflushedReadIDs.removeAll()
             pendingReadDecrements.removeAll()
@@ -210,15 +235,35 @@ public final class FeedManager {
             readMaskRevision += 1
             dataRevision += 1
         } catch {
+            scheduleLibraryRetry()
             log("FeedManager", "Failed to load from database: \(error)")
         }
     }
 
-    public func reloadUnreadCounts() {
-        let rawUnreadCounts = (try? database.allUnreadCounts()) ?? [:]
-        unreadCounts = FeedManager.applyRulesToUnreadCounts(rawUnreadCounts, database: database)
-        let instagramFeedIDs = Set(feeds.filter { $0.isInstagramFeed }.map(\.id))
-        unreadReelsCounts = (try? database.unreadReelsCounts(forFeedIDs: instagramFeedIDs)) ?? [:]
+    private func scheduleLibraryRetry() {
+        guard libraryRetry == nil else { return }
+        libraryRetry = Task { [weak self] in
+            defer { self?.libraryRetry = nil }
+            for delay in [1, 2, 4, 8, 16] {
+                try? await Task.sleep(for: .seconds(delay))
+                guard !Task.isCancelled, let self else { return }
+                await self.loadFromDatabaseInBackground()
+            }
+        }
+    }
+
+    @discardableResult
+    public func reloadUnreadCounts() -> Bool {
+        do {
+            let counts = try Self.applyRulesToUnreadCounts(database.allUnreadCounts(), database: database)
+            let instagramFeedIDs = Set(feeds.filter { $0.isInstagramFeed }.map(\.id))
+            unreadReelsCounts = try database.unreadReelsCounts(forFeedIDs: instagramFeedIDs)
+            unreadCounts = counts
+            return true
+        } catch {
+            scheduleLibraryRetry()
+            return false
+        }
     }
 
     public func loadFromDatabaseInBackground(animated: Bool = false) async {
@@ -228,21 +273,10 @@ public final class FeedManager {
             let (loadedFeeds, loadedArticles, loadedUnreadCounts, loadedReelsCounts,
                  loadedLists, loadedListFeedIDs, loadedBookmarkFolders,
                  loadedPageHidesReadContent) = try await Task.detached {
-                let feeds = try dbm.allFeeds()
-                let articles = try dbm.allArticlesList(limit: 200)
-                let rawUnreadCounts = (try? dbm.allUnreadCounts()) ?? [:]
-                let unreadCounts = FeedManager.applyRulesToUnreadCounts(rawUnreadCounts, database: dbm)
-                let instagramFeedIDs = Set(feeds.filter { $0.isInstagramFeed }.map(\.id))
-                let reelsCounts = (try? dbm.unreadReelsCounts(forFeedIDs: instagramFeedIDs)) ?? [:]
-                let lists = (try? dbm.allLists()) ?? []
-                let listFeedIDs = (try? dbm.allListFeedIDs()) ?? [:]
-                let bookmarkFolders = (try? dbm.allBookmarkFolders()) ?? []
-                let pageHidesReadContent = FeedManager.loadPageHidesReadContent(from: dbm)
-                return (
-                    feeds, articles, unreadCounts, reelsCounts, lists, listFeedIDs, bookmarkFolders,
-                    pageHidesReadContent
-                )
+                try Self.readLibrary(dbm)
             }.value
+            guard !Task.isCancelled else { return }
+            libraryRetry?.cancel()
             await MainActor.run {
                 let apply = {
                     self.feeds = loadedFeeds
@@ -276,6 +310,7 @@ public final class FeedManager {
                 #endif
             }
         } catch {
+            scheduleLibraryRetry()
             log("FeedManager", "Failed to load from database: \(error)")
         }
     }

@@ -14,7 +14,7 @@ nonisolated extension CloudSyncEngine {
 
     func record(forPagePreferenceSyncID syncID: String) throws -> CKRecord? {
         guard let preference = try database.pagePreference(bySyncID: syncID) else { return nil }
-        let record = archivedRecord(syncID: syncID)
+        let record = try archivedRecord(syncID: syncID)
             ?? CKRecord(recordType: Self.pagePreferenceRecordType, recordID: Self.recordID(for: syncID))
         record["pageKey"] = preference.pageKey
         if let order = preference.quickAccessOrder {

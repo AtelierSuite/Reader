@@ -175,7 +175,7 @@ struct FeedArticlesView: View {
             let markedAllRead = readRevision != lastMarkAllReadRevision
             let hideViewedChanged = lastLoadedHideViewed != hideViewedContent
             let isFreshLoad = feedChanged || hideViewedChanged || markedAllRead || !hasInitializedWindow
-            await reloadPreloadedEntries(keepingShownContent: !isFreshLoad, resettingWindow: isFreshLoad)
+            guard await reloadPreloadedEntries(keepingShownContent: !isFreshLoad, resettingWindow: isFreshLoad) else { return }
             if Task.isCancelled { return }
             if markedAllRead { visibility = ArticleVisibilityTracker() }
             if isFreshLoad {
@@ -200,26 +200,25 @@ struct FeedArticlesView: View {
 
 extension FeedArticlesView {
 
-    func reloadPreloadedEntries(keepingShownContent: Bool = false, resettingWindow: Bool = false) async {
+    @discardableResult
+    func reloadPreloadedEntries(keepingShownContent: Bool = false, resettingWindow: Bool = false) async -> Bool {
         let entries = await feedManager.preloadedArticleEntriesAsync(
             for: feed,
             requireUnread: hideViewedContent
         )
-        if Task.isCancelled { return }
-        if entries.isEmpty, keepingShownContent || !hideViewedContent,
-           !window.entries.isEmpty, lastLoadedFeedID == feed.id {
-            return
-        }
+        guard let entries, !Task.isCancelled else { return false }
         refreshUndatedTail()
         let request = window.beginReplacement(
             with: keepingShownContent ? visibility.keepingShownEntries(of: window.entries, in: entries) : entries,
             resetting: resettingWindow
         )
         let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
-        guard !Task.isCancelled, window.apply(request, articles: fetched) != nil else { return }
-        if hideViewedContent, visibility.visibleIDs == nil, !window.entries.isEmpty {
-            visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
-        }
+        guard !Task.isCancelled, window.apply(request, articles: fetched) != nil else { return false }
+        visibility.updateAfterReload(
+            articles: rawArticles,
+            isEnabled: hideViewedContent, isRead: feedManager.isRead
+        )
+        return true
     }
 
     func performRefresh() async {

@@ -3,8 +3,9 @@ import Hanami
 
 extension HomeSectionView {
 
-    func reloadPreloadedEntries(keepingShownContent: Bool = false, resettingWindow: Bool = false) async {
-        let entries: [ArticleIDEntry]
+    @discardableResult
+    func reloadPreloadedEntries(keepingShownContent: Bool = false, resettingWindow: Bool = false) async -> Bool {
+        let entries: [ArticleIDEntry]?
         switch source {
         case .section(let section):
             if let section {
@@ -28,21 +29,18 @@ extension HomeSectionView {
                 requireUnread: hideViewedContent
             )
         }
-        if Task.isCancelled { return }
-        if entries.isEmpty, keepingShownContent || !hideViewedContent,
-           !window.entries.isEmpty,
-           lastLoadedSource == source {
-            return
-        }
+        guard let entries, !Task.isCancelled else { return false }
         let request = window.beginReplacement(
             with: keepingShownContent ? visibility.keepingShownEntries(of: window.entries, in: entries) : entries,
             resetting: resettingWindow
         )
         let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
-        guard !Task.isCancelled, window.apply(request, articles: fetched) != nil else { return }
-        if hideViewedContent, visibility.visibleIDs == nil, !window.entries.isEmpty {
-            visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
-        }
+        guard !Task.isCancelled, window.apply(request, articles: fetched) != nil else { return false }
+        visibility.updateAfterReload(
+            articles: rawArticles,
+            isEnabled: hideViewedContent, isRead: feedManager.isRead
+        )
+        return true
     }
 
     func performRefresh() async {

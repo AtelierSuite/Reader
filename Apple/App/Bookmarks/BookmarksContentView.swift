@@ -134,15 +134,15 @@ struct BookmarksContentView: View {
 
     private func reloadBookmarks() async {
         let scope = scope
-        let (loaded, tagNames) = await Task.detached {
+        guard let (loaded, tagNames) = await DatabaseManager.retryRead({
             let database = DatabaseManager.shared
             let articles: [Article] = switch scope {
-            case .all: (try? database.bookmarkedArticles()) ?? []
-            case .unread: (try? database.unreadBookmarkedArticles()) ?? []
-            case .unsorted: (try? database.unorganizedBookmarkedArticles()) ?? []
+            case .all: try database.bookmarkedArticles()
+            case .unread: try database.unreadBookmarkedArticles()
+            case .unsorted: try database.unorganizedBookmarkedArticles()
             }
-            return (articles, (try? database.bookmarkTagNamesByArticleID()) ?? [:])
-        }.value
+            return (articles, try database.bookmarkTagNamesByArticleID())
+        }) else { return }
         if Task.isCancelled { return }
         bookmarkedArticles = loaded
         bookmarkedArticleIDs = loaded.map(\.id)

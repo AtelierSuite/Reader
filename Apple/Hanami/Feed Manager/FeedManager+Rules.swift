@@ -62,7 +62,11 @@ public extension FeedManager {
 
     /// Every feed's non-empty rules from a single query, keyed by feed ID.
     nonisolated static func allFilterRules(database: DatabaseManager) -> [Int64: FeedFilterRules] {
-        let groupedByFeed = (try? database.allRulesByFeedID()) ?? [:]
+        (try? readFilterRules(database: database)) ?? [:]
+    }
+
+    nonisolated static func readFilterRules(database: DatabaseManager) throws -> [Int64: FeedFilterRules] {
+        let groupedByFeed = try database.allRulesByFeedID()
         return groupedByFeed
             .mapValues(FeedFilterRules.init(grouped:))
             .filter { !$0.value.isEmpty }
@@ -86,12 +90,12 @@ public extension FeedManager {
     nonisolated static func applyRulesToUnreadCounts(
         _ rawCounts: [Int64: Int],
         database: DatabaseManager
-    ) -> [Int64: Int] {
-        let rulesByFeed = allFilterRules(database: database)
+    ) throws -> [Int64: Int] {
+        let rulesByFeed = try readFilterRules(database: database)
         guard !rulesByFeed.isEmpty else { return rawCounts }
         var result = rawCounts
         for (feedID, rules) in rulesByFeed where (result[feedID] ?? 0) > 0 {
-            let unread = (try? database.unreadArticlesList(forFeedID: feedID)) ?? []
+            let unread = try database.unreadArticlesList(forFeedID: feedID)
             result[feedID] = applyRules(unread, rules: rules).count
         }
         return result

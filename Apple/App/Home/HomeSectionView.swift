@@ -170,7 +170,7 @@ struct HomeSectionView: View {
             let markedAllRead = readRevision != lastMarkAllReadRevision
             let hideViewedChanged = lastLoadedHideViewed != hideViewedContent
             let isFreshLoad = sourceChanged || hideViewedChanged || markedAllRead || !hasInitializedWindow
-            await reloadPreloadedEntries(keepingShownContent: !isFreshLoad, resettingWindow: isFreshLoad)
+            guard await reloadPreloadedEntries(keepingShownContent: !isFreshLoad, resettingWindow: isFreshLoad) else { return }
             if Task.isCancelled { return }
             if markedAllRead { visibility = ArticleVisibilityTracker() }
             if isFreshLoad {

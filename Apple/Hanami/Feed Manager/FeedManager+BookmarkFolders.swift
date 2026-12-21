@@ -53,14 +53,20 @@ public extension FeedManager {
     /// Replaces the folder's contents with `articleIDs`. Articles selected here
     /// leave any other folder, keeping the one-folder-per-bookmark behavior.
     func setBookmarkFolderMembership(_ folder: BookmarkFolder, articleIDs: Set<Int64>) {
-        let current = Set((try? database.articleIDs(inFolderID: folder.id)) ?? [])
-        for removedID in current.subtracting(articleIDs) {
-            try? database.removeBookmarkFromAllFolders(articleID: removedID)
+        do {
+            try database.writeBatch {
+                let current = Set(try database.articleIDs(inFolderID: folder.id, forWrite: true))
+                for removedID in current.subtracting(articleIDs) {
+                    try database.removeBookmarkFromAllFolders(articleID: removedID)
+                }
+                for addedID in articleIDs.subtracting(current) {
+                    try database.setBookmarkFolder(articleID: addedID, folderID: folder.id)
+                }
+            }
+            bumpDataRevision()
+        } catch {
+            log("FeedManager", "Cannot update bookmark membership: \(error)")
         }
-        for addedID in articleIDs.subtracting(current) {
-            try? database.setBookmarkFolder(articleID: addedID, folderID: folder.id)
-        }
-        bumpDataRevision()
     }
 
     func bookmarkFolderArticleIDs(_ folder: BookmarkFolder) -> Set<Int64> {
@@ -111,18 +117,20 @@ public extension FeedManager {
     func createDefaultBookmarkFoldersIfNeeded() {
         let defaults = UserDefaults.standard
         guard !defaults.bool(forKey: Self.defaultBookmarkFoldersCreatedKey) else { return }
-        defaults.set(true, forKey: Self.defaultBookmarkFoldersCreatedKey)
         let defaultFolders: [(name: String, icon: String)] = [
             (String(localized: "Folders.Default.ReadLater", table: "Articles"), "book.closed"),
             (String(localized: "Folders.Default.WatchLater", table: "Articles"), "play.rectangle"),
             (String(localized: "Folders.Default.ListenLater", table: "Articles"), "headphones")
         ]
-        for (offset, folder) in defaultFolders.enumerated() {
-            _ = try? database.insertBookmarkFolder(
-                name: folder.name,
-                icon: folder.icon,
-                sortOrder: offset
-            )
+        do {
+            try database.writeBatch {
+                for (offset, folder) in defaultFolders.enumerated() {
+                    try database.insertBookmarkFolder(name: folder.name, icon: folder.icon, sortOrder: offset)
+                }
+            }
+            defaults.set(true, forKey: Self.defaultBookmarkFoldersCreatedKey)
+        } catch {
+            log("FeedManager", "Cannot create bookmark folders: \(error)")
         }
     }
 }

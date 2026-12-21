@@ -20,7 +20,7 @@ public extension FeedManager {
     private func scheduleBadgeUpdate() {
         badgeUpdateWorkItem?.cancel()
         let workItem = DispatchWorkItem { [weak self] in
-            self?.performBadgeUpdate()
+            Task { await self?.performBadgeUpdate() }
         }
         badgeUpdateWorkItem = workItem
         DispatchQueue.main.asyncAfter(
@@ -29,21 +29,21 @@ public extension FeedManager {
         )
     }
 
-    private func performBadgeUpdate() {
-        Task { await NewContentNotifier.shared.removeDeliveredNotificationsForReadContent() }
+    func performBadgeUpdate() async {
+        badgeUpdateWorkItem?.cancel()
+        badgeUpdateWorkItem = nil
+        await NewContentNotifier.shared.removeDeliveredNotificationsForReadContent()
         #if canImport(UserNotifications)
         let mode = UserDefaults.standard.string(forKey: "Display.UnreadBadgeMode") ?? "none"
         let center = UNUserNotificationCenter.current()
         guard mode == "homeScreenOnly" else {
-            Task { try? await center.setBadgeCount(0) }
+            try? await center.setBadgeCount(0)
             return
         }
         let count = totalUnreadCount()
-        Task {
-            let settings = await center.notificationSettings()
-            guard settings.badgeSetting == .enabled else { return }
-            try? await center.setBadgeCount(count)
-        }
+        let settings = await center.notificationSettings()
+        guard settings.badgeSetting == .enabled else { return }
+        try? await center.setBadgeCount(count)
         #endif
     }
 

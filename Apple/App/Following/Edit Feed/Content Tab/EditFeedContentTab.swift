@@ -16,6 +16,7 @@ struct EditFeedContentTab: View {
     @State var bodyField: ContentOverrideField = .default
     @State var authorField: ContentOverrideField = .default
 
+    @State var lastOverride: ContentOverride?
     @State var hasInitialized = false
 
     var body: some View {
@@ -26,7 +27,8 @@ struct EditFeedContentTab: View {
                 Color.clear
             }
         }
-        .onAppear { initializeStateIfNeeded() }
+        .disabled(!hasInitialized)
+        .task { await initializeStateIfNeeded() }
         .onChange(of: openMode) { _, newValue in
             feedManager.setFeedSetting(
                 newValue.rawValue, forKey: FeedSyncedSettings.openModeKey(feedID: feedID), feedID: feedID

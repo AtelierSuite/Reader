@@ -21,9 +21,10 @@ public extension FeedManager {
     }
 
     func deleteList(_ list: FeedList) {
-        let syncID = database.listSyncID(forListID: list.id)
+        var syncID: String?
         do {
             try database.writeBatch {
+                syncID = try database.readListSyncID(forListID: list.id)
                 if let syncID { try database.insertSyncTombstone(syncID: syncID) }
                 try database.deleteList(id: list.id)
             }

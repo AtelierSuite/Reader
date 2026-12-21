@@ -38,7 +38,7 @@ public nonisolated extension DatabaseManager {
     }
 
     func deleteList(id: Int64) throws {
-        if let syncID = listSyncID(forListID: id) {
+        if let syncID = try readListSyncID(forListID: id) {
             try removePendingListMembers(listSyncID: syncID)
         }
         try database.run(listFeeds.filter(listFeedListID == id).delete())
@@ -61,8 +61,8 @@ public nonisolated extension DatabaseManager {
         try database.run(target.delete())
     }
 
-    func feedIDs(forListID lid: Int64) throws -> [Int64] {
-        try readDatabase.rows(
+    func feedIDs(forListID lid: Int64, forWrite: Bool = false) throws -> [Int64] {
+        try (forWrite ? database : readDatabase).rows(
             listFeeds.filter(listFeedListID == lid).select(listFeedFeedID)
         ).map { $0[listFeedFeedID] }
     }
@@ -91,12 +91,12 @@ public nonisolated extension DatabaseManager {
         ).map { $0[listRuleValue] }
     }
 
-    func allListRules(forListID lid: Int64) throws -> [String: [String]] {
+    func allListRules(forListID lid: Int64, forWrite: Bool = false) throws -> [String: [String]] {
         var result: [String: [String]] = [:]
         let query = listRules
             .filter(listRuleListID == lid)
             .order(listRuleValue.asc)
-        for row in try readDatabase.rows(query) {
+        for row in try (forWrite ? database : readDatabase).rows(query) {
             result[row[listRuleType], default: []].append(row[listRuleValue])
         }
         return result

@@ -51,8 +51,12 @@ struct ArticleWindow {
 
     /// Returns the articles this request added, or `nil` if it went stale.
     @discardableResult
-    mutating func apply(_ request: Request, articles fetched: [Article]) -> [Article]? {
+    mutating func apply(_ request: Request, articles fetched: [Article]?) -> [Article]? {
         guard request.generation == generation else { return nil }
+        guard let fetched, !Task.isCancelled else {
+            if request.isAppend { isLoadingMore = false }
+            return nil
+        }
         if request.isAppend {
             articles += fetched
             isLoadingMore = false
