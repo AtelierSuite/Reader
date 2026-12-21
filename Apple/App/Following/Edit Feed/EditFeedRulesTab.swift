@@ -30,7 +30,7 @@ struct EditFeedRulesTab: View {
     var body: some View {
         Group {
             if feed != nil {
-                rulesList
+                rulesList.disabled(!hasInitialized)
             } else {
                 Color.clear
             }
@@ -38,10 +38,11 @@ struct EditFeedRulesTab: View {
         .onAppear {
             guard let feed else { return }
             if !hasInitialized {
+                guard let rules = try? feedManager.database.allRules(forFeedID: feed.id) else { return }
                 hasInitialized = true
-                allowedKeywords = feedManager.allowedKeywords(for: feed)
-                mutedKeywords = feedManager.mutedKeywords(for: feed)
-                mutedAuthors = feedManager.mutedAuthors(for: feed)
+                allowedKeywords = rules["allowed_keyword"] ?? []
+                mutedKeywords = rules["muted_keyword"] ?? []
+                mutedAuthors = rules["muted_author"] ?? []
             }
             if availableAuthors.isEmpty {
                 availableAuthors = feedManager.uniqueAuthors(for: feed)

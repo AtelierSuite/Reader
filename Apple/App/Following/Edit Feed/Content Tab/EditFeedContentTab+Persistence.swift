@@ -5,6 +5,12 @@ extension EditFeedContentTab {
 
     func initializeStateIfNeeded() {
         guard !hasInitialized else { return }
+        let stored: ContentOverride?
+        do {
+            stored = try feedManager.database.contentOverride(forFeedID: feedID)
+        } catch {
+            return
+        }
         hasInitialized = true
 
         let openModeRaw = UserDefaults.standard.string(forKey: "openMode-\(feedID)")
@@ -14,7 +20,7 @@ extension EditFeedContentTab {
 
         hidesPrereleases = UserDefaults.standard.bool(forKey: GitHubReleases.hidesPrereleasesKey(forFeedID: feedID))
 
-        if let stored = feedManager.contentOverride(forFeedID: feedID) {
+        if let stored {
             overridesEnabled = stored.enabled
             titleField = stored.titleField
             bodyField = stored.bodyField

@@ -26,6 +26,7 @@ struct EditFeedContentTab: View {
                 Color.clear
             }
         }
+        .disabled(!hasInitialized)
         .onAppear { initializeStateIfNeeded() }
         .onChange(of: openMode) { _, newValue in
             feedManager.setFeedSetting(

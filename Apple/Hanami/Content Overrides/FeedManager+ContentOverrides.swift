@@ -7,7 +7,12 @@ public extension FeedManager {
         if let cached = contentOverrideCache[feedID] {
             return cached.override
         }
-        let stored = (try? database.contentOverride(forFeedID: feedID)) ?? nil
+        let stored: ContentOverride?
+        do {
+            stored = try database.contentOverride(forFeedID: feedID)
+        } catch {
+            return nil
+        }
         contentOverrideCache[feedID] = .init(override: stored)
         return stored
     }

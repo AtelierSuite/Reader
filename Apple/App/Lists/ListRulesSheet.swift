@@ -158,6 +158,7 @@ struct ListRulesSheet: View {
                     Text(String(localized: "ListRules.MutedAuthors.Footer", table: "Lists"))
                 }
             }
+            .disabled(!hasInitialized)
             .formStyle(.grouped)
             .navigationTitle(String(localized: "ListRules.Title", table: "Lists"))
             .inlineNavigationTitle()
@@ -170,13 +171,15 @@ struct ListRulesSheet: View {
                 Button(role: .confirm) {
                     save()
                 }
+                .disabled(!hasInitialized)
             }
             .onAppear {
                 if !hasInitialized {
+                    guard let rules = try? feedManager.database.allListRules(forListID: list.id) else { return }
                     hasInitialized = true
-                    allowedKeywords = feedManager.allowedKeywords(for: list)
-                    mutedKeywords = feedManager.mutedKeywords(for: list)
-                    mutedAuthors = feedManager.mutedAuthors(for: list)
+                    allowedKeywords = rules["allowed_keyword"] ?? []
+                    mutedKeywords = rules["muted_keyword"] ?? []
+                    mutedAuthors = rules["muted_author"] ?? []
                 }
                 if availableAuthors.isEmpty {
                     availableAuthors = feedManager.uniqueAuthorsInList(list)

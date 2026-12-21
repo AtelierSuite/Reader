@@ -79,7 +79,7 @@ struct BookmarkFolderEditSheet: View {
                 Button(role: .confirm) {
                     save()
                 }
-                .disabled(!canSave)
+                .disabled(!canSave || !hasInitialized)
             }
             .onAppear {
                 initializeIfNeeded()
@@ -150,20 +150,23 @@ struct BookmarkFolderEditSheet: View {
 
     private func initializeIfNeeded() {
         guard !hasInitialized else { return }
-        hasInitialized = true
         if let folder {
-            allBookmarks = (try? DatabaseManager.shared.bookmarkedArticles()) ?? []
+            guard let bookmarks = try? feedManager.database.bookmarkedArticles(),
+                  let members = try? feedManager.database.articleIDs(inFolderID: folder.id) else { return }
+            allBookmarks = bookmarks
             name = folder.name
             selectedIcon = folder.icon
             openMode = folder.openMode
             marksReadOnOpen = folder.marksReadOnOpen
-            selectedArticleIDs = feedManager.bookmarkFolderArticleIDs(folder)
+            selectedArticleIDs = Set(members)
         } else {
             isNameFieldFocused = true
         }
+        hasInitialized = true
     }
 
     private func save() {
+        guard hasInitialized else { return }
         let trimmedName = name.trimmingCharacters(in: .whitespaces)
         if let folder {
             feedManager.setBookmarkFolderMembership(folder, articleIDs: selectedArticleIDs)

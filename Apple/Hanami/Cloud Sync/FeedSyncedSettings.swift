@@ -32,7 +32,7 @@ public nonisolated struct FeedSyncedSettings: Sendable, Equatable {
             openMode: defaults.string(forKey: openModeKey(feedID: feedID)),
             articleSource: defaults.string(forKey: articleSourceKey(feedID: feedID)),
             hidesPrereleases: defaults.bool(forKey: GitHubReleases.hidesPrereleasesKey(forFeedID: feedID)),
-            contentOverride: try database.contentOverride(forFeedID: feedID)
+            contentOverride: try database.contentOverride(forFeedID: feedID, forSync: true)
         )
     }
 
