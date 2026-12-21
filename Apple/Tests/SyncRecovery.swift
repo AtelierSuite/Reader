@@ -52,19 +52,17 @@ do {
 } catch is CancellationError {}
 try check(reopened.feed(byID: feedID) != nil)
 try check(reopened.allSyncTombstoneIDs().isEmpty)
-let cleanup = DispatchSemaphore(value: 0)
-Task.detached {
+await Task.detached {
     withUnsafeCurrentTask { $0?.cancel() }
     do {
         _ = try reopened.deleteItemsAndQueueStatusDeletions(olderThan: nil, includeBookmarks: true, keeping: [])
         preconditionFailure("Cancelled cleanup committed")
     } catch is CancellationError {
-        cleanup.signal()
+        return
     } catch {
         preconditionFailure("Unexpected cleanup error: \(error)")
     }
-}
-check(cleanup.wait(timeout: .now() + 5) == .success)
+}.value
 try check(database.itemStatus(byStatusSyncID: statusID)?.isBookmarked == true)
 check(database.syncTombstoneIDs(withPrefix: "status.", limit: 5).isEmpty)
 try check(reopened.deleteItemsAndQueueStatusDeletions(olderThan: nil, includeBookmarks: true, keeping: []) == [statusID])
@@ -78,13 +76,10 @@ let remote = CKRecord(recordType: "Feed", recordID: CloudSyncEngine.recordID(for
 remote["url"] = "https://example.org/remote"
 remote["title"] = "Remote"
 remote["userModifiedAt"] = Date()
-let completed = DispatchSemaphore(value: 0)
-Task.detached {
+await Task.detached {
     withUnsafeCurrentTask { $0?.cancel() }
     check(!engine.receiveChanges(records: [remote], deletions: []))
-    completed.signal()
-}
-check(completed.wait(timeout: .now() + 5) == .success)
+}.value
 try check(database.oldestDownload() != nil)
 try check(database.feed(bySyncID: "remote") == nil)
 let relaunched = CloudSyncEngine(database: database)
@@ -187,16 +182,7 @@ func checkConflictRecovery() async throws {
     }
 }
 
-let recoveryCompleted = DispatchSemaphore(value: 0)
-Task.detached {
-    do {
-        try await checkConflictRecovery()
-    } catch {
-        preconditionFailure("Conflict recovery failed: \(error)")
-    }
-    recoveryCompleted.signal()
-}
-check(recoveryCompleted.wait(timeout: .now() + 5) == .success)
+try await checkConflictRecovery()
 
 @MainActor
 func checkQuickAccessRecovery() throws {
@@ -244,7 +230,7 @@ func checkQuickAccessRecovery() throws {
     ))
 }
 
-try MainActor.assumeIsolated { try checkQuickAccessRecovery() }
+try checkQuickAccessRecovery()
 
 @MainActor
 func checkQuickAccessSync() throws {
@@ -311,7 +297,7 @@ func checkQuickAccessSync() throws {
     try check(phone.todayQuickAccessSettings().hiddenIDs.contains(itemID))
 }
 
-try MainActor.assumeIsolated { try checkQuickAccessSync() }
+try checkQuickAccessSync()
 func checkInterruptedSyncReads() throws {
     check(upgraded.fixup())
     check(upgraded.fixup())
