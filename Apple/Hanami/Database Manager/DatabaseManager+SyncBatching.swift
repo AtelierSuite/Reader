@@ -55,14 +55,12 @@ public nonisolated extension DatabaseManager {
         }
     }
 
-    func syncEngineStateData(forKeys keys: [String]) -> [String: Data] {
+    func syncEngineStateData(forKeys keys: [String]) throws -> [String: Data] {
         var dataByKey: [String: Data] = [:]
         for chunk in keys.chunked(into: Self.lookupChunkSize) {
-            guard let rows = try? database.rows(syncState.filter(chunk.contains(syncStateKey))) else { continue }
+            let rows = try database.rows(syncState.filter(chunk.contains(syncStateKey)))
             for row in rows {
-                if let data = try? row.get(syncStateData) {
-                    dataByKey[row[syncStateKey]] = data
-                }
+                dataByKey[row[syncStateKey]] = try row.get(syncStateData)
             }
         }
         return dataByKey
@@ -70,7 +68,7 @@ public nonisolated extension DatabaseManager {
 
     // MARK: - Item Statuses
 
-    func itemStatuses(byStatusSyncIDs syncIDs: [String]) -> [String: ItemStatusChange] {
+    func itemStatuses(byStatusSyncIDs syncIDs: [String]) throws -> [String: ItemStatusChange] {
         var statuses: [String: ItemStatusChange] = [:]
         for chunk in syncIDs.chunked(into: Self.lookupChunkSize) {
             let query = articles
@@ -78,14 +76,14 @@ public nonisolated extension DatabaseManager {
                 .select(
                     articleStatusSyncID, articleURL, articleIsRead, articleIsBookmarked, articleStatusModifiedAt
                 )
-            guard let rows = try? database.rows(query) else { continue }
+            let rows = try database.rows(query)
             for row in rows {
-                guard let syncID = try? row.get(articleStatusSyncID) else { continue }
+                guard let syncID = try row.get(articleStatusSyncID) else { continue }
                 statuses[syncID] = ItemStatusChange(
                     url: row[articleURL],
                     isRead: row[articleIsRead],
                     isBookmarked: row[articleIsBookmarked],
-                    modifiedAt: (try? row.get(articleStatusModifiedAt)) ?? 0
+                    modifiedAt: try row.get(articleStatusModifiedAt) ?? 0
                 )
             }
         }

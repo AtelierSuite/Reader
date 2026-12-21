@@ -27,21 +27,25 @@ nonisolated extension CloudSyncEngine {
     }
 
     func uploadSnapshot(for syncID: String) -> CKRecord? {
-        var record: CKRecord?
         do {
-            try database.writeBatch {
-                if Self.isListID(syncID) {
-                    record = try self.record(forListSyncID: syncID)
-                } else if Self.isPagePreferenceID(syncID) {
-                    record = try self.record(forPagePreferenceSyncID: syncID)
-                } else if let feed = try database.feed(bySyncID: syncID) {
-                    record = try self.record(for: feed)
-                }
-            }
+            return try readUploadSnapshot(for: syncID)
         } catch {
             rememberFailedSaves([syncID])
             log("CloudSyncEngine", "Cannot read upload: \(error)")
             return nil
+        }
+    }
+
+    func readUploadSnapshot(for syncID: String) throws -> CKRecord? {
+        var record: CKRecord?
+        try database.writeBatch {
+            if Self.isListID(syncID) {
+                record = try self.record(forListSyncID: syncID)
+            } else if Self.isPagePreferenceID(syncID) {
+                record = try self.record(forPagePreferenceSyncID: syncID)
+            } else if let feed = try database.feed(bySyncID: syncID) {
+                record = try self.record(for: feed)
+            }
         }
         return record
     }

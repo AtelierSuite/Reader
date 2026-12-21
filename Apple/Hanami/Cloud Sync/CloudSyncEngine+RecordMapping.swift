@@ -7,7 +7,7 @@ nonisolated extension CloudSyncEngine {
 
     func record(for feed: Feed) throws -> CKRecord? {
         guard let syncID = feed.syncID else { return nil }
-        let record = archivedRecord(syncID: syncID)
+        let record = try archivedRecord(syncID: syncID)
             ?? CKRecord(recordType: Self.feedRecordType, recordID: Self.recordID(for: syncID))
         record["url"] = feed.url
         record["title"] = feed.title
@@ -20,7 +20,7 @@ nonisolated extension CloudSyncEngine {
         record["isTitleCustomized"] = feed.isTitleCustomized
         record["notifiesNewContent"] = feed.notifiesNewContent
         fill(record, with: try FeedSyncedSettings.load(feedID: feed.id, database: database))
-        record["userModifiedAt"] = database.feedUserModifiedAt(syncID: syncID)
+        record["userModifiedAt"] = try database.readFeedUserModifiedAt(syncID: syncID)
         return record
     }
 
@@ -69,7 +69,7 @@ nonisolated extension CloudSyncEngine {
 
     func prefetchItemStatuses(
         for pendingChanges: [CKSyncEngine.PendingRecordZoneChange]
-    ) -> PrefetchedItemStatuses {
+    ) throws -> PrefetchedItemStatuses {
         var syncIDs: [String] = []
         for change in pendingChanges {
             guard case .saveRecord(let recordID) = change,
@@ -78,7 +78,7 @@ nonisolated extension CloudSyncEngine {
             if syncIDs.count == Self.prefetchLimit { break }
         }
         guard !syncIDs.isEmpty else { return PrefetchedItemStatuses() }
-        let archivedByKey = database.syncEngineStateData(
+        let archivedByKey = try database.syncEngineStateData(
             forKeys: syncIDs.map { Self.archivedRecordKeyPrefix + $0 }
         )
         var archivedSystemFields: [String: Data] = [:]
@@ -86,15 +86,15 @@ nonisolated extension CloudSyncEngine {
             archivedSystemFields[String(key.dropFirst(Self.archivedRecordKeyPrefix.count))] = data
         }
         return PrefetchedItemStatuses(
-            statuses: database.itemStatuses(byStatusSyncIDs: syncIDs),
+            statuses: try database.itemStatuses(byStatusSyncIDs: syncIDs),
             archivedSystemFields: archivedSystemFields,
             syncIDs: Set(syncIDs)
         )
     }
 
-    func record(forItemStatusSyncID syncID: String, prefetched: PrefetchedItemStatuses) -> CKRecord? {
+    func record(forItemStatusSyncID syncID: String, prefetched: PrefetchedItemStatuses) throws -> CKRecord? {
         guard prefetched.syncIDs.contains(syncID) else {
-            return record(forItemStatusSyncID: syncID)
+            return try record(forItemStatusSyncID: syncID)
         }
         guard let status = prefetched.statuses[syncID] else { return nil }
         let record = prefetched.archivedSystemFields[syncID].flatMap(Self.record(fromArchivedSystemFields:))
@@ -102,9 +102,9 @@ nonisolated extension CloudSyncEngine {
         return fill(record, with: status)
     }
 
-    func record(forItemStatusSyncID syncID: String) -> CKRecord? {
-        guard let status = try? database.itemStatus(byStatusSyncID: syncID) else { return nil }
-        let record = archivedRecord(syncID: syncID)
+    func record(forItemStatusSyncID syncID: String) throws -> CKRecord? {
+        guard let status = try database.itemStatus(byStatusSyncID: syncID) else { return nil }
+        let record = try archivedRecord(syncID: syncID)
             ?? CKRecord(recordType: Self.itemStatusRecordType, recordID: Self.recordID(for: syncID))
         return fill(record, with: status)
     }
@@ -176,8 +176,8 @@ nonisolated extension CloudSyncEngine {
         return archiver.encodedData
     }
 
-    func archivedRecord(syncID: String) -> CKRecord? {
-        database.syncEngineStateData(forKey: Self.archivedRecordKeyPrefix + syncID)
+    func archivedRecord(syncID: String) throws -> CKRecord? {
+        try database.readSyncEngineStateData(forKey: Self.archivedRecordKeyPrefix + syncID)
             .flatMap(Self.record(fromArchivedSystemFields:))
     }
 

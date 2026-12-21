@@ -312,4 +312,60 @@ func checkQuickAccessSync() throws {
 }
 
 try MainActor.assumeIsolated { try checkQuickAccessSync() }
+func checkInterruptedSyncReads() throws {
+    check(upgraded.fixup())
+    check(upgraded.fixup())
+    uploader.rememberFailedSaves(["keep"])
+    let saved = try upgraded.readSyncEngineStateData(forKey: CloudSyncEngine.failedSavesKey)
+    check(saved != nil)
+    executeFixture("ALTER TABLE sync_state RENAME TO unavailable_state")
+    do {
+        _ = try uploader.loadEngineState()
+        check(false)
+    } catch {}
+    uploader.forgetFailedSaves(["keep"])
+    executeFixture("ALTER TABLE unavailable_state RENAME TO sync_state")
+    try check(upgraded.readSyncEngineStateData(forKey: CloudSyncEngine.failedSavesKey) == saved)
+    executeFixture("ALTER TABLE lists RENAME TO unavailable_lists")
+    do {
+        _ = try upgraded.readLocalListID(bySyncID: legacyID)
+        check(false)
+    } catch {}
+    executeFixture("ALTER TABLE unavailable_lists RENAME TO lists")
+    try check(upgraded.readLocalListID(bySyncID: legacyID) == listID)
+}
+
+try checkInterruptedSyncReads()
+
+@MainActor
+func checkAutomaticRecovery() async throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let url = folder.appendingPathComponent("locked")
+    let store = try DatabaseManager(testDatabaseURL: url)
+    let suite = UUID().uuidString
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let original = TodayQuickAccessSettings(order: ["bookmarks", "following"], hiddenIDs: ["section.note"])
+    try store.saveTodayQuickAccessSettings(original)
+    var writer: OpaquePointer?
+    check(sqlite3_open(url.path, &writer) == SQLITE_OK)
+    defer { sqlite3_close(writer) }
+    check(sqlite3_exec(writer, "BEGIN EXCLUSIVE", nil, nil, nil) == SQLITE_OK)
+    let editor = TodayQuickAccessPreferences(database: store, defaults: defaults)
+    editor.setHidden(true, for: .analytics)
+    try await Task.sleep(for: .milliseconds(1250))
+    check(sqlite3_exec(writer, "ROLLBACK", nil, nil, nil) == SQLITE_OK)
+    for _ in 0..<50 {
+        if editor.isHidden(.feedSection(.note)) { break }
+        try await Task.sleep(for: .milliseconds(100))
+    }
+    check(editor.isHidden(.feedSection(.note)))
+    try check(store.todayQuickAccessSettings() == .init(
+        order: original.order, hiddenIDs: original.hiddenIDs.union(["analytics"])
+    ))
+}
+
+try await checkAutomaticRecovery()
 print("Sync recovery checks passed")

@@ -110,8 +110,20 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         engineLock.unlock()
         Task.detached(priority: .utility) { [weak self] in
             guard let self else { return }
-            await withBackgroundActivity(reason: "iCloud sync startup") {
-                self.createAndStartEngine(identifier: identifier)
+            for delay in [0, 1, 2, 4, 8, 16] {
+                if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
+                guard self.engineLock.withLock({ self.startupID == identifier }) else { return }
+                do {
+                    try await withBackgroundActivity(reason: "iCloud sync startup") {
+                        try self.createAndStartEngine(identifier: identifier)
+                    }
+                    return
+                } catch {
+                    log("CloudSyncEngine", "Cannot load sync state: \(error)")
+                }
+            }
+            self.engineLock.withLock {
+                if self.startupID == identifier { self.startupID = nil }
             }
         }
     }
@@ -121,8 +133,9 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     /// upload backlog this takes seconds and watchdog-kills the app if
     /// it runs during scene creation, so the engine is always created
     /// off the main thread.
-    private func createAndStartEngine(identifier: UUID) {
-        let stateSerialization = loadEngineState()
+    private func createAndStartEngine(identifier: UUID) throws {
+        let stateSerialization = try loadEngineState()
+        let initialChanges = stateSerialization == nil ? try initialChanges() : nil
         let container = CKContainer(identifier: Self.containerIdentifier)
         let configuration = CKSyncEngine.Configuration(
             database: container.privateCloudDatabase,
@@ -142,8 +155,8 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
             return
         }
         replayDownloads()
-        if stateSerialization == nil {
-            queueInitialSync(on: newEngine)
+        if let initialChanges {
+            enqueueInitialChanges(initialChanges, on: newEngine, rebuildStatuses: true)
         }
         enqueueUnsyncedLists(on: newEngine)
         uploadCustomizedFeedSettingsIfNeeded(on: newEngine)
@@ -178,22 +191,35 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         log("CloudSyncEngine", "Stopped (cleared metadata: \(clearingSyncMetadata))")
     }
 
+    private func initialChanges() throws -> [CKSyncEngine.PendingRecordZoneChange] {
+        _ = try database.backfillFeedSyncIDs()
+        _ = try database.backfillListSyncIDs()
+        let saves = try database.allFeedSyncIDs() + database.allListSyncIDs() + database.allPagePreferenceSyncIDs()
+        let deletions = try database.allSyncTombstoneIDs()
+        return saves.map { .saveRecord(Self.recordID(for: $0)) }
+            + deletions.map { .deleteRecord(Self.recordID(for: $0)) }
+    }
+
     func queueInitialSync(on engine: CKSyncEngine, rebuildStatuses: Bool = true) {
-        _ = try? database.backfillFeedSyncIDs()
+        do {
+            try enqueueInitialChanges(initialChanges(), on: engine, rebuildStatuses: rebuildStatuses)
+        } catch {
+            Task.detached(priority: .utility) { [weak self] in
+                guard let self, let changes = await DatabaseManager.retryRead({ try self.initialChanges() }),
+                      self.engine === engine else { return }
+                self.enqueueInitialChanges(changes, on: engine, rebuildStatuses: rebuildStatuses)
+            }
+        }
+    }
+
+    private func enqueueInitialChanges(
+        _ changes: [CKSyncEngine.PendingRecordZoneChange], on engine: CKSyncEngine, rebuildStatuses: Bool
+    ) {
         engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneName: Self.zoneName))])
-        let feedSyncIDs = (try? database.allFeedSyncIDs()) ?? []
-        engine.state.add(pendingRecordZoneChanges: feedSyncIDs.map { .saveRecord(Self.recordID(for: $0)) })
-        _ = try? database.backfillListSyncIDs()
-        let listSyncIDs = (try? database.allListSyncIDs()) ?? []
-        engine.state.add(pendingRecordZoneChanges: listSyncIDs.map { .saveRecord(Self.recordID(for: $0)) })
-        let pagePreferenceSyncIDs = (try? database.allPagePreferenceSyncIDs()) ?? []
-        engine.state.add(pendingRecordZoneChanges: pagePreferenceSyncIDs.map { .saveRecord(Self.recordID(for: $0)) })
-        let tombstoneIDs = (try? database.allSyncTombstoneIDs()) ?? []
-        engine.state.add(pendingRecordZoneChanges: tombstoneIDs.map { .deleteRecord(Self.recordID(for: $0)) })
+        engine.state.add(pendingRecordZoneChanges: changes)
         if rebuildStatuses { migrateItemStatusesIfNeeded(force: true) }
         enqueueDirtyItemStatuses()
         enqueueItemStatusDeletions()
-        log("CloudSyncEngine", "Queued initial sync: \(feedSyncIDs.count) feeds, \(listSyncIDs.count) lists, \(tombstoneIDs.count) tombstones")
     }
 
     func clearSyncMetadata() {
@@ -375,13 +401,13 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     }
 
     func markSynced() {
-        guard !downloadLock.withLock({ checkpointBlocked }), (try? database.oldestDownload()) == nil else { return }
+        guard !downloadLock.withLock({ checkpointBlocked }), (try? database.oldestDownload() == nil) == true else { return }
         UserDefaults.standard.set(Date(), forKey: Self.lastSyncedAtDefaultsKey)
     }
 
-    private func loadEngineState() -> CKSyncEngine.State.Serialization? {
-        guard let data = database.syncEngineStateData(forKey: Self.engineStateKey) else { return nil }
-        return try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: data)
+    func loadEngineState() throws -> CKSyncEngine.State.Serialization? {
+        guard let data = try database.readSyncEngineStateData(forKey: Self.engineStateKey) else { return nil }
+        return try JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: data)
     }
 
     func persistEngineState(_ stateSerialization: CKSyncEngine.State.Serialization) {

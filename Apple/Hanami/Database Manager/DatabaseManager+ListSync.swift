@@ -98,7 +98,7 @@ nonisolated extension DatabaseManager {
             .map { (id: $0[listID], name: $0[listName]) }
         for unsyncedList in unsyncedLists {
             let preSyncID = Self.preSyncListSyncID(forName: unsyncedList.name)
-            let isPreSyncIDTaken = localListID(bySyncID: preSyncID) != nil
+            let isPreSyncIDTaken = try readLocalListID(bySyncID: preSyncID) != nil
             let newSyncID = isPreSyncIDTaken ? Self.newListSyncID() : preSyncID
             try database.run(lists.filter(listID == unsyncedList.id).update(
                 listSyncID <- newSyncID,
@@ -128,7 +128,7 @@ nonisolated extension DatabaseManager {
             sortOrder: list.sortOrder,
             memberFeedSyncIDs: try memberFeedSyncIDs(forListID: list.id, listSyncID: syncID),
             rules: rules.filter { Self.syncedListRuleTypes.contains($0.key) },
-            userModifiedAt: listUserModifiedAt(syncID: syncID)
+            userModifiedAt: try readListUserModifiedAt(syncID: syncID)
         )
     }
 

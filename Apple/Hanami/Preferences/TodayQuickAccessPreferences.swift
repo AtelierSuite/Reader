@@ -7,7 +7,9 @@ import Observation
 @Observable
 public final class TodayQuickAccessPreferences {
 
-    public static let shared = TodayQuickAccessPreferences()
+    public static let shared = TodayQuickAccessPreferences(database: .shared, defaults: .standard) {
+        CloudSyncEngine.shared.notePagePreferenceChanged()
+    }
 
     private struct PendingSave: Codable {
         let settings: TodayQuickAccessSettings
@@ -21,6 +23,7 @@ public final class TodayQuickAccessPreferences {
     private var orderChanged = false
     private var changedVisibility = Set<String>()
     private let database: DatabaseManager
+    private let notifySync: () -> Void
     private let defaults: UserDefaults
     private let pendingKey = "TodayQuickAccess.PendingSettings"
     private let cacheKey = "TodayQuickAccess.LastSavedSettings"
@@ -31,7 +34,8 @@ public final class TodayQuickAccessPreferences {
         settings != .empty
     }
 
-    init(database: DatabaseManager = .shared, defaults: UserDefaults = .standard) {
+    init(database: DatabaseManager, defaults: UserDefaults, notifySync: @escaping () -> Void = {}) {
+        self.notifySync = notifySync
         self.database = database
         self.defaults = defaults
         if let data = defaults.data(forKey: pendingKey),
@@ -162,7 +166,7 @@ public final class TodayQuickAccessPreferences {
             if orderChanged || !changedVisibility.isEmpty {
                 orderChanged = false
                 changedVisibility.removeAll()
-                CloudSyncEngine.shared.notePagePreferenceChanged()
+                notifySync()
             }
             cacheSettings()
             defaults.removeObject(forKey: pendingKey)
