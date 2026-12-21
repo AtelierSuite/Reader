@@ -93,7 +93,7 @@ extension SakuraRSSApp {
             )
             guard !Task.isCancelled else { return (deferredCount, false) }
             let loadedCounts = await manager.reloadUnreadCounts()
-            if loadedCounts { manager.updateBadgeCount() }
+            if loadedCounts { await manager.performBadgeUpdate() }
             let latest = try? DatabaseManager.shared.readLatestArticleID()
             if latest == nil || latestArticleIDBefore == nil || latest != latestArticleIDBefore {
                 WidgetCenter.shared.reloadAllTimelines()
