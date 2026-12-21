@@ -101,7 +101,11 @@ public nonisolated extension DatabaseManager {
     /// Returns the URLs already ingested for `fid`.
     /// Highest article row id; grows whenever a refresh inserts anything.
     func latestArticleID() -> Int64 {
-        (try? readDatabase.scalar(articles.select(articleID.max))) ?? 0
+        (try? readLatestArticleID()) ?? 0
+    }
+
+    func readLatestArticleID() throws -> Int64 {
+        try readDatabase.scalar(articles.select(articleID.max)) ?? 0
     }
 
     func existingArticleURLs(forFeedID fid: Int64) throws -> Set<String> {

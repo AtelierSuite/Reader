@@ -26,7 +26,7 @@ public nonisolated enum NewContentNotifications {
 
     /// `nil` when nothing would be notified, so no extra checks are needed.
     public static func activeCheckIntervalMinutes(database: DatabaseManager = .shared) -> Int? {
-        guard isEnabled, !((try? database.notifyingFeedIDs()) ?? []).isEmpty else { return nil }
+        guard isEnabled, (try? database.notifyingFeedIDs().isEmpty) != true else { return nil }
         return checkInterval.rawValue
     }
 
@@ -39,7 +39,8 @@ public nonisolated enum NewContentNotifications {
     /// doesn't announce everything already in the database.
     public static func startTrackingIfNeeded(database: DatabaseManager = .shared) {
         guard UserDefaults.standard.object(forKey: lastCheckedArticleIDKey) == nil else { return }
-        UserDefaults.standard.set(database.latestArticleID(), forKey: lastCheckedArticleIDKey)
+        guard let latest = try? database.readLatestArticleID() else { return }
+        UserDefaults.standard.set(latest, forKey: lastCheckedArticleIDKey)
     }
 
     public static func postDidChange() {
