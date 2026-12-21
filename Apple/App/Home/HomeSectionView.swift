@@ -162,7 +162,7 @@ struct HomeSectionView: View {
             let sourceChanged = lastLoadedSource != source
             let hideViewedChanged = lastLoadedHideViewed != hideViewedContent
             let isFreshLoad = sourceChanged || hideViewedChanged || !hasInitializedWindow
-            await reloadPreloadedEntries(keepingShownContent: !isFreshLoad, resettingWindow: isFreshLoad)
+            guard await reloadPreloadedEntries(keepingShownContent: !isFreshLoad, resettingWindow: isFreshLoad) else { return }
             if Task.isCancelled { return }
             if isFreshLoad {
                 visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)

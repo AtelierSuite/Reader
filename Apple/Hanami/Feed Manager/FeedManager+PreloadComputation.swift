@@ -10,6 +10,7 @@ extension FeedManager {
         requireUnread: Bool
     ) throws -> [ArticleIDEntry] {
         let rulesByFeed = try readFilterRules(database: database).filter { !muted.contains($0.key) }
+        try Task.checkCancellation()
         guard !rulesByFeed.isEmpty else {
             return try database.articleIDEntries(
                 excludingFeedIDs: muted,
@@ -31,6 +32,7 @@ extension FeedManager {
         requireUnread: Bool
     ) throws -> [ArticleIDEntry] {
         let rules = try FeedFilterRules(grouped: database.allRules(forFeedID: feedID))
+        try Task.checkCancellation()
         guard !rules.isEmpty else {
             return try database.articleIDEntries(feedIDs: [feedID], requireUnread: requireUnread)
         }
@@ -49,6 +51,7 @@ extension FeedManager {
     ) throws -> [ArticleIDEntry] {
         guard !feedIDs.isEmpty else { return [] }
         let rulesByFeed = try rules(for: feedIDs, database: database)
+        try Task.checkCancellation()
         guard !rulesByFeed.isEmpty else {
             return try database.articleIDEntries(feedIDs: feedIDs, requireUnread: requireUnread)
         }
@@ -69,6 +72,7 @@ extension FeedManager {
         guard !feedIDs.isEmpty else { return [] }
         let rulesByFeed = try rules(for: feedIDs, database: database)
         let listRules = try FeedFilterRules(grouped: database.allListRules(forListID: listID))
+        try Task.checkCancellation()
         guard !rulesByFeed.isEmpty || !listRules.isEmpty else {
             return try database.articleIDEntries(feedIDs: feedIDs, requireUnread: requireUnread)
         }
@@ -93,6 +97,7 @@ extension FeedManager {
         )
         guard !ids.isEmpty else { return [] }
         let rulesByFeed = try readFilterRules(database: database).filter { !muted.contains($0.key) }
+        try Task.checkCancellation()
         guard !rulesByFeed.isEmpty else {
             return try database.articleIDEntries(
                 ids: ids,

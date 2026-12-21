@@ -167,7 +167,7 @@ struct FeedArticlesView: View {
             let feedChanged = lastLoadedFeedID != feed.id
             let hideViewedChanged = lastLoadedHideViewed != hideViewedContent
             let isFreshLoad = feedChanged || hideViewedChanged || !hasInitializedWindow
-            await reloadPreloadedEntries(keepingShownContent: !isFreshLoad, resettingWindow: isFreshLoad)
+            guard await reloadPreloadedEntries(keepingShownContent: !isFreshLoad, resettingWindow: isFreshLoad) else { return }
             if Task.isCancelled { return }
             if isFreshLoad {
                 visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
@@ -190,14 +190,15 @@ struct FeedArticlesView: View {
 
 extension FeedArticlesView {
 
-    func reloadPreloadedEntries(keepingShownContent: Bool = false, resettingWindow: Bool = false) async {
+    @discardableResult
+    func reloadPreloadedEntries(keepingShownContent: Bool = false, resettingWindow: Bool = false) async -> Bool {
         let entries = await feedManager.preloadedArticleEntriesAsync(
             for: feed,
             requireUnread: hideViewedContent
         )
-        if Task.isCancelled { return }
+        guard let entries, !Task.isCancelled else { return false }
         if entries.isEmpty, !window.entries.isEmpty, lastLoadedFeedID == feed.id {
-            return
+            return false
         }
         refreshUndatedTail()
         let request = window.beginReplacement(
@@ -205,10 +206,11 @@ extension FeedArticlesView {
             resetting: resettingWindow
         )
         let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
-        guard !Task.isCancelled, window.apply(request, articles: fetched) != nil else { return }
+        guard !Task.isCancelled, window.apply(request, articles: fetched) != nil else { return false }
         if hideViewedContent, visibility.visibleIDs == nil, !window.entries.isEmpty {
             visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
         }
+        return true
     }
 
     func performRefresh() async {

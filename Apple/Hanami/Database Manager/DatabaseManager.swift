@@ -5,14 +5,17 @@ public nonisolated final class DatabaseManager: @unchecked Sendable {
 
     public static let shared = DatabaseManager()
 
-    public static func retryRead<Value: Sendable>(
+    @concurrent public static func retryRead<Value: Sendable>(
         _ read: @escaping @Sendable () throws -> Value
     ) async -> Value? {
         for delay in [0, 150, 300, 1000, 3000, 6000] {
             if delay > 0 { try? await Task.sleep(for: .milliseconds(delay)) }
             guard !Task.isCancelled else { return nil }
             do {
-                return try await Task.detached(operation: read).value
+                let result = try read()
+                return Task.isCancelled ? nil : result
+            } catch is CancellationError {
+                return nil
             } catch {
                 log("DatabaseManager", "Read failed: \(error)")
             }

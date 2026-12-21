@@ -58,6 +58,7 @@ final class TodayManager {
         let database = DatabaseManager.shared
         guard let (articles, entityData) = await DatabaseManager.retryRead({
             let articles = try Self.loadArticles(database: database, feeds: feeds, mutedFeedIDs: mutedFeedIDs)
+            try Task.checkCancellation()
             let entities = loadEntities ? try Self.loadEntityData(database: database) : .empty
             return (articles, entities)
         }), !Task.isCancelled else { return }
@@ -113,6 +114,7 @@ final class TodayManager {
         let maxIterations = 20
         var latestFallback: [Article] = []
         for iteration in 0..<maxIterations {
+            try Task.checkCancellation()
             var allArticles = try database.allArticlesList(limit: fetchLimit)
             let fetchedCount = allArticles.count
             if !mutedFeedIDs.isEmpty {
@@ -146,6 +148,7 @@ final class TodayManager {
 
         var sectionItems: [DiscoverEntitySection] = []
         for topic in topTopics.prefix(3) {
+            try Task.checkCancellation()
             let articles = try database.articlesForEntity(
                 name: topic.name,
                 types: ["organization", "place"],

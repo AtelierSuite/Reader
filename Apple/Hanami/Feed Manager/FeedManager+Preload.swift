@@ -79,22 +79,22 @@ public extension FeedManager {
     }
 
     /// `articles(withPreloadedIDs:)` with the database read off the main actor.
-    func articlesAsync(withPreloadedIDs ids: [Int64]) async -> [Article] {
+    func articlesAsync(withPreloadedIDs ids: [Int64]) async -> [Article]? {
         guard !ids.isEmpty else { return [] }
         let database = self.database
-        let fetched = await Self.readPreload {
+        guard let fetched = await DatabaseManager.retryRead({
             try database.articlesList(withIDs: ids)
-        }
+        }) else { return nil }
         let byID = Dictionary(fetched.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return applyContentOverrides(ids.compactMap { byID[$0] })
     }
 
     // MARK: - Async Preload (Background)
 
-    func preloadedArticleEntriesAsync(requireUnread: Bool = false) async -> [ArticleIDEntry] {
+    func preloadedArticleEntriesAsync(requireUnread: Bool = false) async -> [ArticleIDEntry]? {
         let database = self.database
         let muted = mutedFeedIDs
-        return await Self.readPreload {
+        return await DatabaseManager.retryRead {
             try FeedManager.computeAllPreloadedEntries(
                 database: database, muted: muted, requireUnread: requireUnread
             )
@@ -104,32 +104,26 @@ public extension FeedManager {
     func preloadedArticleEntriesAsync(
         for feed: Feed,
         requireUnread: Bool = false
-    ) async -> [ArticleIDEntry] {
+    ) async -> [ArticleIDEntry]? {
         let database = self.database
         let feedID = feed.id
-        return await Self.readPreload {
+        return await DatabaseManager.retryRead {
             try FeedManager.computeFeedPreloadedEntries(
                 database: database, feedID: feedID, requireUnread: requireUnread
             )
         }
     }
 
-    private nonisolated static func readPreload<Row: Sendable>(
-        _ read: @Sendable @escaping () throws -> [Row]
-    ) async -> [Row] {
-        await DatabaseManager.retryRead(read) ?? []
-    }
-
     func preloadedArticleEntriesAsync(
         for section: FeedSection,
         requireUnread: Bool = false
-    ) async -> [ArticleIDEntry] {
+    ) async -> [ArticleIDEntry]? {
         let database = self.database
         let muted = mutedFeedIDs
         let sectionFeedIDs = feeds
             .filter { $0.feedSection == section && !muted.contains($0.id) }
             .map(\.id)
-        return await Self.readPreload {
+        return await DatabaseManager.retryRead {
             try FeedManager.computeSectionPreloadedEntries(
                 database: database, feedIDs: sectionFeedIDs, requireUnread: requireUnread
             )
@@ -139,11 +133,11 @@ public extension FeedManager {
     func preloadedArticleEntriesAsync(
         for list: FeedList,
         requireUnread: Bool = false
-    ) async -> [ArticleIDEntry] {
+    ) async -> [ArticleIDEntry]? {
         let database = self.database
         let listFeedIDs = Array(feedIDs(for: list))
         let listID = list.id
-        return await Self.readPreload {
+        return await DatabaseManager.retryRead {
             try FeedManager.computeListPreloadedEntries(
                 database: database, feedIDs: listFeedIDs,
                 listID: listID, requireUnread: requireUnread
@@ -154,10 +148,10 @@ public extension FeedManager {
     func preloadedArticleEntriesAsync(
         forTopic topic: String,
         requireUnread: Bool = false
-    ) async -> [ArticleIDEntry] {
+    ) async -> [ArticleIDEntry]? {
         let database = self.database
         let muted = mutedFeedIDs
-        return await Self.readPreload {
+        return await DatabaseManager.retryRead {
             try FeedManager.computeTopicPreloadedEntries(
                 database: database, topic: topic,
                 muted: muted, requireUnread: requireUnread
