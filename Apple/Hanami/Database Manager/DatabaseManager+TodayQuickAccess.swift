@@ -24,7 +24,12 @@ public nonisolated extension DatabaseManager {
     }
 
     func todayQuickAccessSettings() throws -> TodayQuickAccessSettings {
-        try readQuickAccessSettings(from: readDatabase)
+        let connection = readDatabase
+        var settings = TodayQuickAccessSettings.empty
+        try connection.transaction {
+            settings = try readQuickAccessSettings(from: connection)
+        }
+        return settings
     }
 
     private func readQuickAccessSettings(from connection: Connection) throws -> TodayQuickAccessSettings {
@@ -39,11 +44,23 @@ public nonisolated extension DatabaseManager {
                 hiddenIDs.insert(itemID)
             }
         }
-        let preferences = try connection.rows(pagePreferences.filter(pagePreferenceKey.like("quickAccess.%"))).map(rowToPagePreference)
+        let query = pagePreferences.filter(pagePreferenceKey.like("quickAccess.%"))
+        let preferences = try connection.rows(query).map(rowToPagePreference)
+        var localIDs: [String: Int64]?
+        func localID(for syncID: String) throws -> Int64? {
+            if let localIDs { return localIDs[syncID] }
+            var mapping = [String: Int64]()
+            for row in try connection.rows(lists.select(listID, listSyncID)) {
+                if let key = row[listSyncID] { mapping[key] = row[listID] }
+            }
+            localIDs = mapping
+            return mapping[syncID]
+        }
+
         for preference in preferences where preference.pageKey.hasPrefix(Self.quickAccessPrefix) {
             var itemID = String(preference.pageKey.dropFirst(Self.quickAccessPrefix.count))
             if itemID.hasPrefix(Self.listSyncIDPrefix) {
-                guard let localID = try readLocalListID(bySyncID: itemID, connection: connection) else { continue }
+                guard let localID = try localID(for: itemID) else { continue }
                 itemID = TodayQuickAccessItem.list(localID).id
             }
             if preference.hidesReadContent {
@@ -55,7 +72,7 @@ public nonisolated extension DatabaseManager {
         if let synced = preferences.first(where: { $0.pageKey == Self.quickAccessOrderKey })?.quickAccessOrder {
             let order = try synced.map { itemID in
                 guard itemID.hasPrefix(Self.listSyncIDPrefix) else { return itemID }
-                guard let localID = try readLocalListID(bySyncID: itemID, connection: connection) else { return "pending." + itemID }
+                guard let localID = try localID(for: itemID) else { return "pending." + itemID }
                 return TodayQuickAccessItem.list(localID).id
             }
             return TodayQuickAccessSettings(order: order, hiddenIDs: hiddenIDs)

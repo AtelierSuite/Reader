@@ -65,14 +65,6 @@ public extension FeedManager {
         }
     }
 
-    internal nonisolated static func loadPageHidesReadContent(from database: DatabaseManager) throws -> [String: Bool] {
-        let preferences = try database.allPagePreferences()
-        return Dictionary(
-            preferences.map { ($0.pageKey, $0.hidesReadContent) },
-            uniquingKeysWith: { _, latest in latest }
-        )
-    }
-
     internal func applyLoadedPageHidesReadContent(_ loaded: [String: Bool]) {
         let loaded = loaded.merging(pendingPagePreferences) { _, pending in pending }
         if loaded != pageHidesReadContent {

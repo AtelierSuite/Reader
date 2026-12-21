@@ -49,6 +49,16 @@ public nonisolated extension DatabaseManager {
         }
     }
 
+    internal func pageVisibility() throws -> [String: Bool] {
+        let query = pagePreferences.select(pagePreferenceKey, pagePreferenceHidesReadContent)
+        var visibility = [String: Bool]()
+        for row in try readDatabase.rows(query) {
+            let key = row[pagePreferenceKey]
+            if !key.hasPrefix("quickAccess.") { visibility[key] = row[pagePreferenceHidesReadContent] }
+        }
+        return visibility
+    }
+
     func allPagePreferences() throws -> [PagePreference] {
         try readDatabase.rows(pagePreferences).map(rowToPagePreference)
     }

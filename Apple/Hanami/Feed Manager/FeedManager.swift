@@ -211,7 +211,7 @@ public final class FeedManager {
         let lists = try dbm.allLists()
         let listFeedIDs = try dbm.allListFeedIDs()
         let bookmarkFolders = try dbm.allBookmarkFolders()
-        let pageHidesReadContent = try FeedManager.loadPageHidesReadContent(from: dbm)
+        let pageHidesReadContent = try dbm.pageVisibility()
         return (
             feeds, articles, unreadCounts, reelsCounts, lists, listFeedIDs, bookmarkFolders,
             pageHidesReadContent

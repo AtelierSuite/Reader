@@ -62,8 +62,8 @@ nonisolated extension DatabaseManager {
         (try? readLocalListID(bySyncID: syncID))
     }
 
-    func readLocalListID(bySyncID syncID: String, connection: Connection? = nil) throws -> Int64? {
-        guard let row = try (connection ?? database).pluck(lists.filter(listSyncID == syncID).select(listID)) else { return nil }
+    func readLocalListID(bySyncID syncID: String) throws -> Int64? {
+        guard let row = try database.pluck(lists.filter(listSyncID == syncID).select(listID)) else { return nil }
         return row[listID]
     }
 
