@@ -6,12 +6,12 @@ nonisolated extension DatabaseManager {
     // MARK: - Applying Remote Lists
 
     func applySyncedList(_ synced: SyncedList) throws -> SyncedListApplyOutcome {
-        if let localID = localListID(bySyncID: synced.syncID) {
-            if listAwaitsFirstSync(listID: localID) {
+        if let localID = try readLocalListID(bySyncID: synced.syncID) {
+            if try readListAwaitsFirstSync(listID: localID) {
                 try mergeFirstSyncedList(synced, into: localID)
                 return .merged
             }
-            let localModifiedAt = listUserModifiedAt(syncID: synced.syncID) ?? .distantPast
+            let localModifiedAt = try readListUserModifiedAt(syncID: synced.syncID) ?? .distantPast
             if localModifiedAt > (synced.userModifiedAt ?? .distantPast) { return .skipped }
             try database.joinableTransaction {
                 try writeSyncedListFields(synced, listID: localID)
@@ -100,7 +100,7 @@ nonisolated extension DatabaseManager {
                 let pendingRow = listPendingMembers.filter(
                     pendingMemberListSyncID == pending.listSyncID && pendingMemberFeedSyncID == pending.feedSyncID
                 )
-                guard let localID = localListID(bySyncID: pending.listSyncID),
+                guard let localID = try readLocalListID(bySyncID: pending.listSyncID),
                       !tombstoneIDs.contains(pending.feedSyncID) else {
                     try database.run(pendingRow.delete())
                     continue
@@ -115,7 +115,7 @@ nonisolated extension DatabaseManager {
     }
 
     func deleteList(bySyncID syncID: String) throws -> Bool {
-        guard let localID = localListID(bySyncID: syncID) else {
+        guard let localID = try readLocalListID(bySyncID: syncID) else {
             try removePendingListMembers(listSyncID: syncID)
             return false
         }

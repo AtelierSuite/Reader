@@ -7,26 +7,35 @@ import Observation
 @Observable
 public final class TodayQuickAccessPreferences {
 
-    public static let shared = TodayQuickAccessPreferences()
+    public static let shared = TodayQuickAccessPreferences(database: .shared, defaults: .standard) {
+        CloudSyncEngine.shared.notePagePreferenceChanged()
+    }
 
     private struct PendingSave: Codable {
         let settings: TodayQuickAccessSettings
         let changedVisibility: Set<String>
         let orderChanged: Bool?
+        var reset: Bool?
     }
 
+    @ObservationIgnored private var retryTask: Task<Void, Never>?
+    private var resetRequested = false
     private var orderChanged = false
     private var changedVisibility = Set<String>()
     private let database: DatabaseManager
+    private let notifySync: () -> Void
     private let defaults: UserDefaults
     private let pendingKey = "TodayQuickAccess.PendingSettings"
+    private let cacheKey = "TodayQuickAccess.LastSavedSettings"
+    private var needsRefresh = false
     private var settings = TodayQuickAccessSettings.empty
 
     public var isCustomized: Bool {
         settings != .empty
     }
 
-    init(database: DatabaseManager = .shared, defaults: UserDefaults = .standard) {
+    init(database: DatabaseManager, defaults: UserDefaults, notifySync: @escaping () -> Void = {}) {
+        self.notifySync = notifySync
         self.database = database
         self.defaults = defaults
         if let data = defaults.data(forKey: pendingKey),
@@ -34,27 +43,64 @@ public final class TodayQuickAccessPreferences {
             settings = pending.settings
             changedVisibility = pending.changedVisibility
             orderChanged = pending.orderChanged ?? true
+            resetRequested = pending.reset ?? false
             save()
         } else {
+            if let data = defaults.data(forKey: cacheKey),
+               let cached = try? PropertyListDecoder().decode(TodayQuickAccessSettings.self, from: data) {
+                settings = cached
+            }
             reload()
         }
     }
 
     /// Picks up settings from a database restored from an iCloud backup.
     public func reload() {
+        resetRequested = false
         orderChanged = false
         changedVisibility.removeAll()
         defaults.removeObject(forKey: pendingKey)
         refreshSettings()
     }
 
+    public func retryIfNeeded() {
+        if orderChanged || !changedVisibility.isEmpty { save() }
+        if needsRefresh { refreshSettings() }
+    }
+
+    private func cacheSettings() {
+        defaults.set(try? PropertyListEncoder().encode(settings), forKey: cacheKey)
+    }
+
     func refreshSettings() {
-        guard defaults.data(forKey: pendingKey) == nil else { return }
+        guard defaults.data(forKey: pendingKey) == nil else {
+            needsRefresh = true
+            return
+        }
         do {
             let loaded = try database.todayQuickAccessSettings()
-            if loaded != settings { settings = loaded }
+            needsRefresh = false
+            if loaded != settings {
+                settings = loaded
+                cacheSettings()
+            }
         } catch {
             log("QuickAccess", "Cannot load settings: \(error)")
+            needsRefresh = true
+            scheduleRetry()
+        }
+    }
+
+    private func scheduleRetry() {
+        guard retryTask == nil else { return }
+        retryTask = Task { [weak self] in
+            defer { self?.retryTask = nil }
+            for delay in [1, 2, 4, 8, 16] {
+                try? await Task.sleep(for: .seconds(delay))
+                guard let self, !Task.isCancelled else { return }
+                self.retryIfNeeded()
+                if !self.needsRefresh && !self.orderChanged && self.changedVisibility.isEmpty { return }
+            }
         }
     }
 
@@ -103,6 +149,7 @@ public final class TodayQuickAccessPreferences {
     }
 
     public func reset() {
+        resetRequested = true
         changedVisibility.formUnion(settings.hiddenIDs)
         orderChanged = true
         settings = .empty
@@ -111,16 +158,24 @@ public final class TodayQuickAccessPreferences {
 
     private func save() {
         do {
-            try database.saveTodayQuickAccessSettings(settings, changedVisibility: changedVisibility, orderChanged: orderChanged)
+            settings = try database.mergeQuickAccessEdits(
+                settings, visibility: changedVisibility, orderChanged: orderChanged, reset: resetRequested
+            )
+            resetRequested = false
+            needsRefresh = false
             if orderChanged || !changedVisibility.isEmpty {
                 orderChanged = false
                 changedVisibility.removeAll()
-                CloudSyncEngine.shared.notePagePreferenceChanged()
+                notifySync()
             }
+            cacheSettings()
             defaults.removeObject(forKey: pendingKey)
         } catch {
             log("QuickAccess", "Deferring settings save: \(error)")
-            let pending = PendingSave(settings: settings, changedVisibility: changedVisibility, orderChanged: orderChanged)
+            let pending = PendingSave(
+                settings: settings, changedVisibility: changedVisibility, orderChanged: orderChanged, reset: resetRequested
+            )
+            scheduleRetry()
             defaults.set(try? PropertyListEncoder().encode(pending), forKey: pendingKey)
         }
     }

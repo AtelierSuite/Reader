@@ -43,13 +43,22 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
             guard self.engine === syncEngine else { return nil }
             let scope = context.options.scope
             let pendingChanges = syncEngine.state.pendingRecordZoneChanges.filter { scope.contains($0) }
-            let prefetched = self.prefetchItemStatuses(for: pendingChanges)
+            guard let prefetched = try? self.prefetchItemStatuses(for: pendingChanges) else {
+                self.requestReplay(on: syncEngine)
+                return nil
+            }
             return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pendingChanges) { recordID in
                 let record: CKRecord?
-                if Self.isItemStatusID(recordID.recordName) {
-                    record = self.record(forItemStatusSyncID: recordID.recordName, prefetched: prefetched)
-                } else {
-                    record = self.uploadSnapshot(for: recordID.recordName)
+                do {
+                    if Self.isItemStatusID(recordID.recordName) {
+                        record = try self.record(forItemStatusSyncID: recordID.recordName, prefetched: prefetched)
+                    } else {
+                        record = try self.readUploadSnapshot(for: recordID.recordName)
+                    }
+                } catch {
+                    self.requestReplay(on: syncEngine)
+                    log("CloudSyncEngine", "Deferring unreadable upload: \(error)")
+                    return nil
                 }
                 guard let record else {
                     syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
@@ -111,7 +120,7 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
         forgetFailedSaves(sent.savedRecords.map(\.recordID.recordName))
         let deletedSyncIDs = sent.deletedRecordIDs.map(\.recordName)
         forgetFailedSaves(deletedSyncIDs)
-        database.removeSyncTombstones(syncIDs: deletedSyncIDs)
+        try? database.removeSyncTombstones(syncIDs: deletedSyncIDs)
         database.removeSyncEngineStateData(forKeys: deletedSyncIDs.map { Self.archivedRecordKeyPrefix + $0 })
         for failedSave in sent.failedRecordSaves {
             handleFailedRecordSave(failedSave, syncEngine: syncEngine)
@@ -132,7 +141,11 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
     ) {
         let recordID = failedSave.record.recordID
         engineLock.withLock { submittedRevisions[recordID.recordName] = nil }
-        if database.hasSyncTombstone(syncID: recordID.recordName) {
+        guard let deleted = try? database.readHasSyncTombstone(syncID: recordID.recordName) else {
+            syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
+            return
+        }
+        if deleted {
             syncEngine.state.add(pendingRecordZoneChanges: [.deleteRecord(recordID)])
             return
         }
@@ -151,8 +164,8 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
             log("CloudSyncEngine", "Failed to save record \(recordID.recordName): \(failedSave.error.localizedDescription)")
             if Self.isItemStatusID(recordID.recordName) {
                 _ = engineLock.withLock { deferredStatusIDs.insert(recordID.recordName) }
-            } else {
-                rememberFailedSaves([recordID.recordName])
+            } else if !rememberFailedSaves([recordID.recordName]) {
+                syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
             }
         }
     }
@@ -164,23 +177,27 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
         serverRecord: CKRecord,
         syncEngine: CKSyncEngine
     ) {
-        archiveSystemFields(of: serverRecord)
         let syncID = recordID.recordName
         let serverModifiedAt = serverRecord["userModifiedAt"] as? Date ?? .distantPast
-
         let localModifiedAt: Date?
-        if Self.isItemStatusID(syncID) {
-            localModifiedAt = (try? database.itemStatus(byStatusSyncID: syncID))
-                .map { Date(timeIntervalSince1970: $0.modifiedAt) }
-        } else if Self.isPagePreferenceID(syncID) {
-            localModifiedAt = (try? database.pagePreference(bySyncID: syncID))?.userModifiedAt
-        } else if Self.isListID(syncID) {
-            let awaitsFirstSync = database.localListID(bySyncID: syncID)
-                .map { database.listAwaitsFirstSync(listID: $0) } ?? false
-            localModifiedAt = awaitsFirstSync ? nil : database.listUserModifiedAt(syncID: syncID)
-        } else {
-            localModifiedAt = database.feedUserModifiedAt(syncID: syncID)
+        do {
+            if Self.isItemStatusID(syncID) {
+                localModifiedAt = try database.itemStatus(byStatusSyncID: syncID)
+                    .map { Date(timeIntervalSince1970: $0.modifiedAt) }
+            } else if Self.isPagePreferenceID(syncID) {
+                localModifiedAt = try database.pagePreference(bySyncID: syncID)?.userModifiedAt
+            } else if Self.isListID(syncID) {
+                let awaitsFirstSync = try database.readLocalListID(bySyncID: syncID)
+                    .map { try database.readListAwaitsFirstSync(listID: $0) } ?? false
+                localModifiedAt = awaitsFirstSync ? nil : try database.readListUserModifiedAt(syncID: syncID)
+            } else {
+                localModifiedAt = try database.readFeedUserModifiedAt(syncID: syncID)
+            }
+        } catch {
+            syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
+            return
         }
+        archiveSystemFields(of: serverRecord)
         if let localModifiedAt, localModifiedAt > serverModifiedAt {
             syncEngine.state.add(pendingRecordZoneChanges: [.saveRecord(recordID)])
         } else {

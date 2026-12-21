@@ -18,15 +18,15 @@ final class TodayModel {
     func load(feeds: [Feed]) async {
         let podcastFeedIDs = feeds.filter(\.isPodcast).map(\.id)
         let videoFeedIDs = feeds.filter { $0.isYouTubeFeed || $0.isVimeoFeed }.map(\.id)
-        let loaded = await Task.detached {
+        guard let loaded = await DatabaseManager.retryRead({
             let database = DatabaseManager.shared
             return (
-                bookmarks: (try? database.bookmarkedArticles(limit: 20)) ?? [],
-                recents: (try? database.recentlyAccessedArticles()) ?? [],
-                podcasts: (try? database.articlesList(forFeedIDs: podcastFeedIDs, limit: 20, requireUnread: true)) ?? [],
-                videos: (try? database.articlesList(forFeedIDs: videoFeedIDs, limit: 20, requireUnread: true)) ?? []
+                bookmarks: try database.bookmarkedArticles(limit: 20),
+                recents: try database.recentlyAccessedArticles(),
+                podcasts: try database.articlesList(forFeedIDs: podcastFeedIDs, limit: 20, requireUnread: true),
+                videos: try database.articlesList(forFeedIDs: videoFeedIDs, limit: 20, requireUnread: true)
             )
-        }.value
+        }) else { return }
         guard !Task.isCancelled else { return }
         bookmarkedArticles = loaded.bookmarks
         recentArticles = loaded.recents

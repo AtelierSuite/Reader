@@ -69,16 +69,16 @@ public nonisolated extension DatabaseManager {
     }
 
     /// Transcripts stored before they became searchable get their search text here.
-    func backfillTranscriptSearchText() {
-        let searchableIDs = Set((try? articleIDs(withTranscriptMatching: "%", limit: .max)) ?? [])
+    func backfillTranscriptSearchText() throws {
+        let searchableIDs = Set(try articleIDs(withTranscriptMatching: "%", limit: .max))
         let query = articles
             .filter(articleTranscriptJSON != nil)
             .select(articleID, articleTranscriptJSON)
-        guard let rows = try? database.rows(query) else { return }
+        let rows = try database.rows(query)
         for row in rows where !searchableIDs.contains(row[articleID]) {
             guard let data = row[articleTranscriptJSON]?.data(using: .utf8),
                   let segments = try? JSONDecoder().decode([TranscriptSegment].self, from: data) else { continue }
-            try? storeTranscriptSearchText(segments, for: row[articleID])
+            try storeTranscriptSearchText(segments, for: row[articleID])
         }
     }
 

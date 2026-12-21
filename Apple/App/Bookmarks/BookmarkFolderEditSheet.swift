@@ -13,6 +13,7 @@ struct BookmarkFolderEditSheet: View {
     @State private var openMode: FeedOpenMode?
     @State private var marksReadOnOpen: Bool?
     @State private var allBookmarks: [Article] = []
+    @State private var originalArticleIDs: Set<Int64> = []
     @State private var selectedArticleIDs: Set<Int64> = []
     @State private var hasInitialized = false
     @FocusState private var isNameFieldFocused: Bool
@@ -70,6 +71,7 @@ struct BookmarkFolderEditSheet: View {
                              ? String(localized: "FolderEdit.Title.Edit", table: "Articles")
                              : String(localized: "FolderEdit.Title.New", table: "Articles"))
             .inlineNavigationTitle()
+            .disabled(!hasInitialized)
             .compatibleSoftScrollEdgeEffectStyle()
             .sheetActions {
                 Button(role: .cancel) {
@@ -79,10 +81,10 @@ struct BookmarkFolderEditSheet: View {
                 Button(role: .confirm) {
                     save()
                 }
-                .disabled(!canSave)
+                .disabled(!canSave || !hasInitialized)
             }
-            .onAppear {
-                initializeIfNeeded()
+            .task {
+                await initializeIfNeeded()
             }
         }
     }
@@ -148,25 +150,33 @@ struct BookmarkFolderEditSheet: View {
         .buttonStyle(.plain)
     }
 
-    private func initializeIfNeeded() {
+    private func initializeIfNeeded() async {
         guard !hasInitialized else { return }
-        hasInitialized = true
         if let folder {
-            allBookmarks = (try? DatabaseManager.shared.bookmarkedArticles()) ?? []
+            let database = feedManager.database
+            guard let (bookmarks, members) = await DatabaseManager.retryRead({
+                try (database.bookmarkedArticles(), database.articleIDs(inFolderID: folder.id))
+            }), !Task.isCancelled else { return }
+            allBookmarks = bookmarks
             name = folder.name
             selectedIcon = folder.icon
             openMode = folder.openMode
             marksReadOnOpen = folder.marksReadOnOpen
-            selectedArticleIDs = feedManager.bookmarkFolderArticleIDs(folder)
+            originalArticleIDs = Set(members)
+            selectedArticleIDs = originalArticleIDs
         } else {
             isNameFieldFocused = true
         }
+        hasInitialized = true
     }
 
     private func save() {
+        guard hasInitialized else { return }
         let trimmedName = name.trimmingCharacters(in: .whitespaces)
         if let folder {
-            feedManager.setBookmarkFolderMembership(folder, articleIDs: selectedArticleIDs)
+            if selectedArticleIDs != originalArticleIDs {
+                feedManager.setBookmarkFolderMembership(folder, articleIDs: selectedArticleIDs)
+            }
             feedManager.updateBookmarkFolder(folder, name: trimmedName, icon: selectedIcon)
             feedManager.updateBookmarkFolderReadingOptions(
                 folder,

@@ -3,8 +3,9 @@ import Foundation
 
 public nonisolated extension DatabaseManager {
 
-    func contentOverride(forFeedID fid: Int64) throws -> ContentOverride? {
-        guard let row = try database.pluck(contentOverrides.filter(coFeedID == fid)) else {
+    func contentOverride(forFeedID fid: Int64, forSync: Bool = false) throws -> ContentOverride? {
+        let connection = forSync ? database : readDatabase
+        guard let row = try connection.pluck(contentOverrides.filter(coFeedID == fid)) else {
             return nil
         }
         return rowToContentOverride(row)

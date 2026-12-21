@@ -13,12 +13,12 @@ public nonisolated extension DatabaseManager {
         ).map { $0[ruleValue] }
     }
 
-    func allRules(forFeedID feedID: Int64) throws -> [String: [String]] {
+    func allRules(forFeedID feedID: Int64, forWrite: Bool = false) throws -> [String: [String]] {
         var result: [String: [String]] = [:]
         let query = feedRules
             .filter(ruleFeedID == feedID)
             .order(ruleValue.asc)
-        for row in try readDatabase.rows(query) {
+        for row in try (forWrite ? database : readDatabase).rows(query) {
             result[row[ruleType], default: []].append(row[ruleValue])
         }
         return result

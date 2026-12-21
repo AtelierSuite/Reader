@@ -50,20 +50,32 @@ nonisolated extension DatabaseManager {
     // MARK: - List Sync Metadata
 
     func listSyncID(forListID id: Int64) -> String? {
-        guard let row = try? database.pluck(lists.filter(listID == id).select(listSyncID)) else { return nil }
-        return (try? row.get(listSyncID)) ?? nil
+        (try? readListSyncID(forListID: id))
+    }
+
+    func readListSyncID(forListID id: Int64) throws -> String? {
+        guard let row = try database.pluck(lists.filter(listID == id).select(listSyncID)) else { return nil }
+        return try row.get(listSyncID)
     }
 
     func localListID(bySyncID syncID: String) -> Int64? {
-        guard let row = try? database.pluck(lists.filter(listSyncID == syncID).select(listID)) else { return nil }
+        (try? readLocalListID(bySyncID: syncID))
+    }
+
+    func readLocalListID(bySyncID syncID: String) throws -> Int64? {
+        guard let row = try database.pluck(lists.filter(listSyncID == syncID).select(listID)) else { return nil }
         return row[listID]
     }
 
     func listAwaitsFirstSync(listID id: Int64) -> Bool {
-        guard let row = try? database.pluck(lists.filter(listID == id).select(listAwaitsFirstSync)) else {
+        (try? readListAwaitsFirstSync(listID: id)) ?? false
+    }
+
+    func readListAwaitsFirstSync(listID id: Int64) throws -> Bool {
+        guard let row = try database.pluck(lists.filter(listID == id).select(listAwaitsFirstSync)) else {
             return false
         }
-        return (try? row.get(listAwaitsFirstSync)) ?? false
+        return try row.get(listAwaitsFirstSync)
     }
 
     func setListUserModifiedAt(listID id: Int64, date: Date) throws {
@@ -71,8 +83,12 @@ nonisolated extension DatabaseManager {
     }
 
     func listUserModifiedAt(syncID: String) -> Date? {
-        guard let row = try? database.pluck(lists.filter(listSyncID == syncID).select(listUserModifiedAt)),
-              let timestamp = try? row.get(listUserModifiedAt) else { return nil }
+        (try? readListUserModifiedAt(syncID: syncID))
+    }
+
+    func readListUserModifiedAt(syncID: String) throws -> Date? {
+        guard let row = try database.pluck(lists.filter(listSyncID == syncID).select(listUserModifiedAt)),
+              let timestamp = try row.get(listUserModifiedAt) else { return nil }
         return Date(timeIntervalSince1970: timestamp)
     }
 
@@ -82,7 +98,7 @@ nonisolated extension DatabaseManager {
             .map { (id: $0[listID], name: $0[listName]) }
         for unsyncedList in unsyncedLists {
             let preSyncID = Self.preSyncListSyncID(forName: unsyncedList.name)
-            let isPreSyncIDTaken = localListID(bySyncID: preSyncID) != nil
+            let isPreSyncIDTaken = try readLocalListID(bySyncID: preSyncID) != nil
             let newSyncID = isPreSyncIDTaken ? Self.newListSyncID() : preSyncID
             try database.run(lists.filter(listID == unsyncedList.id).update(
                 listSyncID <- newSyncID,
@@ -103,7 +119,7 @@ nonisolated extension DatabaseManager {
     func syncedList(bySyncID syncID: String) throws -> SyncedList? {
         guard let row = try database.pluck(lists.filter(listSyncID == syncID)) else { return nil }
         let list = rowToList(row)
-        let rules = try allListRules(forListID: list.id)
+        let rules = try allListRules(forListID: list.id, forWrite: true)
         return SyncedList(
             syncID: syncID,
             name: list.name,
@@ -112,7 +128,7 @@ nonisolated extension DatabaseManager {
             sortOrder: list.sortOrder,
             memberFeedSyncIDs: try memberFeedSyncIDs(forListID: list.id, listSyncID: syncID),
             rules: rules.filter { Self.syncedListRuleTypes.contains($0.key) },
-            userModifiedAt: listUserModifiedAt(syncID: syncID)
+            userModifiedAt: try readListUserModifiedAt(syncID: syncID)
         )
     }
 
@@ -121,7 +137,7 @@ nonisolated extension DatabaseManager {
     /// Local members plus remote members whose feeds haven't arrived yet, so
     /// re-uploading a list never drops members this device can't see.
     func memberFeedSyncIDs(forListID id: Int64, listSyncID syncID: String?) throws -> [String] {
-        let localFeedIDs = try feedIDs(forListID: id)
+        let localFeedIDs = try feedIDs(forListID: id, forWrite: true)
         var memberSyncIDs = Set(try database.rows(
             feeds.filter(localFeedIDs.contains(feedID)).select(feedSyncID)
         ).compactMap { (try? $0.get(feedSyncID)) ?? nil })

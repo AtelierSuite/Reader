@@ -97,10 +97,9 @@ struct BookmarkFolderArticlesView: View {
 
     private func reloadArticles() async {
         let folderID = folder.id
-        let loaded = await Task.detached {
-            (try? DatabaseManager.shared.bookmarkedArticles(inFolderID: folderID)) ?? []
-        }.value
-        if Task.isCancelled { return }
+        guard let loaded = await DatabaseManager.retryRead({
+            try DatabaseManager.shared.bookmarkedArticles(inFolderID: folderID)
+        }), !Task.isCancelled else { return }
         articles = loaded
         articleIDs = loaded.map(\.id)
     }

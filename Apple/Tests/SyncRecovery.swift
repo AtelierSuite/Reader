@@ -52,24 +52,22 @@ do {
 } catch is CancellationError {}
 try check(reopened.feed(byID: feedID) != nil)
 try check(reopened.allSyncTombstoneIDs().isEmpty)
-let cleanup = DispatchSemaphore(value: 0)
-Task.detached {
+await Task.detached {
     withUnsafeCurrentTask { $0?.cancel() }
     do {
         _ = try reopened.deleteItemsAndQueueStatusDeletions(olderThan: nil, includeBookmarks: true, keeping: [])
         preconditionFailure("Cancelled cleanup committed")
     } catch is CancellationError {
-        cleanup.signal()
+        return
     } catch {
         preconditionFailure("Unexpected cleanup error: \(error)")
     }
-}
-check(cleanup.wait(timeout: .now() + 5) == .success)
+}.value
 try check(database.itemStatus(byStatusSyncID: statusID)?.isBookmarked == true)
-check(database.syncTombstoneIDs(withPrefix: "status.", limit: 5).isEmpty)
+try check(database.syncTombstoneIDs(withPrefix: "status.", limit: 5).isEmpty)
 try check(reopened.deleteItemsAndQueueStatusDeletions(olderThan: nil, includeBookmarks: true, keeping: []) == [statusID])
-check(database.syncTombstoneIDs(withPrefix: "status.", limit: 5) == [statusID])
-check(database.syncTombstoneIDs(withPrefix: "status.", limit: 5, excluding: [statusID]).isEmpty)
+try check(database.syncTombstoneIDs(withPrefix: "status.", limit: 5) == [statusID])
+try check(database.syncTombstoneIDs(withPrefix: "status.", limit: 5, excluding: [statusID]).isEmpty)
 try reopened.deleteFeed(id: feedID, recordDeletion: true)
 try check(database.allSyncTombstoneIDs() == [feedSyncID])
 
@@ -78,13 +76,10 @@ let remote = CKRecord(recordType: "Feed", recordID: CloudSyncEngine.recordID(for
 remote["url"] = "https://example.org/remote"
 remote["title"] = "Remote"
 remote["userModifiedAt"] = Date()
-let completed = DispatchSemaphore(value: 0)
-Task.detached {
+await Task.detached {
     withUnsafeCurrentTask { $0?.cancel() }
     check(!engine.receiveChanges(records: [remote], deletions: []))
-    completed.signal()
-}
-check(completed.wait(timeout: .now() + 5) == .success)
+}.value
 try check(database.oldestDownload() != nil)
 try check(database.feed(bySyncID: "remote") == nil)
 let relaunched = CloudSyncEngine(database: database)
@@ -187,16 +182,7 @@ func checkConflictRecovery() async throws {
     }
 }
 
-let recoveryCompleted = DispatchSemaphore(value: 0)
-Task.detached {
-    do {
-        try await checkConflictRecovery()
-    } catch {
-        preconditionFailure("Conflict recovery failed: \(error)")
-    }
-    recoveryCompleted.signal()
-}
-check(recoveryCompleted.wait(timeout: .now() + 5) == .success)
+try await checkConflictRecovery()
 
 @MainActor
 func checkQuickAccessRecovery() throws {
@@ -220,11 +206,31 @@ func checkQuickAccessRecovery() throws {
     relaunched.setHidden(false, for: .bookmarks)
     let restored = TodayQuickAccessPreferences(database: upgraded, defaults: defaults)
     check(restored.visible(items) == [.allContent, .bookmarks])
+    check(sqlite3_exec(writer, "BEGIN EXCLUSIVE", nil, nil, nil) == SQLITE_OK)
+    let interrupted = TodayQuickAccessPreferences(database: upgraded, defaults: defaults)
+    defaults.removePersistentDomain(forName: suite)
+    let uncached = TodayQuickAccessPreferences(database: upgraded, defaults: defaults)
+    check(interrupted.visible(items) == [.allContent, .bookmarks])
+    check(sqlite3_exec(writer, "ROLLBACK", nil, nil, nil) == SQLITE_OK)
+    uncached.retryIfNeeded()
+    check(uncached.visible(items) == [.allContent, .bookmarks])
     restored.reset()
+    interrupted.retryIfNeeded()
+    check(interrupted.visible(items) == items)
     try check(upgraded.todayQuickAccessSettings() == .empty)
+
+    let legacy = try DatabaseManager(testDatabaseURL: location.appendingPathExtension("legacy"))
+    defer { try? FileManager.default.removeItem(at: location.appendingPathExtension("legacy")) }
+    try legacy.saveTodayQuickAccessSettings(.init(order: ["bookmarks", "following"], hiddenIDs: ["section.note"]))
+    let stale = TodayQuickAccessPreferences(database: legacy, defaults: defaults)
+    try legacy.saveTodayQuickAccessSettings(.init(order: ["following", "bookmarks"], hiddenIDs: ["section.dmm"]))
+    stale.setHidden(true, for: .analytics)
+    try check(legacy.todayQuickAccessSettings() == .init(
+        order: ["following", "bookmarks"], hiddenIDs: ["section.dmm", "analytics"]
+    ))
 }
 
-try MainActor.assumeIsolated { try checkQuickAccessRecovery() }
+try checkQuickAccessRecovery()
 
 @MainActor
 func checkQuickAccessSync() throws {
@@ -291,5 +297,149 @@ func checkQuickAccessSync() throws {
     try check(phone.todayQuickAccessSettings().hiddenIDs.contains(itemID))
 }
 
-try MainActor.assumeIsolated { try checkQuickAccessSync() }
+try checkQuickAccessSync()
+func checkInterruptedSyncReads() throws {
+    check(upgraded.fixup())
+    check(upgraded.fixup())
+    try upgraded.setSyncEngineStateData([(key: CloudSyncEngine.engineStateKey, data: Data("invalid".utf8))])
+    try check(uploader.loadEngineState() == nil)
+    check(uploader.rememberFailedSaves(["keep"]))
+    let saved = try upgraded.readSyncEngineStateData(forKey: CloudSyncEngine.failedSavesKey)
+    check(saved != nil)
+    executeFixture("ALTER TABLE sync_state RENAME TO unavailable_state")
+    do {
+        _ = try uploader.loadEngineState()
+        check(false)
+    } catch {}
+    check(!uploader.rememberFailedSaves(["blocked"]))
+    uploader.forgetFailedSaves(["keep"])
+    executeFixture("ALTER TABLE unavailable_state RENAME TO sync_state")
+    try check(upgraded.readSyncEngineStateData(forKey: CloudSyncEngine.failedSavesKey) == saved)
+    executeFixture("""
+        CREATE TRIGGER block_state BEFORE INSERT ON sync_state
+        BEGIN SELECT RAISE(ABORT, 'unavailable'); END;
+        """)
+    check(!uploader.rememberFailedSaves(["blocked"]))
+    executeFixture("DROP TRIGGER block_state")
+    try check(upgraded.readSyncEngineStateData(forKey: CloudSyncEngine.failedSavesKey) == saved)
+    executeFixture("ALTER TABLE sync_tombstones RENAME TO unavailable_tombstones")
+    do {
+        _ = try upgraded.syncTombstoneIDs(withPrefix: "status.", limit: 5)
+        check(false)
+    } catch {}
+    executeFixture("ALTER TABLE unavailable_tombstones RENAME TO sync_tombstones")
+    executeFixture("ALTER TABLE lists RENAME TO unavailable_lists")
+    do {
+        _ = try upgraded.readLocalListID(bySyncID: legacyID)
+        check(false)
+    } catch {}
+    executeFixture("ALTER TABLE unavailable_lists RENAME TO lists")
+    try check(upgraded.readLocalListID(bySyncID: legacyID) == listID)
+}
+
+try checkInterruptedSyncReads()
+
+func checkFailedSaveRecovery() throws {
+    let key = CloudSyncEngine.failedSavesKey
+    let invalid = Data("invalid".utf8)
+    try upgraded.setSyncEngineStateData([(key: key, data: invalid)])
+    check(uploader.rememberFailedSaves(["recovered"]))
+    try check(upgraded.readSyncEngineStateData(forKey: key + ".corrupt") == invalid)
+    let recovered = try upgraded.readSyncEngineStateData(forKey: key)!
+    try check(JSONDecoder().decode([String].self, from: recovered) == ["recovered"])
+    let full = try JSONEncoder().encode((0..<CloudSyncEngine.maxRememberedFailedSaves).map(String.init))
+    try upgraded.setSyncEngineStateData([(key: key, data: full)])
+    try check(!upgraded.pendingUploadIDs().contains(legacyID))
+    check(uploader.rememberFailedSaves([legacyID]))
+    try check(upgraded.pendingUploadIDs().contains(legacyID))
+    try check(upgraded.readSyncEngineStateData(forKey: key) == full)
+}
+
+try checkFailedSaveRecovery()
+
+func checkInitialSyncRecovery() {
+    let suite = UUID().uuidString
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    var request = InitialSyncRequest(defaults: defaults)
+    let first = request.begin(rebuildStatuses: false)
+    check(InitialSyncRequest(defaults: defaults).rebuildStatuses == false)
+    let second = request.begin(rebuildStatuses: true)
+    request.complete(first.generation)
+    request.invalidate()
+    request.complete(second.generation)
+    var resumed = InitialSyncRequest(defaults: defaults)
+    check(resumed.rebuildStatuses == true)
+    let retry = resumed.begin(rebuildStatuses: false)
+    check(retry.rebuild)
+    resumed.complete(retry.generation)
+    check(InitialSyncRequest(defaults: defaults).rebuildStatuses == nil)
+}
+
+checkInitialSyncRecovery()
+
+func checkStatusRollback() throws {
+    let url = "https://example.org/status-rollback"
+    let identifier = CloudSyncEngine.itemStatusSyncID(forURL: url)
+    _ = try upgraded.insertArticles(feedID: localID, articles: [.init(title: "Rollback", url: url, data: .init())])
+    try upgraded.insertSyncTombstone(syncID: identifier)
+    executeFixture("""
+        CREATE TRIGGER block_deletion BEFORE DELETE ON sync_tombstones
+        BEGIN SELECT RAISE(ABORT, 'unavailable'); END;
+        """)
+    do {
+        try upgraded.writeBatch {
+            try upgraded.setItemStatusSyncIDs([(url, identifier)])
+            try upgraded.removeSyncTombstones(syncIDs: [identifier])
+        }
+        check(false)
+    } catch {}
+    executeFixture("DROP TRIGGER block_deletion")
+    try check(upgraded.itemStatus(byStatusSyncID: identifier) == nil)
+    try check(upgraded.readHasSyncTombstone(syncID: identifier))
+}
+
+try checkStatusRollback()
+
+let absent: String?? = await DatabaseManager.retryRead { nil as String? }
+check(absent != nil && absent! == nil)
+let cancelled = await Task {
+    await DatabaseManager.retryRead {
+        withUnsafeCurrentTask { $0?.cancel() }
+        return 1
+    }
+}.value
+check(cancelled == nil)
+
+@MainActor
+func checkAutomaticRecovery() async throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let url = folder.appendingPathComponent("locked")
+    let store = try DatabaseManager(testDatabaseURL: url)
+    let suite = UUID().uuidString
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let original = TodayQuickAccessSettings(order: ["bookmarks", "following"], hiddenIDs: ["section.note"])
+    try store.saveTodayQuickAccessSettings(original)
+    var writer: OpaquePointer?
+    check(sqlite3_open(url.path, &writer) == SQLITE_OK)
+    defer { sqlite3_close(writer) }
+    check(sqlite3_exec(writer, "BEGIN EXCLUSIVE", nil, nil, nil) == SQLITE_OK)
+    let editor = TodayQuickAccessPreferences(database: store, defaults: defaults)
+    editor.setHidden(true, for: .analytics)
+    try await Task.sleep(for: .milliseconds(1250))
+    check(sqlite3_exec(writer, "ROLLBACK", nil, nil, nil) == SQLITE_OK)
+    for _ in 0..<50 {
+        if editor.isHidden(.feedSection(.note)) { break }
+        try await Task.sleep(for: .milliseconds(100))
+    }
+    check(editor.isHidden(.feedSection(.note)))
+    try check(store.todayQuickAccessSettings() == .init(
+        order: original.order, hiddenIDs: original.hiddenIDs.union(["analytics"])
+    ))
+}
+
+try await checkAutomaticRecovery()
 print("Sync recovery checks passed")

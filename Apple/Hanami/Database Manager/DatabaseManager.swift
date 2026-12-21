@@ -5,6 +5,24 @@ public nonisolated final class DatabaseManager: @unchecked Sendable {
 
     public static let shared = DatabaseManager()
 
+    @concurrent public static func retryRead<Value: Sendable>(
+        _ read: @escaping @Sendable () throws -> Value
+    ) async -> Value? {
+        for delay in [0, 150, 300, 1000, 3000, 6000] {
+            if delay > 0 { try? await Task.sleep(for: .milliseconds(delay)) }
+            guard !Task.isCancelled else { return nil }
+            do {
+                let result = try read()
+                return Task.isCancelled ? nil : result
+            } catch is CancellationError {
+                return nil
+            } catch {
+                log("DatabaseManager", "Read failed: \(error)")
+            }
+        }
+        return nil
+    }
+
     public static let databasePath: String = {
         AppGroup.storageURL.appendingPathComponent("Sakura.feeds").path
     }()
@@ -208,8 +226,7 @@ public nonisolated final class DatabaseManager: @unchecked Sendable {
         let current = "\(version).\(build)"
         let defaults = Self.versionGateDefaults
         let stored = defaults.string(forKey: "App.DatabaseVersion")
-        if current != stored {
-            fixup()
+        if current != stored, fixup() {
             defaults.set(current, forKey: "App.DatabaseVersion")
         }
     }

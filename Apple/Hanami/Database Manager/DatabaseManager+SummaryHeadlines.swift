@@ -103,7 +103,7 @@ public nonisolated extension DatabaseManager {
         let stored = defaults.object(forKey: key) as? Int
         let current = HeadlineSummarizer.promptVersion
         guard stored != current else { return }
-        _ = try? database.run(summaryHeadlines.delete())
+        guard (try? database.run(summaryHeadlines.delete())) != nil else { return }
         defaults.set(current, forKey: key)
     }
 
