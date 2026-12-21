@@ -8,20 +8,20 @@ extension FeedManager {
         database: DatabaseManager,
         muted: Set<Int64>,
         requireUnread: Bool
-    ) -> [ArticleIDEntry] {
-        let rulesByFeed = allFilterRules(database: database).filter { !muted.contains($0.key) }
+    ) throws -> [ArticleIDEntry] {
+        let rulesByFeed = try readFilterRules(database: database).filter { !muted.contains($0.key) }
         guard !rulesByFeed.isEmpty else {
-            return (try? database.articleIDEntries(
+            return try database.articleIDEntries(
                 excludingFeedIDs: muted,
                 requireUnread: requireUnread,
                 limit: FeedManager.maximumPreloadedEntries
-            )) ?? []
+            )
         }
-        let raw = (try? database.allArticlesList(
+        let raw = try database.allArticlesList(
             excludingFeedIDs: muted,
             requireUnread: requireUnread,
             limit: FeedManager.maximumPreloadedEntries
-        )) ?? []
+        )
         return idEntries(from: applyAllRules(raw, rulesByFeed: rulesByFeed))
     }
 
@@ -46,17 +46,17 @@ extension FeedManager {
         database: DatabaseManager,
         feedIDs: [Int64],
         requireUnread: Bool
-    ) -> [ArticleIDEntry] {
+    ) throws -> [ArticleIDEntry] {
         guard !feedIDs.isEmpty else { return [] }
-        let rulesByFeed = rules(for: feedIDs, database: database)
+        let rulesByFeed = try rules(for: feedIDs, database: database)
         guard !rulesByFeed.isEmpty else {
-            return (try? database.articleIDEntries(feedIDs: feedIDs, requireUnread: requireUnread)) ?? []
+            return try database.articleIDEntries(feedIDs: feedIDs, requireUnread: requireUnread)
         }
-        let raw = (try? database.articlesList(
+        let raw = try database.articlesList(
             forFeedIDs: feedIDs,
             limit: Int.max,
             requireUnread: requireUnread
-        )) ?? []
+        )
         return idEntries(from: applyAllRules(raw, rulesByFeed: rulesByFeed))
     }
 
@@ -65,18 +65,18 @@ extension FeedManager {
         feedIDs: [Int64],
         listID: Int64,
         requireUnread: Bool
-    ) -> [ArticleIDEntry] {
+    ) throws -> [ArticleIDEntry] {
         guard !feedIDs.isEmpty else { return [] }
-        let rulesByFeed = rules(for: feedIDs, database: database)
-        let listRules = listFilterRules(listID: listID, database: database)
+        let rulesByFeed = try rules(for: feedIDs, database: database)
+        let listRules = try FeedFilterRules(grouped: database.allListRules(forListID: listID))
         guard !rulesByFeed.isEmpty || !listRules.isEmpty else {
-            return (try? database.articleIDEntries(feedIDs: feedIDs, requireUnread: requireUnread)) ?? []
+            return try database.articleIDEntries(feedIDs: feedIDs, requireUnread: requireUnread)
         }
-        let raw = (try? database.articlesList(
+        let raw = try database.articlesList(
             forFeedIDs: feedIDs,
             limit: Int.max,
             requireUnread: requireUnread
-        )) ?? []
+        )
         let listed = applyRules(applyAllRules(raw, rulesByFeed: rulesByFeed), rules: listRules)
         return idEntries(from: listed)
     }
@@ -86,22 +86,22 @@ extension FeedManager {
         topic: String,
         muted: Set<Int64>,
         requireUnread: Bool
-    ) -> [ArticleIDEntry] {
-        let ids = (try? database.articleIDs(
+    ) throws -> [ArticleIDEntry] {
+        let ids = try database.articleIDs(
             forEntity: topic,
             types: ["organization", "place"]
-        )) ?? []
+        )
         guard !ids.isEmpty else { return [] }
-        let rulesByFeed = allFilterRules(database: database).filter { !muted.contains($0.key) }
+        let rulesByFeed = try readFilterRules(database: database).filter { !muted.contains($0.key) }
         guard !rulesByFeed.isEmpty else {
-            return (try? database.articleIDEntries(
+            return try database.articleIDEntries(
                 ids: ids,
                 excludingFeedIDs: muted,
                 requireUnread: requireUnread,
                 includingExternal: true
-            )) ?? []
+            )
         }
-        let raw = (try? database.articlesList(withIDs: ids)) ?? []
+        let raw = try database.articlesList(withIDs: ids)
         var pool = applyAllRules(raw, rulesByFeed: rulesByFeed)
         if !muted.isEmpty {
             pool = pool.filter { !muted.contains($0.feedID) }
@@ -115,9 +115,9 @@ extension FeedManager {
     private nonisolated static func rules(
         for feedIDs: [Int64],
         database: DatabaseManager
-    ) -> [Int64: FeedFilterRules] {
+    ) throws -> [Int64: FeedFilterRules] {
         let feedIDSet = Set(feedIDs)
-        return allFilterRules(database: database).filter { feedIDSet.contains($0.key) }
+        return try readFilterRules(database: database).filter { feedIDSet.contains($0.key) }
     }
 
     private nonisolated static func idEntries(from articles: [Article]) -> [ArticleIDEntry] {

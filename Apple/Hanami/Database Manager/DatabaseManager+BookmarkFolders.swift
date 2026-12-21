@@ -18,7 +18,7 @@ public nonisolated extension DatabaseManager {
     }
 
     func allBookmarkFolders() throws -> [BookmarkFolder] {
-        try database.rows(
+        try readDatabase.rows(
             bookmarkFolders.order(bookmarkFolderSortOrder.asc, bookmarkFolderName.asc)
         ).map(rowToBookmarkFolder)
     }
@@ -137,24 +137,24 @@ public nonisolated extension DatabaseManager {
         let query = articles
             .filter(ids.contains(articleID) && articleIsBookmarked == true)
             .order(articlePublishedDate.desc)
-        return try database.rows(query).map(rowToArticle)
+        return try readDatabase.rows(query).map(rowToArticle)
     }
 
     func unorganizedBookmarkedArticles() throws -> [Article] {
-        let organizedIDs = try database.rows(
+        let organizedIDs = try readDatabase.rows(
             bookmarkFolderItems.select(bookmarkFolderItemArticleID)
         ).map { $0[bookmarkFolderItemArticleID] }
         var query = articles.filter(articleIsBookmarked == true)
         if !organizedIDs.isEmpty {
             query = query.filter(!organizedIDs.contains(articleID))
         }
-        return try database.rows(query.order(articlePublishedDate.desc)).map(rowToArticle)
+        return try readDatabase.rows(query.order(articlePublishedDate.desc)).map(rowToArticle)
     }
 
     func bookmarkCount(inFolderID fid: Int64) throws -> Int {
         let ids = try articleIDs(inFolderID: fid)
         guard !ids.isEmpty else { return 0 }
-        return try database.scalar(
+        return try readDatabase.scalar(
             articles.filter(ids.contains(articleID) && articleIsBookmarked == true).count
         )
     }
@@ -167,7 +167,7 @@ public nonisolated extension DatabaseManager {
             JOIN articles ON articles.id = items.article_id
             WHERE articles.is_bookmarked = 1 GROUP BY items.folder_id
             """
-        for row in try database.rows(query) {
+        for row in try readDatabase.rows(query) {
             if let folderID = row[0] as? Int64, let count = row[1] as? Int64 {
                 counts[folderID] = Int(count)
             }
@@ -185,7 +185,7 @@ public nonisolated extension DatabaseManager {
             .order(articlePublishedDate.desc)
             .limit(limit)
             .select(articleImageURL)
-        return try database.rows(query).compactMap { $0[articleImageURL] }
+        return try readDatabase.rows(query).compactMap { $0[articleImageURL] }
     }
 
     /// Drops folder links whose article was deleted or is no longer bookmarked.

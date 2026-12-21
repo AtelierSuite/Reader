@@ -15,6 +15,7 @@ public extension FeedManager {
         skipImageFetch: Bool,
         skipImagePreload: Bool
     ) async -> Int {
+        guard !failedBackgroundLoad else { return 1 }
         let cooldownRaw = UserDefaults.standard.string(forKey: "BackgroundRefresh.Cooldown")
         let cooldownSeconds = (cooldownRaw.flatMap(FeedRefreshCooldown.init(rawValue:)) ?? .fiveMinutes).seconds
         let candidates = feeds.filter {

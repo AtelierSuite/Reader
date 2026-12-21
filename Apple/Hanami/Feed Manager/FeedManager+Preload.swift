@@ -13,9 +13,9 @@ public extension FeedManager {
 
     func preloadedArticleEntries(requireUnread: Bool = false) -> [ArticleIDEntry] {
         _ = dataRevision
-        return Self.computeAllPreloadedEntries(
+        return (try? Self.computeAllPreloadedEntries(
             database: database, muted: mutedFeedIDs, requireUnread: requireUnread
-        )
+        )) ?? []
     }
 
     // MARK: - Feed
@@ -35,9 +35,9 @@ public extension FeedManager {
         let sectionFeedIDs = feeds
             .filter { $0.feedSection == section && !muted.contains($0.id) }
             .map(\.id)
-        return Self.computeSectionPreloadedEntries(
+        return (try? Self.computeSectionPreloadedEntries(
             database: database, feedIDs: sectionFeedIDs, requireUnread: requireUnread
-        )
+        )) ?? []
     }
 
     // MARK: - List
@@ -47,10 +47,10 @@ public extension FeedManager {
     /// authors) and per-list rules still apply.
     func preloadedArticleEntries(for list: FeedList, requireUnread: Bool = false) -> [ArticleIDEntry] {
         _ = dataRevision
-        return Self.computeListPreloadedEntries(
+        return (try? Self.computeListPreloadedEntries(
             database: database, feedIDs: Array(feedIDs(for: list)),
             listID: list.id, requireUnread: requireUnread
-        )
+        )) ?? []
     }
 
     // MARK: - Topic
@@ -60,9 +60,9 @@ public extension FeedManager {
     /// still apply.
     func preloadedArticleEntries(forTopic topic: String, requireUnread: Bool = false) -> [ArticleIDEntry] {
         _ = dataRevision
-        return Self.computeTopicPreloadedEntries(
+        return (try? Self.computeTopicPreloadedEntries(
             database: database, topic: topic, muted: mutedFeedIDs, requireUnread: requireUnread
-        )
+        )) ?? []
     }
 
     // MARK: - Materialization
@@ -94,11 +94,11 @@ public extension FeedManager {
     func preloadedArticleEntriesAsync(requireUnread: Bool = false) async -> [ArticleIDEntry] {
         let database = self.database
         let muted = mutedFeedIDs
-        return await Task.detached {
-            FeedManager.computeAllPreloadedEntries(
+        return await Self.readPreload {
+            try FeedManager.computeAllPreloadedEntries(
                 database: database, muted: muted, requireUnread: requireUnread
             )
-        }.value
+        }
     }
 
     func preloadedArticleEntriesAsync(
@@ -117,17 +117,7 @@ public extension FeedManager {
     private nonisolated static func readPreload<Row: Sendable>(
         _ read: @Sendable @escaping () throws -> [Row]
     ) async -> [Row] {
-        for attempt in 0...2 {
-            guard !Task.isCancelled else { return [] }
-            do {
-                return try await Task.detached(operation: read).value
-            } catch {
-                log("FeedManager", "Preload failed: \(error)")
-                guard attempt < 2 else { break }
-                try? await Task.sleep(for: .milliseconds(150 * (attempt + 1)))
-            }
-        }
-        return []
+        await DatabaseManager.retryRead(read) ?? []
     }
 
     func preloadedArticleEntriesAsync(
@@ -139,11 +129,11 @@ public extension FeedManager {
         let sectionFeedIDs = feeds
             .filter { $0.feedSection == section && !muted.contains($0.id) }
             .map(\.id)
-        return await Task.detached {
-            FeedManager.computeSectionPreloadedEntries(
+        return await Self.readPreload {
+            try FeedManager.computeSectionPreloadedEntries(
                 database: database, feedIDs: sectionFeedIDs, requireUnread: requireUnread
             )
-        }.value
+        }
     }
 
     func preloadedArticleEntriesAsync(
@@ -153,12 +143,12 @@ public extension FeedManager {
         let database = self.database
         let listFeedIDs = Array(feedIDs(for: list))
         let listID = list.id
-        return await Task.detached {
-            FeedManager.computeListPreloadedEntries(
+        return await Self.readPreload {
+            try FeedManager.computeListPreloadedEntries(
                 database: database, feedIDs: listFeedIDs,
                 listID: listID, requireUnread: requireUnread
             )
-        }.value
+        }
     }
 
     func preloadedArticleEntriesAsync(
@@ -167,11 +157,11 @@ public extension FeedManager {
     ) async -> [ArticleIDEntry] {
         let database = self.database
         let muted = mutedFeedIDs
-        return await Task.detached {
-            FeedManager.computeTopicPreloadedEntries(
+        return await Self.readPreload {
+            try FeedManager.computeTopicPreloadedEntries(
                 database: database, topic: topic,
                 muted: muted, requireUnread: requireUnread
             )
-        }.value
+        }
     }
 }

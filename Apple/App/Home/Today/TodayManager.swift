@@ -56,8 +56,11 @@ final class TodayManager {
         loadEntities: Bool
     ) async {
         let database = DatabaseManager.shared
-        let articles = loadArticles(database: database, feeds: feeds, mutedFeedIDs: mutedFeedIDs)
-        let entityData = loadEntities ? Self.loadEntityData(database: database) : .empty
+        guard let (articles, entityData) = await DatabaseManager.retryRead({
+            let articles = try Self.loadArticles(database: database, feeds: feeds, mutedFeedIDs: mutedFeedIDs)
+            let entities = loadEntities ? try Self.loadEntityData(database: database) : .empty
+            return (articles, entities)
+        }), !Task.isCancelled else { return }
 
         await MainActor.run {
             let overriddenRecentContent = feedManager.applyContentOverrides(articles.recentContent)
@@ -70,33 +73,33 @@ final class TodayManager {
         }
     }
 
-    private nonisolated func loadArticles(
+    private nonisolated static func loadArticles(
         database: DatabaseManager,
         feeds: [Feed],
         mutedFeedIDs: Set<Int64>
-    ) -> TodayArticleData {
+    ) throws -> TodayArticleData {
         let podcastFeedIDs = feeds.filter { $0.isPodcast }.map { $0.id }
         let videoFeedIDs = feeds
             .filter { $0.isYouTubeFeed || $0.isVimeoFeed }
             .map { $0.id }
         return TodayArticleData(
-            recent: (try? database.recentlyAccessedArticles()) ?? [],
-            recentContent: Self.loadRecentContent(
+            recent: try database.recentlyAccessedArticles(),
+            recentContent: try Self.loadRecentContent(
                 database: database,
                 mutedFeedIDs: mutedFeedIDs,
                 limit: Self.recentContentLimit
             ),
-            bookmarks: (try? database.bookmarkedArticles()) ?? [],
-            podcastEpisodes: (try? database.articlesList(
+            bookmarks: try database.bookmarkedArticles(),
+            podcastEpisodes: try database.articlesList(
                 forFeedIDs: podcastFeedIDs,
                 limit: 20,
                 requireUnread: true
-            )) ?? [],
-            videoEpisodes: (try? database.articlesList(
+            ),
+            videoEpisodes: try database.articlesList(
                 forFeedIDs: videoFeedIDs,
                 limit: 20,
                 requireUnread: true
-            )) ?? []
+            )
         )
     }
 
@@ -104,13 +107,13 @@ final class TodayManager {
         database: DatabaseManager,
         mutedFeedIDs: Set<Int64>,
         limit: Int
-    ) -> [Article] {
-        let rulesByFeed = FeedManager.allFilterRules(database: database)
+    ) throws -> [Article] {
+        let rulesByFeed = try FeedManager.readFilterRules(database: database)
         var fetchLimit = max(limit * 4, 100)
         let maxIterations = 20
         var latestFallback: [Article] = []
         for iteration in 0..<maxIterations {
-            var allArticles = (try? database.allArticlesList(limit: fetchLimit)) ?? []
+            var allArticles = try database.allArticlesList(limit: fetchLimit)
             let fetchedCount = allArticles.count
             if !mutedFeedIDs.isEmpty {
                 allArticles = allArticles.filter { !mutedFeedIDs.contains($0.feedID) }
@@ -128,26 +131,26 @@ final class TodayManager {
         return latestFallback
     }
 
-    private nonisolated static func loadEntityData(database: DatabaseManager) -> DiscoverEntityData {
+    private nonisolated static func loadEntityData(database: DatabaseManager) throws -> DiscoverEntityData {
         let sevenDaysAgo = Date().addingTimeInterval(-7 * 24 * 3600)
-        let topTopics = (try? database.topEntities(
+        let topTopics = try database.topEntities(
             types: ["organization", "place"],
             since: sevenDaysAgo,
             limit: 50
-        )) ?? []
-        let topPeople = (try? database.topEntities(
+        )
+        let topPeople = try database.topEntities(
             type: "person",
             since: sevenDaysAgo,
             limit: 50
-        )) ?? []
+        )
 
         var sectionItems: [DiscoverEntitySection] = []
         for topic in topTopics.prefix(3) {
-            let articles = (try? database.articlesForEntity(
+            let articles = try database.articlesForEntity(
                 name: topic.name,
                 types: ["organization", "place"],
                 limit: 10
-            )) ?? []
+            )
             if !articles.isEmpty {
                 sectionItems.append(DiscoverEntitySection(
                     name: topic.name,
