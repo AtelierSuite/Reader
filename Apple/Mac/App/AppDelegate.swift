@@ -17,6 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, RefreshActions {
 
     func applicationDidBecomeActive(_ notification: Notification) {
         TodayQuickAccessPreferences.shared.retryIfNeeded()
+        registry.feedManager.retryPendingPagePreferences()
+        CloudSyncEngine.shared.resumeIfNeeded()
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {

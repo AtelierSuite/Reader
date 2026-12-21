@@ -88,6 +88,8 @@ struct SakuraRSSApp: App {
                 ) { _ in
                     AppSuspensionCoordinator.shared.appDidEnterForeground()
                     TodayQuickAccessPreferences.shared.retryIfNeeded()
+                    feedManager.retryPendingPagePreferences()
+                    CloudSyncEngine.shared.resumeIfNeeded()
                 }
                 .onReceive(
                     NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)

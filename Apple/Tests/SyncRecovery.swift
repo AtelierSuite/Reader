@@ -301,7 +301,9 @@ try checkQuickAccessSync()
 func checkInterruptedSyncReads() throws {
     check(upgraded.fixup())
     check(upgraded.fixup())
-    uploader.rememberFailedSaves(["keep"])
+    try upgraded.setSyncEngineStateData([(key: CloudSyncEngine.engineStateKey, data: Data("invalid".utf8))])
+    try check(uploader.loadEngineState() == nil)
+    check(uploader.rememberFailedSaves(["keep"]))
     let saved = try upgraded.readSyncEngineStateData(forKey: CloudSyncEngine.failedSavesKey)
     check(saved != nil)
     executeFixture("ALTER TABLE sync_state RENAME TO unavailable_state")
@@ -309,8 +311,16 @@ func checkInterruptedSyncReads() throws {
         _ = try uploader.loadEngineState()
         check(false)
     } catch {}
+    check(!uploader.rememberFailedSaves(["blocked"]))
     uploader.forgetFailedSaves(["keep"])
     executeFixture("ALTER TABLE unavailable_state RENAME TO sync_state")
+    try check(upgraded.readSyncEngineStateData(forKey: CloudSyncEngine.failedSavesKey) == saved)
+    executeFixture("""
+        CREATE TRIGGER block_state BEFORE INSERT ON sync_state
+        BEGIN SELECT RAISE(ABORT, 'unavailable'); END;
+        """)
+    check(!uploader.rememberFailedSaves(["blocked"]))
+    executeFixture("DROP TRIGGER block_state")
     try check(upgraded.readSyncEngineStateData(forKey: CloudSyncEngine.failedSavesKey) == saved)
     executeFixture("ALTER TABLE lists RENAME TO unavailable_lists")
     do {
@@ -322,6 +332,39 @@ func checkInterruptedSyncReads() throws {
 }
 
 try checkInterruptedSyncReads()
+
+func checkStatusRollback() throws {
+    let url = "https://example.org/status-rollback"
+    let identifier = CloudSyncEngine.itemStatusSyncID(forURL: url)
+    _ = try upgraded.insertArticles(feedID: localID, articles: [.init(title: "Rollback", url: url, data: .init())])
+    try upgraded.insertSyncTombstone(syncID: identifier)
+    executeFixture("""
+        CREATE TRIGGER block_deletion BEFORE DELETE ON sync_tombstones
+        BEGIN SELECT RAISE(ABORT, 'unavailable'); END;
+        """)
+    do {
+        try upgraded.writeBatch {
+            try upgraded.setItemStatusSyncIDs([(url, identifier)])
+            try upgraded.removeSyncTombstones(syncIDs: [identifier])
+        }
+        check(false)
+    } catch {}
+    executeFixture("DROP TRIGGER block_deletion")
+    try check(upgraded.itemStatus(byStatusSyncID: identifier) == nil)
+    try check(upgraded.readHasSyncTombstone(syncID: identifier))
+}
+
+try checkStatusRollback()
+
+let absent: String?? = await DatabaseManager.retryRead { nil as String? }
+check(absent != nil && absent! == nil)
+let cancelled = await Task {
+    await DatabaseManager.retryRead {
+        withUnsafeCurrentTask { $0?.cancel() }
+        return 1
+    }
+}.value
+check(cancelled == nil)
 
 @MainActor
 func checkAutomaticRecovery() async throws {

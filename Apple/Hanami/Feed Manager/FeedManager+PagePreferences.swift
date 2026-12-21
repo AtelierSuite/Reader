@@ -41,7 +41,7 @@ public extension FeedManager {
         UserDefaults.standard.dictionary(forKey: Self.pendingPageKey) as? [String: Bool] ?? [:]
     }
 
-    internal func retryPendingPagePreferences() {
+    func retryPendingPagePreferences() {
         let pending = pendingPagePreferences
         guard !pending.isEmpty else { return }
         do {

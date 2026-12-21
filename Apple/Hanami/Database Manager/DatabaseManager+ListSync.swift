@@ -119,7 +119,7 @@ nonisolated extension DatabaseManager {
     func syncedList(bySyncID syncID: String) throws -> SyncedList? {
         guard let row = try database.pluck(lists.filter(listSyncID == syncID)) else { return nil }
         let list = rowToList(row)
-        let rules = try allListRules(forListID: list.id)
+        let rules = try allListRules(forListID: list.id, forWrite: true)
         return SyncedList(
             syncID: syncID,
             name: list.name,
@@ -137,7 +137,7 @@ nonisolated extension DatabaseManager {
     /// Local members plus remote members whose feeds haven't arrived yet, so
     /// re-uploading a list never drops members this device can't see.
     func memberFeedSyncIDs(forListID id: Int64, listSyncID syncID: String?) throws -> [String] {
-        let localFeedIDs = try feedIDs(forListID: id)
+        let localFeedIDs = try feedIDs(forListID: id, forWrite: true)
         var memberSyncIDs = Set(try database.rows(
             feeds.filter(localFeedIDs.contains(feedID)).select(feedSyncID)
         ).compactMap { (try? $0.get(feedSyncID)) ?? nil })

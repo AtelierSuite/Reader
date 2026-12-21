@@ -25,7 +25,7 @@ public nonisolated struct FeedSyncedSettings: Sendable, Equatable {
 
     static func load(feedID: Int64, database: DatabaseManager) throws -> FeedSyncedSettings {
         let defaults = UserDefaults.standard
-        let storedRules = try database.allRules(forFeedID: feedID)
+        let storedRules = try database.allRules(forFeedID: feedID, forWrite: true)
         return FeedSyncedSettings(
             rules: storedRules.filter { ruleTypes.contains($0.key) },
             displayStyle: defaults.string(forKey: displayStyleKey(feedID: feedID)),

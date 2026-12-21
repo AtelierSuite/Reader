@@ -26,9 +26,9 @@ public nonisolated extension DatabaseManager {
         }
     }
 
-    func removeSyncTombstones(syncIDs: [String]) {
+    func removeSyncTombstones(syncIDs: [String]) throws {
         guard !syncIDs.isEmpty else { return }
-        _ = try? database.joinableTransaction {
+        try database.joinableTransaction {
             for chunk in syncIDs.chunked(into: Self.lookupChunkSize) {
                 _ = try database.run(syncTombstones.filter(chunk.contains(tombstoneSyncID)).delete())
             }

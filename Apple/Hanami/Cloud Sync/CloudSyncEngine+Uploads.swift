@@ -50,15 +50,11 @@ nonisolated extension CloudSyncEngine {
         return record
     }
 
-    func replayPendingUploads(on engine: CKSyncEngine) {
-        do {
-            let saves = try database.pendingUploadIDs() + database.pagePreferenceSyncIDsNeedingSync()
-            let deletions = try database.allSyncTombstoneIDs()
-            engine.state.add(pendingRecordZoneChanges: saves.map { .saveRecord(Self.recordID(for: $0)) })
-            engine.state.add(pendingRecordZoneChanges: deletions.map { .deleteRecord(Self.recordID(for: $0)) })
-        } catch {
-            log("CloudSyncEngine", "Cannot load pending changes: \(error)")
-        }
+    func replayPendingUploads(on engine: CKSyncEngine) throws {
+        let saves = try database.pendingUploadIDs() + database.pagePreferenceSyncIDsNeedingSync()
+        let deletions = try database.allSyncTombstoneIDs()
+        engine.state.add(pendingRecordZoneChanges: saves.map { .saveRecord(Self.recordID(for: $0)) })
+        engine.state.add(pendingRecordZoneChanges: deletions.map { .deleteRecord(Self.recordID(for: $0)) })
     }
 
     // CloudKit may round timestamps. Compare against the exact revision we submitted.

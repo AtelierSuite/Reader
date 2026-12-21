@@ -61,6 +61,9 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     private var underlyingEngine: CKSyncEngine?
     private var itemStatusEnqueueScheduled = false
     private var startupID: UUID?
+    private var needsReplay = false
+    private let statusQueueLock = NSLock()
+    private var statusRetryCount = 0
 
     var engine: CKSyncEngine? {
         engineLock.lock()
@@ -73,6 +76,24 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     }
 
     // MARK: - Lifecycle
+
+    public func resumeIfNeeded() {
+        guard Self.isEnabled, onRemoteChangesApplied != nil else { return }
+        guard let engine else {
+            start()
+            return
+        }
+        guard engineLock.withLock({ needsReplay }) else { return }
+        Task.detached(priority: .utility) { [weak self] in
+            guard let self else { return }
+            await withBackgroundActivity(reason: "iCloud sync recovery") {
+                guard self.engine === engine else { return }
+                self.replayLibraryChanges(on: engine)
+                self.enqueueDirtyItemStatuses()
+                self.enqueueItemStatusDeletions()
+            }
+        }
+    }
 
     public func startIfEnabled() {
         guard Self.isEnabled else { return }
@@ -154,7 +175,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
             log("CloudSyncEngine", "Discarded engine; stop() raced the startup")
             return
         }
-        replayDownloads()
+        let replayed = replayDownloads()
         if let initialChanges {
             enqueueInitialChanges(initialChanges, on: newEngine, rebuildStatuses: true)
         }
@@ -163,17 +184,33 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         catchUpListsIfNeeded(startedFresh: stateSerialization == nil)
         catchUpPagePreferencesIfNeeded(startedFresh: stateSerialization == nil)
         requeueFeedsAfterSchemaFixIfNeeded(on: newEngine, startedFresh: stateSerialization == nil)
-        retryFailedSaves(on: newEngine)
-        do {
-            try database.backfillQuickAccessSettings()
-        } catch {
-            log("CloudSyncEngine", "Cannot prepare Quick Access settings: \(error)")
-        }
-        replayPendingUploads(on: newEngine)
+        replayLibraryChanges(on: newEngine, downloaded: replayed)
         migrateItemStatusesIfNeeded()
         enqueueDirtyItemStatuses()
         enqueueItemStatusDeletions()
         log("CloudSyncEngine", "Started (fresh state: \(stateSerialization == nil))")
+    }
+
+    private func replayLibraryChanges(on engine: CKSyncEngine, downloaded: Bool? = nil) {
+        var failed = !(downloaded ?? replayDownloads())
+        do {
+            try retryFailedSaves(on: engine)
+        } catch {
+            failed = true
+        }
+        do {
+            try database.backfillQuickAccessSettings()
+        } catch {
+            failed = true
+        }
+        do {
+            try replayPendingUploads(on: engine)
+        } catch {
+            failed = true
+        }
+        engineLock.withLock {
+            if underlyingEngine === engine { needsReplay = failed }
+        }
     }
 
     func stop(clearingSyncMetadata: Bool) {
@@ -205,9 +242,14 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
             try enqueueInitialChanges(initialChanges(), on: engine, rebuildStatuses: rebuildStatuses)
         } catch {
             Task.detached(priority: .utility) { [weak self] in
-                guard let self, let changes = await DatabaseManager.retryRead({ try self.initialChanges() }),
-                      self.engine === engine else { return }
-                self.enqueueInitialChanges(changes, on: engine, rebuildStatuses: rebuildStatuses)
+                guard let self else { return }
+                await withBackgroundActivity(reason: "iCloud initial sync") {
+                    guard let changes = await DatabaseManager.retryRead({
+                        guard self.engine === engine else { throw CancellationError() }
+                        return try self.initialChanges()
+                    }), self.engine === engine else { return }
+                    self.enqueueInitialChanges(changes, on: engine, rebuildStatuses: rebuildStatuses)
+                }
             }
         }
     }
@@ -281,6 +323,8 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     }
 
     func enqueueDirtyItemStatuses() {
+        statusQueueLock.lock()
+        defer { statusQueueLock.unlock() }
         engineLock.lock()
         itemStatusEnqueueScheduled = false
         let engine = underlyingEngine
@@ -294,12 +338,26 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         let capacity = Self.maxItemStatusEnqueuePerPass - pending.count
         guard capacity > 0 else { return }
         let excluded = engineLock.withLock { deferredStatusIDs.union(pending) }
-        let dirty = (try? database.dirtyItemStatuses(limit: capacity, excluding: Array(excluded))) ?? []
-        guard !dirty.isEmpty else { return }
-        let syncIDs = dirty.map { (url: $0.url, syncID: Self.itemStatusSyncID(forURL: $0.url)) }
-        database.setItemStatusSyncIDs(syncIDs)
-        // A status that exists again must not be deleted by a queued clean-up.
-        database.removeSyncTombstones(syncIDs: syncIDs.map(\.syncID))
+        var syncIDs: [(url: String, syncID: String)] = []
+        do {
+            try database.writeBatch {
+                let dirty = try database.dirtyItemStatuses(limit: capacity, excluding: Array(excluded))
+                syncIDs = dirty.map { (url: $0.url, syncID: Self.itemStatusSyncID(forURL: $0.url)) }
+                try database.setItemStatusSyncIDs(syncIDs)
+                try database.removeSyncTombstones(syncIDs: syncIDs.map(\.syncID))
+            }
+        } catch {
+            if statusRetryCount < 5 {
+                statusRetryCount += 1
+                noteItemStatusChanged()
+            } else {
+                engineLock.withLock { needsReplay = true }
+            }
+            return
+        }
+        statusRetryCount = 0
+        guard !syncIDs.isEmpty else { return }
+        engine.state.remove(pendingRecordZoneChanges: syncIDs.map { .deleteRecord(Self.recordID(for: $0.syncID)) })
         let changes = syncIDs.map { CKSyncEngine.PendingRecordZoneChange.saveRecord(Self.recordID(for: $0.syncID)) }
         engine.state.add(pendingRecordZoneChanges: changes)
         log("CloudSyncEngine", "Enqueued \(changes.count) item statuses")
@@ -321,6 +379,8 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     }
 
     func enqueueItemStatusDeletions() {
+        statusQueueLock.lock()
+        defer { statusQueueLock.unlock() }
         guard let engine else { return }
         let isAlreadyDraining = engine.state.pendingRecordZoneChanges.contains { change in
             guard case .deleteRecord(let recordID) = change else { return false }
@@ -373,7 +433,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         do {
             try await Self.syncWithConflictRecovery {
                 guard self.engine === engine else { throw CancellationError() }
-                self.replayPendingUploads(on: engine)
+                try self.replayPendingUploads(on: engine)
                 self.enqueueDirtyItemStatuses()
                 self.enqueueItemStatusDeletions()
                 try await engine.sendChanges()
@@ -407,7 +467,12 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
 
     func loadEngineState() throws -> CKSyncEngine.State.Serialization? {
         guard let data = try database.readSyncEngineStateData(forKey: Self.engineStateKey) else { return nil }
-        return try JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: data)
+        do {
+            return try JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: data)
+        } catch {
+            log("CloudSyncEngine", "Rebuilding incompatible sync state: \(error)")
+            return nil
+        }
     }
 
     func persistEngineState(_ stateSerialization: CKSyncEngine.State.Serialization) {

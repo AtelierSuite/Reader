@@ -10,17 +10,18 @@ nonisolated extension CloudSyncEngine {
 
     // The engine drops a save once it fails for good (e.g. a schema the
     // server rejects), so failures are kept here and retried on every start.
-    func rememberFailedSaves(_ recordNames: [String]) {
-        guard !recordNames.isEmpty else { return }
+    @discardableResult
+    func rememberFailedSaves(_ recordNames: [String]) -> Bool {
+        guard !recordNames.isEmpty else { return true }
         Self.failedSavesLock.lock()
         defer { Self.failedSavesLock.unlock() }
-        guard var names = try? loadFailedSaves() else { return }
+        guard var names = try? loadFailedSaves() else { return false }
         names.formUnion(recordNames)
         guard names.count <= Self.maxRememberedFailedSaves else {
             log("CloudSyncEngine", "Failed save list full; not remembering \(recordNames.count) more")
-            return
+            return false
         }
-        storeFailedSaves(names)
+        return (try? storeFailedSaves(names)) != nil
     }
 
     func forgetFailedSaves(_ recordNames: [String]) {
@@ -32,16 +33,14 @@ nonisolated extension CloudSyncEngine {
         let before = names.count
         names.subtract(recordNames)
         if names.count != before {
-            storeFailedSaves(names)
+            try? storeFailedSaves(names)
         }
     }
 
-    func retryFailedSaves(on engine: CKSyncEngine) {
-        Self.failedSavesLock.lock()
-        let names = try? loadFailedSaves()
-        Self.failedSavesLock.unlock()
-        guard let names, !names.isEmpty,
-              let saves = try? names.filter({ try !database.readHasSyncTombstone(syncID: $0) }) else { return }
+    func retryFailedSaves(on engine: CKSyncEngine) throws {
+        let names = try Self.failedSavesLock.withLock { try loadFailedSaves() }
+        guard !names.isEmpty else { return }
+        let saves = try names.filter { try !database.readHasSyncTombstone(syncID: $0) }
         engine.state.add(pendingRecordZoneChanges: saves.map { .saveRecord(Self.recordID(for: $0)) })
         log("CloudSyncEngine", "Retrying \(saves.count) previously failed saves")
     }
@@ -62,8 +61,8 @@ nonisolated extension CloudSyncEngine {
         return Set(try JSONDecoder().decode([String].self, from: data))
     }
 
-    private func storeFailedSaves(_ names: Set<String>) {
-        let data = names.isEmpty ? nil : try? JSONEncoder().encode(Array(names))
-        database.setSyncEngineStateData(data, forKey: Self.failedSavesKey)
+    private func storeFailedSaves(_ names: Set<String>) throws {
+        let data = try JSONEncoder().encode(Array(names))
+        try database.setSyncEngineStateData([(key: Self.failedSavesKey, data: data)])
     }
 }
