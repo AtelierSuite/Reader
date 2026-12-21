@@ -64,10 +64,10 @@ await Task.detached {
     }
 }.value
 try check(database.itemStatus(byStatusSyncID: statusID)?.isBookmarked == true)
-check(database.syncTombstoneIDs(withPrefix: "status.", limit: 5).isEmpty)
+try check(database.syncTombstoneIDs(withPrefix: "status.", limit: 5).isEmpty)
 try check(reopened.deleteItemsAndQueueStatusDeletions(olderThan: nil, includeBookmarks: true, keeping: []) == [statusID])
-check(database.syncTombstoneIDs(withPrefix: "status.", limit: 5) == [statusID])
-check(database.syncTombstoneIDs(withPrefix: "status.", limit: 5, excluding: [statusID]).isEmpty)
+try check(database.syncTombstoneIDs(withPrefix: "status.", limit: 5) == [statusID])
+try check(database.syncTombstoneIDs(withPrefix: "status.", limit: 5, excluding: [statusID]).isEmpty)
 try reopened.deleteFeed(id: feedID, recordDeletion: true)
 try check(database.allSyncTombstoneIDs() == [feedSyncID])
 
@@ -322,6 +322,12 @@ func checkInterruptedSyncReads() throws {
     check(!uploader.rememberFailedSaves(["blocked"]))
     executeFixture("DROP TRIGGER block_state")
     try check(upgraded.readSyncEngineStateData(forKey: CloudSyncEngine.failedSavesKey) == saved)
+    executeFixture("ALTER TABLE sync_tombstones RENAME TO unavailable_tombstones")
+    do {
+        _ = try upgraded.syncTombstoneIDs(withPrefix: "status.", limit: 5)
+        check(false)
+    } catch {}
+    executeFixture("ALTER TABLE unavailable_tombstones RENAME TO sync_tombstones")
     executeFixture("ALTER TABLE lists RENAME TO unavailable_lists")
     do {
         _ = try upgraded.readLocalListID(bySyncID: legacyID)
@@ -332,6 +338,27 @@ func checkInterruptedSyncReads() throws {
 }
 
 try checkInterruptedSyncReads()
+
+func checkInitialSyncRecovery() {
+    let suite = UUID().uuidString
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    var request = InitialSyncRequest(defaults: defaults)
+    let first = request.begin(rebuildStatuses: false)
+    check(InitialSyncRequest(defaults: defaults).rebuildStatuses == false)
+    let second = request.begin(rebuildStatuses: true)
+    request.complete(first.generation)
+    request.invalidate()
+    request.complete(second.generation)
+    var resumed = InitialSyncRequest(defaults: defaults)
+    check(resumed.rebuildStatuses == true)
+    let retry = resumed.begin(rebuildStatuses: false)
+    check(retry.rebuild)
+    resumed.complete(retry.generation)
+    check(InitialSyncRequest(defaults: defaults).rebuildStatuses == nil)
+}
+
+checkInitialSyncRecovery()
 
 func checkStatusRollback() throws {
     let url = "https://example.org/status-rollback"

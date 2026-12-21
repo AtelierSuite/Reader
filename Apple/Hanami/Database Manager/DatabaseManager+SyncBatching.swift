@@ -35,13 +35,13 @@ public nonisolated extension DatabaseManager {
         }
     }
 
-    func syncTombstoneIDs(withPrefix prefix: String, limit: Int, excluding syncIDs: [String] = []) -> [String] {
+    func syncTombstoneIDs(withPrefix prefix: String, limit: Int, excluding syncIDs: [String] = []) throws -> [String] {
         var query = syncTombstones
             .filter(tombstoneSyncID.like(prefix + "%"))
             .order(tombstoneDeletedAt.asc)
             .limit(limit)
         if !syncIDs.isEmpty { query = query.filter(!syncIDs.contains(tombstoneSyncID)) }
-        return (try? database.rows(query).map { $0[tombstoneSyncID] }) ?? []
+        return try database.rows(query).map { $0[tombstoneSyncID] }
     }
 
     // MARK: - Engine State

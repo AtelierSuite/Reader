@@ -87,3 +87,37 @@ nonisolated extension CloudSyncEngine {
         }
     }
 }
+
+nonisolated struct InitialSyncRequest {
+    private let defaults: UserDefaults
+    private let key = "iCloudSync.PendingInitialUpload"
+    private(set) var generation = UUID()
+    private(set) var rebuildStatuses: Bool?
+
+    init(defaults: UserDefaults) {
+        self.defaults = defaults
+        rebuildStatuses = defaults.object(forKey: key) as? Bool
+    }
+
+    mutating func begin(rebuildStatuses requested: Bool) -> (generation: UUID, rebuild: Bool) {
+        invalidate()
+        let rebuild = requested || rebuildStatuses == true
+        rebuildStatuses = rebuild
+        defaults.set(rebuild, forKey: key)
+        return (generation, rebuild)
+    }
+
+    mutating func invalidate() {
+        generation = UUID()
+    }
+
+    mutating func complete(_ identifier: UUID) {
+        if generation == identifier { clear() }
+    }
+
+    mutating func clear() {
+        invalidate()
+        rebuildStatuses = nil
+        defaults.removeObject(forKey: key)
+    }
+}

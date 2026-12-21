@@ -43,7 +43,10 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
             guard self.engine === syncEngine else { return nil }
             let scope = context.options.scope
             let pendingChanges = syncEngine.state.pendingRecordZoneChanges.filter { scope.contains($0) }
-            guard let prefetched = try? self.prefetchItemStatuses(for: pendingChanges) else { return nil }
+            guard let prefetched = try? self.prefetchItemStatuses(for: pendingChanges) else {
+                self.requestReplay(on: syncEngine)
+                return nil
+            }
             return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pendingChanges) { recordID in
                 let record: CKRecord?
                 do {
@@ -53,6 +56,7 @@ nonisolated extension CloudSyncEngine: CKSyncEngineDelegate {
                         record = try self.readUploadSnapshot(for: recordID.recordName)
                     }
                 } catch {
+                    self.requestReplay(on: syncEngine)
                     log("CloudSyncEngine", "Deferring unreadable upload: \(error)")
                     return nil
                 }

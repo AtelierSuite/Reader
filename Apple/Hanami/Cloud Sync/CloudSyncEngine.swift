@@ -62,6 +62,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     private var itemStatusEnqueueScheduled = false
     private var startupID: UUID?
     private var needsReplay = false
+    private var initialSync = InitialSyncRequest(defaults: .standard)
     private let statusQueueLock = NSLock()
     private var statusRetryCount = 0
 
@@ -83,11 +84,19 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
             start()
             return
         }
-        guard engineLock.withLock({ needsReplay }) else { return }
+        guard engineLock.withLock({
+            guard underlyingEngine === engine, needsReplay || initialSync.rebuildStatuses != nil else { return false }
+            needsReplay = false
+            return true
+        }) else { return }
         Task.detached(priority: .utility) { [weak self] in
             guard let self else { return }
             await withBackgroundActivity(reason: "iCloud sync recovery") {
                 guard self.engine === engine else { return }
+                if let rebuild = self.engineLock.withLock({ self.initialSync.rebuildStatuses }) {
+                    self.queueInitialSync(on: engine, rebuildStatuses: rebuild)
+                }
+                if !self.migrateItemStatusesIfNeeded() { self.requestReplay(on: engine) }
                 self.replayLibraryChanges(on: engine)
                 self.enqueueDirtyItemStatuses()
                 self.enqueueItemStatusDeletions()
@@ -156,7 +165,9 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
     /// off the main thread.
     private func createAndStartEngine(identifier: UUID) throws {
         let stateSerialization = try loadEngineState()
-        let initialChanges = stateSerialization == nil ? try initialChanges() : nil
+        let request = engineLock.withLock { initialSync }
+        let rebuild = stateSerialization == nil ? true : request.rebuildStatuses
+        let initialChanges = try rebuild.map { try initialChanges(rebuildStatuses: $0) }
         let container = CKContainer(identifier: Self.containerIdentifier)
         let configuration = CKSyncEngine.Configuration(
             database: container.privateCloudDatabase,
@@ -176,8 +187,11 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
             return
         }
         let replayed = replayDownloads()
-        if let initialChanges {
-            enqueueInitialChanges(initialChanges, on: newEngine, rebuildStatuses: true)
+        if let initialChanges, engineLock.withLock({ initialSync.generation == request.generation }) {
+            enqueueInitialChanges(initialChanges, on: newEngine)
+            engineLock.withLock {
+                initialSync.complete(request.generation)
+            }
         }
         enqueueUnsyncedLists(on: newEngine)
         uploadCustomizedFeedSettingsIfNeeded(on: newEngine)
@@ -185,7 +199,7 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         catchUpPagePreferencesIfNeeded(startedFresh: stateSerialization == nil)
         requeueFeedsAfterSchemaFixIfNeeded(on: newEngine, startedFresh: stateSerialization == nil)
         replayLibraryChanges(on: newEngine, downloaded: replayed)
-        migrateItemStatusesIfNeeded()
+        if !migrateItemStatusesIfNeeded() { requestReplay(on: newEngine) }
         enqueueDirtyItemStatuses()
         enqueueItemStatusDeletions()
         log("CloudSyncEngine", "Started (fresh state: \(stateSerialization == nil))")
@@ -209,13 +223,15 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
             failed = true
         }
         engineLock.withLock {
-            if underlyingEngine === engine { needsReplay = failed }
+            if failed, underlyingEngine === engine { needsReplay = true }
         }
     }
 
     func stop(clearingSyncMetadata: Bool) {
         engineLock.lock()
         underlyingEngine = nil
+        needsReplay = false
+        initialSync.invalidate()
         submittedRevisions.removeAll()
         deferredStatusIDs.removeAll()
         deferredDeletionIDs.removeAll()
@@ -228,44 +244,66 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
         log("CloudSyncEngine", "Stopped (cleared metadata: \(clearingSyncMetadata))")
     }
 
-    private func initialChanges() throws -> [CKSyncEngine.PendingRecordZoneChange] {
+    private func initialChanges(rebuildStatuses: Bool) throws -> [CKSyncEngine.PendingRecordZoneChange] {
         _ = try database.backfillFeedSyncIDs()
         _ = try database.backfillListSyncIDs()
         let saves = try database.allFeedSyncIDs() + database.allListSyncIDs() + database.allPagePreferenceSyncIDs()
         let deletions = try database.allSyncTombstoneIDs()
+        if rebuildStatuses {
+            try database.migrateItemStatusesForSync()
+            UserDefaults.standard.set(true, forKey: Self.didMigrateItemStatusesKey)
+        }
         return saves.map { .saveRecord(Self.recordID(for: $0)) }
             + deletions.map { .deleteRecord(Self.recordID(for: $0)) }
     }
 
+    func requestReplay(on engine: CKSyncEngine) {
+        engineLock.withLock {
+            if underlyingEngine === engine { needsReplay = true }
+        }
+    }
+
     func queueInitialSync(on engine: CKSyncEngine, rebuildStatuses: Bool = true) {
+        guard let request = engineLock.withLock({
+            underlyingEngine === engine ? initialSync.begin(rebuildStatuses: rebuildStatuses) : nil
+        }) else { return }
+
+        @Sendable func prepare() throws -> [CKSyncEngine.PendingRecordZoneChange] {
+            guard self.engineLock.withLock({ self.initialSync.generation == request.generation }) else {
+                throw CancellationError()
+            }
+            return try self.initialChanges(rebuildStatuses: request.rebuild)
+        }
+
+        @Sendable func finish(_ changes: [CKSyncEngine.PendingRecordZoneChange]) {
+            guard self.engineLock.withLock({ self.initialSync.generation == request.generation }) else { return }
+            self.enqueueInitialChanges(changes, on: engine)
+            self.engineLock.withLock { self.initialSync.complete(request.generation) }
+        }
+
         do {
-            try enqueueInitialChanges(initialChanges(), on: engine, rebuildStatuses: rebuildStatuses)
+            try finish(prepare())
         } catch {
-            Task.detached(priority: .utility) { [weak self] in
-                guard let self else { return }
+            Task.detached(priority: .utility) {
                 await withBackgroundActivity(reason: "iCloud initial sync") {
-                    guard let changes = await DatabaseManager.retryRead({
-                        guard self.engine === engine else { throw CancellationError() }
-                        return try self.initialChanges()
-                    }), self.engine === engine else { return }
-                    self.enqueueInitialChanges(changes, on: engine, rebuildStatuses: rebuildStatuses)
+                    if let changes = await DatabaseManager.retryRead(prepare) { finish(changes) }
                 }
             }
         }
     }
 
     private func enqueueInitialChanges(
-        _ changes: [CKSyncEngine.PendingRecordZoneChange], on engine: CKSyncEngine, rebuildStatuses: Bool
+        _ changes: [CKSyncEngine.PendingRecordZoneChange], on engine: CKSyncEngine
     ) {
         engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneName: Self.zoneName))])
         engine.state.add(pendingRecordZoneChanges: changes)
-        if rebuildStatuses { migrateItemStatusesIfNeeded(force: true) }
         enqueueDirtyItemStatuses()
         enqueueItemStatusDeletions()
     }
 
     func clearSyncMetadata() {
         engineLock.withLock {
+            initialSync.clear()
             submittedRevisions.removeAll()
             deferredStatusIDs.removeAll()
             deferredDeletionIDs.removeAll()
@@ -387,25 +425,28 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
             return Self.isItemStatusID(recordID.recordName)
         }
         guard !isAlreadyDraining else { return }
-        let syncIDs = database.syncTombstoneIDs(
+        guard let syncIDs = try? database.syncTombstoneIDs(
             withPrefix: Self.itemStatusIDPrefix, limit: Self.maxItemStatusEnqueuePerPass,
             excluding: engineLock.withLock { Array(deferredDeletionIDs) }
-        )
+        ) else {
+            requestReplay(on: engine)
+            return
+        }
         guard !syncIDs.isEmpty else { return }
         engine.state.add(pendingRecordZoneChanges: syncIDs.map { .deleteRecord(Self.recordID(for: $0)) })
         log("CloudSyncEngine", "Enqueued \(syncIDs.count) item status deletions")
     }
 
-    func migrateItemStatusesIfNeeded(force: Bool = false) {
-        guard force || !UserDefaults.standard.bool(forKey: Self.didMigrateItemStatusesKey) else { return }
+    private func migrateItemStatusesIfNeeded() -> Bool {
+        guard !UserDefaults.standard.bool(forKey: Self.didMigrateItemStatusesKey) else { return true }
         do {
             try database.migrateItemStatusesForSync()
         } catch {
             log("CloudSyncEngine", "Cannot prepare item statuses: \(error)")
-            return
+            return false
         }
         UserDefaults.standard.set(true, forKey: Self.didMigrateItemStatusesKey)
-        log("CloudSyncEngine", "Migrated existing item statuses for sync")
+        return true
     }
 
     static func itemStatusSyncID(forURL url: String) -> String {
@@ -429,7 +470,11 @@ public nonisolated final class CloudSyncEngine: @unchecked Sendable {
             deferredStatusIDs.removeAll()
             deferredDeletionIDs.removeAll()
         }
-        guard replayDownloads() else { throw CKError(.internalError) }
+        if let rebuild = engineLock.withLock({ initialSync.rebuildStatuses }) {
+            queueInitialSync(on: engine, rebuildStatuses: rebuild)
+            guard engineLock.withLock({ initialSync.rebuildStatuses == nil }) else { throw CKError(.internalError) }
+        }
+        guard migrateItemStatusesIfNeeded(), replayDownloads() else { throw CKError(.internalError) }
         do {
             try await Self.syncWithConflictRecovery {
                 guard self.engine === engine else { throw CancellationError() }
