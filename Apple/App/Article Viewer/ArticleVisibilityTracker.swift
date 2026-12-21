@@ -45,6 +45,16 @@ struct ArticleVisibilityTracker {
         return (fresh + kept).sorted { ($0.publishedDate ?? .distantPast) > ($1.publishedDate ?? .distantPast) }
     }
 
+    mutating func updateAfterReload(
+        isEmpty: Bool, articles: @autoclosure () -> [Article], isEnabled: Bool, isRead: (Article) -> Bool
+    ) {
+        if isEmpty || !isEnabled {
+            visibleIDs = nil
+        } else if visibleIDs == nil {
+            capture(from: articles(), isEnabled: true, isRead: isRead)
+        }
+    }
+
     mutating func capture(
         from articles: [Article],
         isEnabled: Bool,

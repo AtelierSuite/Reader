@@ -31,14 +31,15 @@ extension HomeSectionView {
         }
         guard let entries, !Task.isCancelled else { return false }
         let request = window.beginReplacement(
-            with: keepingShownContent && !entries.isEmpty ? visibility.keepingShownEntries(of: window.entries, in: entries) : entries,
+            with: keepingShownContent ? visibility.keepingShownEntries(of: window.entries, in: entries) : entries,
             resetting: resettingWindow
         )
         let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
         guard window.apply(request, articles: fetched) != nil else { return false }
-        if hideViewedContent, visibility.visibleIDs == nil, !window.entries.isEmpty {
-            visibility.capture(from: rawArticles, isEnabled: hideViewedContent, isRead: feedManager.isRead)
-        }
+        visibility.updateAfterReload(
+            isEmpty: window.articles.isEmpty, articles: rawArticles,
+            isEnabled: hideViewedContent, isRead: feedManager.isRead
+        )
         return true
     }
 

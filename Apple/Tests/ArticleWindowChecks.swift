@@ -14,6 +14,14 @@ struct ArticleWindowChecks {
         let empty = window.beginReplacement(with: [], resetting: true)
         precondition(window.apply(empty, articles: [])?.isEmpty == true)
         precondition(window.entries.isEmpty && window.articles.isEmpty && !window.hasMore)
+        var tracker = ArticleVisibilityTracker()
+        tracker.capture(from: [article], isEnabled: true, isRead: { _ in false })
+        precondition(tracker.keepingShownEntries(of: [entries[0]], in: []) == [entries[0]])
+        tracker.updateAfterReload(isEmpty: true, articles: [], isEnabled: true, isRead: { $0.isRead })
+        precondition(tracker.visibleIDs == nil)
+        let incoming = Article(id: 5, feedID: 2, title: "New", url: "https://example.org/new", isRead: false)
+        tracker.updateAfterReload(isEmpty: false, articles: [incoming], isEnabled: true, isRead: { $0.isRead })
+        precondition(tracker.filter([incoming], isEnabled: true).first?.id == incoming.id)
         print("Article window checks passed")
     }
 }
