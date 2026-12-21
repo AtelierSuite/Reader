@@ -30,13 +30,8 @@ extension HomeSectionView {
             )
         }
         guard let entries, !Task.isCancelled else { return false }
-        if entries.isEmpty,
-           !window.entries.isEmpty,
-           lastLoadedSource == source {
-            return false
-        }
         let request = window.beginReplacement(
-            with: keepingShownContent ? visibility.keepingShownEntries(of: window.entries, in: entries) : entries,
+            with: keepingShownContent && !entries.isEmpty ? visibility.keepingShownEntries(of: window.entries, in: entries) : entries,
             resetting: resettingWindow
         )
         let fetched = await feedManager.articlesAsync(withPreloadedIDs: request.ids)
