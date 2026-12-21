@@ -251,14 +251,17 @@ public final class FeedManager {
         }
     }
 
-    public func reloadUnreadCounts() {
+    @discardableResult
+    public func reloadUnreadCounts() -> Bool {
         do {
             let counts = try Self.applyRulesToUnreadCounts(database.allUnreadCounts(), database: database)
             let instagramFeedIDs = Set(feeds.filter { $0.isInstagramFeed }.map(\.id))
             unreadReelsCounts = try database.unreadReelsCounts(forFeedIDs: instagramFeedIDs)
             unreadCounts = counts
+            return true
         } catch {
             scheduleLibraryRetry()
+            return false
         }
     }
 
