@@ -15,7 +15,8 @@ struct ListRulesSheet: View {
     @State private var keywordInput: String = ""
     @State private var authorInput: String = ""
     @State private var availableAuthors: [String] = []
-    @State private var hasInitialized: Bool = false
+    @State private var originalRules: [String: [String]]?
+    private var hasInitialized: Bool { originalRules != nil }
     @FocusState private var isAllowedKeywordFieldFocused: Bool
     @FocusState private var isKeywordFieldFocused: Bool
     @FocusState private var isAuthorFieldFocused: Bool
@@ -176,7 +177,7 @@ struct ListRulesSheet: View {
             .onAppear {
                 if !hasInitialized {
                     guard let rules = try? feedManager.database.allListRules(forListID: list.id) else { return }
-                    hasInitialized = true
+                    originalRules = rules
                     allowedKeywords = rules["allowed_keyword"] ?? []
                     mutedKeywords = rules["muted_keyword"] ?? []
                     mutedAuthors = rules["muted_author"] ?? []
@@ -213,9 +214,16 @@ struct ListRulesSheet: View {
     }
 
     private func save() {
-        feedManager.saveAllowedKeywords(allowedKeywords, for: list)
-        feedManager.saveMutedKeywords(mutedKeywords, for: list)
-        feedManager.saveMutedAuthors(mutedAuthors, for: list)
+        guard let originalRules else { return }
+        if allowedKeywords != originalRules["allowed_keyword"] ?? [] {
+            feedManager.saveAllowedKeywords(allowedKeywords, for: list)
+        }
+        if mutedKeywords != originalRules["muted_keyword"] ?? [] {
+            feedManager.saveMutedKeywords(mutedKeywords, for: list)
+        }
+        if mutedAuthors != originalRules["muted_author"] ?? [] {
+            feedManager.saveMutedAuthors(mutedAuthors, for: list)
+        }
         dismiss()
     }
 }

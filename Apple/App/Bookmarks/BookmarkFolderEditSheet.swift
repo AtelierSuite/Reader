@@ -13,6 +13,7 @@ struct BookmarkFolderEditSheet: View {
     @State private var openMode: FeedOpenMode?
     @State private var marksReadOnOpen: Bool?
     @State private var allBookmarks: [Article] = []
+    @State private var originalArticleIDs: Set<Int64> = []
     @State private var selectedArticleIDs: Set<Int64> = []
     @State private var hasInitialized = false
     @FocusState private var isNameFieldFocused: Bool
@@ -158,7 +159,8 @@ struct BookmarkFolderEditSheet: View {
             selectedIcon = folder.icon
             openMode = folder.openMode
             marksReadOnOpen = folder.marksReadOnOpen
-            selectedArticleIDs = Set(members)
+            originalArticleIDs = Set(members)
+            selectedArticleIDs = originalArticleIDs
         } else {
             isNameFieldFocused = true
         }
@@ -169,7 +171,9 @@ struct BookmarkFolderEditSheet: View {
         guard hasInitialized else { return }
         let trimmedName = name.trimmingCharacters(in: .whitespaces)
         if let folder {
-            feedManager.setBookmarkFolderMembership(folder, articleIDs: selectedArticleIDs)
+            if selectedArticleIDs != originalArticleIDs {
+                feedManager.setBookmarkFolderMembership(folder, articleIDs: selectedArticleIDs)
+            }
             feedManager.updateBookmarkFolder(folder, name: trimmedName, icon: selectedIcon)
             feedManager.updateBookmarkFolderReadingOptions(
                 folder,

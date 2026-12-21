@@ -53,15 +53,20 @@ public extension FeedManager {
     /// Replaces the folder's contents with `articleIDs`. Articles selected here
     /// leave any other folder, keeping the one-folder-per-bookmark behavior.
     func setBookmarkFolderMembership(_ folder: BookmarkFolder, articleIDs: Set<Int64>) {
-        guard let members = try? database.articleIDs(inFolderID: folder.id) else { return }
-        let current = Set(members)
-        for removedID in current.subtracting(articleIDs) {
-            try? database.removeBookmarkFromAllFolders(articleID: removedID)
+        do {
+            try database.writeBatch {
+                let current = Set(try database.articleIDs(inFolderID: folder.id))
+                for removedID in current.subtracting(articleIDs) {
+                    try database.removeBookmarkFromAllFolders(articleID: removedID)
+                }
+                for addedID in articleIDs.subtracting(current) {
+                    try database.setBookmarkFolder(articleID: addedID, folderID: folder.id)
+                }
+            }
+            bumpDataRevision()
+        } catch {
+            log("FeedManager", "Cannot update bookmark membership: \(error)")
         }
-        for addedID in articleIDs.subtracting(current) {
-            try? database.setBookmarkFolder(articleID: addedID, folderID: folder.id)
-        }
-        bumpDataRevision()
     }
 
     func bookmarkFolderArticleIDs(_ folder: BookmarkFolder) -> Set<Int64> {

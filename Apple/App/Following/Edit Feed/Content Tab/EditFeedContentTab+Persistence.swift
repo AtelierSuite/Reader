@@ -26,10 +26,12 @@ extension EditFeedContentTab {
             bodyField = stored.bodyField
             authorField = stored.authorField
         }
+        lastOverride = pendingOverride
     }
 
     func commitOverrideIfNeeded() {
-        guard hasInitialized else { return }
+        guard hasInitialized, pendingOverride != lastOverride else { return }
+        lastOverride = pendingOverride
         if overridesEnabled {
             feedManager.setContentOverride(pendingOverride, forFeedID: feedID)
         } else {
