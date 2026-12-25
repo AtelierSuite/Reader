@@ -24,6 +24,9 @@ public nonisolated extension DatabaseManager {
             isBookmarked: row[articleIsBookmarked],
             audioURL: row[articleAudioURL],
             duration: row[articleDuration],
+            score: (try? row.get(articleScore)) ?? nil,
+            commentCount: (try? row.get(articleCommentCount)) ?? nil,
+            filmMetadata: LetterboxdFilmMetadata.decoded(from: (try? row.get(articleFilmMetadata)) ?? nil),
             isExternalBookmark: (try? row.get(articleExternalSource)) ?? false
         )
     }
@@ -46,6 +49,9 @@ public nonisolated extension DatabaseManager {
             articleIsBookmarked,
             articleAudioURL,
             articleDuration,
+            articleScore,
+            articleCommentCount,
+            articleFilmMetadata,
             articleExternalSource
         )
     }
@@ -73,6 +79,9 @@ public nonisolated extension DatabaseManager {
             isBookmarked: row[articleIsBookmarked],
             audioURL: row[articleAudioURL],
             duration: row[articleDuration],
+            score: (try? row.get(articleScore)) ?? nil,
+            commentCount: (try? row.get(articleCommentCount)) ?? nil,
+            filmMetadata: LetterboxdFilmMetadata.decoded(from: (try? row.get(articleFilmMetadata)) ?? nil),
             isExternalBookmark: (try? row.get(articleExternalSource)) ?? false
         )
     }

@@ -47,17 +47,68 @@ public extension FeedDiscovery {
     }
 
     nonisolated static func probeFeedAt(domain: String, path: String) async -> DiscoveredFeed? {
-        guard let url = Self.probeURL(domain: domain, path: path) else { return nil }
+        if case .feed(let discovered) = await probeFeedOutcome(domain: domain, path: path) {
+            return discovered
+        }
+        return nil
+    }
 
+    nonisolated static func probeFeedOutcome(domain: String, path: String) async -> FeedProbeOutcome {
+        guard let url = Self.probeURL(domain: domain, path: path) else { return .failed }
+        return await probeFeedURL(url, fallbackTitle: domain, fallbackSiteURL: "https://\(domain)")
+    }
+
+    nonisolated static func probeDirectFeed(url: URL) async -> FeedDiscoveryResult {
+        guard RedditWebFeedURL(url: url) == nil else { return FeedDiscoveryResult(feeds: []) }
+        let fetchURL = RedirectDomains.redirectedURL(url)
+        let outcome = await probeFeedURL(
+            fetchURL,
+            reportedURL: url.absoluteString,
+            fallbackTitle: url.host ?? url.absoluteString,
+            fallbackSiteURL: url.absoluteString
+        )
+        switch outcome {
+        case .feed(let discovered):
+            return FeedDiscoveryResult(feeds: [discovered])
+        case .httpResponse(let statusCode, let contentType, let data):
+            if HatenaBookmarkDialect.isUserBookmarkFeedURL(fetchURL),
+               HatenaBookmarkDialect.isPrivateResponse(statusCode: statusCode, contentType: contentType, data: data) {
+                return FeedDiscoveryResult(feeds: [], unavailableReason: .hatenaBookmarksPrivate)
+            }
+            if statusCode == 404,
+               MisskeyDialect.isProfileFeedPath(fetchURL.path),
+               let host = fetchURL.host?.lowercased(),
+               await MisskeyDialect.isMisskeyHost(host) {
+                return FeedDiscoveryResult(feeds: [], unavailableReason: .misskeyFeedsDisallowed)
+            }
+            if LemmyDialect.isFeedURL(fetchURL),
+               let host = fetchURL.host?.lowercased(),
+               await LemmyDialect.isPrivateInstance(host: host) {
+                return FeedDiscoveryResult(feeds: [], unavailableReason: .lemmyInstancePrivate)
+            }
+            return FeedDiscoveryResult(feeds: [])
+        case .failed:
+            return FeedDiscoveryResult(feeds: [])
+        }
+    }
+
+    nonisolated static func probeFeedURL(
+        _ url: URL,
+        reportedURL: String? = nil,
+        fallbackTitle: String,
+        fallbackSiteURL: String
+    ) async -> FeedProbeOutcome {
         do {
             var request = URLRequest.sakura(url: url, timeoutInterval: 10)
             request.httpMethod = "GET"
 
             let (data, response) = try await URLSession.shared.data(for: request)
-            guard let httpResponse = response as? HTTPURLResponse,
-                  httpResponse.statusCode == 200 else { return nil }
-
+            guard let httpResponse = response as? HTTPURLResponse else { return .failed }
             let contentType = httpResponse.value(forHTTPHeaderField: "Content-Type") ?? ""
+            guard httpResponse.statusCode == 200 else {
+                return .httpResponse(statusCode: httpResponse.statusCode, contentType: contentType, data: data)
+            }
+
             let isXML = contentType.contains("xml") || contentType.contains("rss") || contentType.contains("atom")
 
             let looksLikeFeed: Bool = {
@@ -68,19 +119,20 @@ public extension FeedDiscovery {
             }()
 
             if isXML || looksLikeFeed {
+                let targetURL = reportedURL ?? url.absoluteString
                 if let parsed = FeedParser.parse(data: data)
-                    .map({ FeedDialects.refine($0, feedURL: url.absoluteString) }) {
-                    return DiscoveredFeed(
-                        title: parsed.title.isEmpty ? domain : parsed.title,
-                        url: url.absoluteString,
-                        siteURL: parsed.siteURL.isEmpty ? "https://\(domain)" : parsed.siteURL
-                    )
+                    .map({ FeedDialects.refine($0, feedURL: targetURL) }) {
+                    return .feed(DiscoveredFeed(
+                        title: parsed.title.isEmpty ? fallbackTitle : parsed.title,
+                        url: targetURL,
+                        siteURL: parsed.siteURL.isEmpty ? fallbackSiteURL : parsed.siteURL
+                    ))
                 }
             }
+            return .httpResponse(statusCode: httpResponse.statusCode, contentType: contentType, data: data)
         } catch {
+            return .failed
         }
-
-        return nil
     }
 
     nonisolated static func probeURL(domain: String, path: String) -> URL? {

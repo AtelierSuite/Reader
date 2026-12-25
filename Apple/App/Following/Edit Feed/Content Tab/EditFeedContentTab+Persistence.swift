@@ -18,6 +18,7 @@ extension EditFeedContentTab {
         articleSource = articleSourceRaw.flatMap(ArticleSource.init(rawValue:)) ?? .automatic
 
         hidesPrereleases = UserDefaults.standard.bool(forKey: GitHubReleases.hidesPrereleasesKey(forFeedID: feedID))
+        hidesWatched = UserDefaults.standard.bool(forKey: LetterboxdDialect.hidesWatchedKey(forFeedID: feedID))
 
         if let stored {
             overridesEnabled = stored.enabled

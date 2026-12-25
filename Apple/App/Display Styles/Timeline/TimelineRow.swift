@@ -51,6 +51,14 @@ struct TimelineRow: View {
                             .lineLimit(1)
                     }
 
+                    if article.hasEngagementStats {
+                        ArticleEngagementRow(
+                            score: article.score,
+                            commentCount: article.commentCount,
+                            font: .caption2
+                        )
+                    }
+
                     if showsFeedName, let feedTitle = feed?.title {
                         HStack(spacing: 5) {
                             if let icon {
@@ -68,11 +76,16 @@ struct TimelineRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 if showsThumbnail, let imageURL = article.imageURL, let url = URL(string: imageURL) {
-                    CachedAsyncImage(url: url, maxPixelSize: 120) {
+                    let isPortrait = article.usesPortraitPosterLayout
+                        || feed?.isLetterboxdFeed == true
+                        || ImageAspectRatioCache.shared.isPortrait(urlString: imageURL)
+                    let thumbWidth: CGFloat = isPortrait ? 32 : 40
+                    let thumbHeight: CGFloat = isPortrait ? 48 : 40
+                    CachedAsyncImage(url: url, maxPixelSize: 144) {
                         RoundedRectangle(cornerRadius: 6)
                             .fill(.secondary.opacity(0.15))
                     }
-                    .frame(width: 40, height: 40)
+                    .frame(width: thumbWidth, height: thumbHeight)
                     .clipShape(.rect(cornerRadius: 6))
                 }
             }

@@ -15,7 +15,8 @@ public extension FeedProviderRegistry {
         DMMProvider.self,
         DLsiteProvider.self,
         NetflixProvider.self,
-        MastodonProvider.self
+        MastodonProvider.self,
+        MailProvider.self
     ]
 
     static func refreshableProvider(forFeedURL url: String) -> (any WebFeedProvider.Type)? {

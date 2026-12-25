@@ -440,6 +440,7 @@ public sealed partial class MainWindow : Window
     {
         "feeds" => "",
         "podcasts" => "",
+        "mail" => "\uE715",
         "youtube" or "vimeo" or "niconico" or "netflix" => "",
         "appStore" or "playStore" => "",
         "github" => "",
@@ -503,6 +504,23 @@ public sealed partial class MainWindow : Window
         _ = LoadContent();
     }
 
+    void UpdateFeedErrorBar()
+    {
+        if (location.StartsWith("feed:", StringComparison.Ordinal)
+            && long.TryParse(location[5..], out var feedId)
+            && feeds.TryGetValue(feedId, out var feed)
+            && !string.IsNullOrEmpty(feed.RefreshError))
+        {
+            FeedErrorBar.Message = feed.RefreshError;
+            FeedErrorBar.IsOpen = true;
+        }
+        else
+        {
+            FeedErrorBar.IsOpen = false;
+            FeedErrorBar.Message = "";
+        }
+    }
+
     // MARK: - Content list
 
     async Task LoadContent(bool keepSelection = false)
@@ -517,6 +535,7 @@ public sealed partial class MainWindow : Window
         ListPane.Visibility = Visibility.Visible;
         LoadingBar.Visibility = keepSelection ? Visibility.Collapsed : Visibility.Visible;
         ShowBookmarkBar(IsBookmarksPage(location));
+        UpdateFeedErrorBar();
         var request = new JsonObject { ["location"] = location };
         AddBookmarkOptions(request);
         var result = await engine.Job("articles", request);
@@ -765,8 +784,41 @@ public sealed partial class MainWindow : Window
         source.Children.Add(new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(4), Child = new Image { Source = item.FeedIcon, Stretch = Stretch.UniformToFill } });
         source.Children.Add(new TextBlock { Text = item.FeedTitle, Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"], VerticalAlignment = VerticalAlignment.Center });
         header.Children.Add(source);
-        header.Children.Add(new TextBlock { Text = item.Title, Style = (Style)Application.Current.Resources["TitleTextBlockStyle"], TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true });
-        var byline = string.Join(" · ", new[] { item.Author, item.Published is { } date ? Dates.Long(date) : null }.Where(part => !string.IsNullOrEmpty(part)));
+
+        var displayTitle = string.IsNullOrEmpty(item.FilmTitle) ? item.Title : item.FilmTitle;
+        var byline = string.Join(" · ", new[] { item.Author, item.EngagementText, item.Published is { } date ? Dates.Long(date) : null }.Where(part => !string.IsNullOrEmpty(part)));
+
+        if (item.PortraitPoster && !string.IsNullOrEmpty(item.ImageUrl))
+        {
+            var row = new Grid { ColumnSpacing = 16 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var poster = new Border
+            {
+                Width = 112,
+                Height = 168,
+                CornerRadius = new CornerRadius(8),
+                Background = (Brush)Application.Current.Resources["SubtleFillColorSecondaryBrush"],
+                Child = new Image { Source = FeedIcons.Image(item.ImageUrl, 240), Stretch = Stretch.UniformToFill },
+            };
+            row.Children.Add(poster);
+            var details = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Top };
+            details.Children.Add(new TextBlock { Text = displayTitle, Style = (Style)Application.Current.Resources["TitleTextBlockStyle"], TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true });
+            if (!string.IsNullOrEmpty(item.FilmYear))
+                details.Children.Add(new TextBlock { Text = item.FilmYear, Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] });
+            if (!string.IsNullOrEmpty(item.FilmBadges))
+                details.Children.Add(new TextBlock { Text = item.FilmBadges, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+            if (!string.IsNullOrEmpty(item.WatchedDate))
+                details.Children.Add(new TextBlock { Text = Loc.T("Articles", "Letterboxd.WatchedOn %@", item.WatchedDate), Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"], Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] });
+            if (byline.Length > 0)
+                details.Children.Add(new TextBlock { Text = byline, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"], Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] });
+            Grid.SetColumn(details, 1);
+            row.Children.Add(details);
+            header.Children.Add(row);
+            return header;
+        }
+
+        header.Children.Add(new TextBlock { Text = displayTitle, Style = (Style)Application.Current.Resources["TitleTextBlockStyle"], TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true });
         if (byline.Length > 0)
         {
             header.Children.Add(new TextBlock { Text = byline, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"], Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] });

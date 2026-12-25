@@ -54,6 +54,7 @@ private struct IntegrationDetail: View {
         switch integration {
         case .webFeeds: WebFeedsIntegrationSettings()
         case .podcasts: PodcastIntegrationSettings()
+        case .mail: MailIntegrationSettings()
         case .bluesky: BlueskyIntegrationSettings()
         case .instagram: InstagramIntegrationSettings()
         case .pixiv: PixivIntegrationSettings()

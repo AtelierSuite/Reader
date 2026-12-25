@@ -55,6 +55,7 @@ enum Encoding {
             "podcast": feed.isPodcast,
             "openMode": UserDefaults.standard.string(forKey: FeedSyncedSettings.openModeKey(feedID: feed.id)) ?? NSNull(),
             "unread": manager.effectiveUnreadCount(forFeedID: feed.id),
+            "refreshError": feed.refreshError?.localizedMessage ?? NSNull(),
         ]
     }
 
@@ -74,9 +75,9 @@ enum Encoding {
         [
             "id": article.id,
             "feedID": article.feedID,
-            "title": article.displayTitle,
+            "title": InlineImageMarkup.strippingImages(article.displayTitle),
             "url": article.url,
-            "author": article.author ?? NSNull(),
+            "author": article.author.map(InlineImageMarkup.strippingImages) ?? NSNull(),
             "summary": snippet(article.summary ?? article.content),
             "imageURL": article.imageURL ?? NSNull(),
             "published": date(article.publishedDate),
@@ -84,6 +85,14 @@ enum Encoding {
             "bookmarked": manager.isBookmarked(article),
             "audioURL": article.audioURL ?? NSNull(),
             "youTube": article.isYouTubeURL,
+            "score": article.score ?? NSNull(),
+            "commentCount": article.commentCount ?? NSNull(),
+            "engagementText": article.formattedEngagementStats ?? NSNull(),
+            "portraitPoster": article.usesPortraitPosterLayout,
+            "filmTitle": article.filmMetadata?.filmTitle ?? NSNull(),
+            "filmYear": article.filmMetadata?.filmYear ?? NSNull(),
+            "filmBadges": article.filmMetadata?.formattedBadges ?? NSNull(),
+            "watchedDate": article.filmMetadata?.formattedWatchedDate ?? NSNull(),
         ]
     }
 

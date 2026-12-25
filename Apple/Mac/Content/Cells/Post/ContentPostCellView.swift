@@ -67,7 +67,7 @@ final class ContentPostCellView: NSTableCellView {
         avatarView.configure(feed: feed, article: article)
         headerView.configure(article: article, feed: feed, isRead: isRead)
         let summary = article.hasMeaningfulSummary ? article.summary.map(SummaryPreview.text(for:)) ?? "" : ""
-        bodyField.stringValue = (summary.isEmpty ? article.displayTitle : summary)
+        bodyField.stringValue = InlineImageMarkup.strippingImages(summary.isEmpty ? article.displayTitle : summary)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let showsFullText = feed.map { $0.isXFeed || $0.isInstagramFeed } ?? false
         bodyField.maximumNumberOfLines = chosenBodyLines ?? (showsFullText ? 0 : 3)

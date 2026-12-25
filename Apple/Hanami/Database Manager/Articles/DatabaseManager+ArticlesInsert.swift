@@ -10,6 +10,9 @@ public nonisolated struct ArticleInsertData: Sendable {
     public var publishedDate: Date?
     public var audioURL: String?
     public var duration: Int?
+    public var score: Int?
+    public var commentCount: Int?
+    public var filmMetadata: LetterboxdFilmMetadata?
 
     public init(
         author: String? = nil,
@@ -19,7 +22,10 @@ public nonisolated struct ArticleInsertData: Sendable {
         carouselImageURLs: [String] = [],
         publishedDate: Date? = nil,
         audioURL: String? = nil,
-        duration: Int? = nil
+        duration: Int? = nil,
+        score: Int? = nil,
+        commentCount: Int? = nil,
+        filmMetadata: LetterboxdFilmMetadata? = nil
     ) {
         self.author = author
         self.summary = summary
@@ -29,6 +35,9 @@ public nonisolated struct ArticleInsertData: Sendable {
         self.publishedDate = publishedDate
         self.audioURL = audioURL
         self.duration = duration
+        self.score = score
+        self.commentCount = commentCount
+        self.filmMetadata = filmMetadata
     }
 }
 
@@ -104,18 +113,41 @@ public nonisolated extension DatabaseManager {
                 articleIsRead <- false,
                 articleIsBookmarked <- false,
                 articleAudioURL <- item.data.audioURL,
-                articleDuration <- item.data.duration
+                articleDuration <- item.data.duration,
+                articleScore <- item.data.score,
+                articleCommentCount <- item.data.commentCount,
+                articleFilmMetadata <- item.data.filmMetadata?.encodedJSON()
             ))
             if database.changes > 0 {
                 insertedIDs.append(rowid)
                 if hasPendingStatuses {
                     try applyPendingItemStatus(toInsertedArticleWithURL: item.url)
                 }
-            } else if let published = item.data.publishedDate {
-                try backfillPublishedDate(url: item.url, publishedDate: published)
+            } else {
+                if let published = item.data.publishedDate {
+                    try backfillPublishedDate(url: item.url, publishedDate: published)
+                }
+                if item.data.score != nil || item.data.commentCount != nil {
+                    try updateEngagementStats(url: item.url, score: item.data.score, commentCount: item.data.commentCount)
+                }
             }
         }
         return insertedIDs
+    }
+
+    func migrateArticleEngagementColumns() {
+        _ = try? database.run(articles.addColumn(articleScore))
+        _ = try? database.run(articles.addColumn(articleCommentCount))
+        _ = try? database.run(articles.addColumn(articleFilmMetadata))
+    }
+
+    private func updateEngagementStats(url: String, score: Int?, commentCount: Int?) throws {
+        let target = articles.filter(articleURL == url)
+        var setters: [Setter] = []
+        if let score { setters.append(articleScore <- score) }
+        if let commentCount { setters.append(articleCommentCount <- commentCount) }
+        guard !setters.isEmpty else { return }
+        try database.run(target.update(setters))
     }
 
     private func backfillPublishedDate(url: String, publishedDate: Date) throws {

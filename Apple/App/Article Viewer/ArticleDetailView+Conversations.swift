@@ -48,6 +48,19 @@ extension ArticleDetailView {
                         }
                     }
                     .padding(.horizontal)
+
+                    if let conversationURL {
+                        Button {
+                            openURL(conversationURL)
+                        } label: {
+                            Label(
+                                String(localized: "Conversations.JoinButton", table: "Articles"),
+                                systemImage: "arrow.up.right"
+                            )
+                            .font(.subheadline.weight(.medium))
+                        }
+                        .padding(.horizontal)
+                    }
                 }
             }
         }

@@ -262,7 +262,14 @@ final class Bridge {
             return (NewContentNotifications.activeCheckIntervalMinutes() ?? 0, nil)
         case "discover":
             guard let input = json["url"] as? String else { throw BridgeError.missing("url") }
-            return (job { await Discovery.feeds(for: input).map(Encoding.discovered) }, nil)
+            return (job {
+                let outcome = await Discovery.discover(for: input)
+                let payload: [String: Any] = [
+                    "feeds": outcome.feeds.map(Encoding.discovered),
+                    "error": (outcome.error as Any?) ?? NSNull(),
+                ]
+                return payload
+            }, nil)
         case "addFeed":
             let manager = try manager
             guard let url = json["url"] as? String else { throw BridgeError.missing("url") }

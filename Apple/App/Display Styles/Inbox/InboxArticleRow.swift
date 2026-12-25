@@ -19,6 +19,21 @@ struct InboxArticleRow: View {
         CGFloat(styleOptions.resolvedInboxThumbnailSize.inboxDimension)
     }
 
+    private var usesPortraitPoster: Bool {
+        article.usesPortraitPosterLayout
+            || feed?.isLetterboxdFeed == true
+            || ImageAspectRatioCache.shared.isPortrait(urlString: article.imageURL)
+            || ImageAspectRatioCache.shared.isConsistentlyPortrait(feedID: article.feedID)
+    }
+
+    private var thumbnailWidth: CGFloat {
+        usesPortraitPoster ? round(thumbnailDimension * 0.72) : thumbnailDimension
+    }
+
+    private var thumbnailHeight: CGFloat {
+        usesPortraitPoster ? round(thumbnailDimension * 1.08) : thumbnailDimension
+    }
+
     private var thumbnailPlacement: ThumbnailPlacementOption {
         styleOptions.resolvedInboxThumbnailPlacement
     }
@@ -59,11 +74,34 @@ struct InboxArticleRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(styleOptions.titleLines ?? 2)
                 } else {
-                    Text(article.displayTitle)
+                    let rowTitle = article.filmMetadata?.filmTitle ?? article.displayTitle
+                    if InlineImageMarkup.containsInlineImages(rowTitle) {
+                        InlineImageText(
+                            text: rowTitle,
+                            lineHeight: UIFont.preferredFont(forTextStyle: .body).lineHeight,
+                            isMarkdownStripped: true
+                        )
                         .font(.body)
                         .fontWeight(isRead ? .regular : .semibold)
                         .lineLimit(styleOptions.resolvedTitleLines(for: .inbox))
                         .foregroundStyle(isRead ? .secondary : .primary)
+                    } else {
+                        Text(rowTitle)
+                            .font(.body)
+                            .fontWeight(isRead ? .regular : .semibold)
+                            .lineLimit(styleOptions.resolvedTitleLines(for: .inbox))
+                            .foregroundStyle(isRead ? .secondary : .primary)
+                    }
+
+                    if let metadata = article.filmMetadata {
+                        let details = [metadata.filmYear, metadata.formattedBadges].compactMap { $0 }.joined(separator: " · ")
+                        if !details.isEmpty {
+                            Text(details)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                    }
 
                     if summaryLineLimit > 0, article.hasMeaningfulSummary, let summary = article.summary {
                         SummaryText(summary: summary)
@@ -82,6 +120,9 @@ struct InboxArticleRow: View {
             }
         }
         .task {
+            if let imageURL = article.imageURL {
+                ImageAspectRatioCache.shared.recordFeedImage(urlString: imageURL, feedID: article.feedID)
+            }
             if let feed {
                 icon = await Iconography.shared.icon(for: feed)
             }
@@ -103,10 +144,28 @@ struct InboxArticleRow: View {
                     .lineLimit(1)
             }
             if !isSocialFeed, showsAuthor, let author = article.author {
-                Text(author)
+                if InlineImageMarkup.containsInlineImages(author) {
+                    InlineImageText(
+                        text: author,
+                        lineHeight: UIFont.preferredFont(forTextStyle: .caption2).lineHeight,
+                        isMarkdownStripped: true
+                    )
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
+                } else {
+                    Text(author)
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
+            }
+            if article.hasEngagementStats {
+                ArticleEngagementRow(
+                    score: article.score,
+                    commentCount: article.commentCount,
+                    font: .caption2
+                )
             }
             if let date = article.publishedDate {
                 RelativeTimeText(date: date)
@@ -118,11 +177,12 @@ struct InboxArticleRow: View {
     }
 
     private var thumbnailView: some View {
-        let size = thumbnailDimension
-        let iconDimension = size * 0.625
+        let width = thumbnailWidth
+        let height = thumbnailHeight
+        let iconDimension = min(width, height) * 0.625
         return Group {
             if let imageURL = article.imageURL, let url = URL(string: imageURL) {
-                CachedAsyncImage(url: url, maxPixelSize: size * 3) {
+                CachedAsyncImage(url: url, maxPixelSize: max(width, height) * 3) {
                     FeedIconPlaceholder(
                         icon: icon,
                         acronymIcon: acronymIcon,
@@ -132,7 +192,7 @@ struct InboxArticleRow: View {
                         cornerRadius: 8
                     )
                 }
-                .frame(width: size, height: size)
+                .frame(width: width, height: height)
                 .blur(radius: article.hasSpoiler ? 12 : 0)
                 .clipShape(.rect(cornerRadius: 8))
                 .overlay {
@@ -140,7 +200,7 @@ struct InboxArticleRow: View {
                         .strokeBorder(.primary.opacity(0.2), lineWidth: 0.5)
                 }
             } else if article.isExternalBookmark {
-                BookmarkSiteIcon(article: article, size: size, cornerRadius: 8)
+                BookmarkSiteIcon(article: article, size: thumbnailDimension, cornerRadius: 8)
                     .overlay {
                         RoundedRectangle(cornerRadius: 8)
                             .strokeBorder(.primary.opacity(0.2), lineWidth: 0.5)
@@ -154,7 +214,7 @@ struct InboxArticleRow: View {
                     iconSize: iconDimension,
                     cornerRadius: 8
                 )
-                .frame(width: size, height: size)
+                .frame(width: width, height: height)
                 .overlay {
                     RoundedRectangle(cornerRadius: 8)
                         .strokeBorder(.primary.opacity(0.2), lineWidth: 0.5)

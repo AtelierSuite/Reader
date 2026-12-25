@@ -48,6 +48,10 @@ public actor FeedDiscovery {
     ]
 
     public func discoverFeeds(forDomain domain: String) async -> [DiscoveredFeed] {
+        await discover(forDomain: domain).feeds
+    }
+
+    public func discover(forDomain domain: String) async -> FeedDiscoveryResult {
         var results: [DiscoveredFeed] = []
 
         let htmlFeeds = await discoverFromHTML(domain: domain)
@@ -64,33 +68,44 @@ public actor FeedDiscovery {
         }
 
         var seen = Set<String>()
-        return results.filter { seen.insert($0.url).inserted }
+        let uniqueFeeds = results.filter { seen.insert($0.url).inserted }
+        if uniqueFeeds.isEmpty, await LemmyDialect.isPrivateInstance(host: domain) {
+            return FeedDiscoveryResult(feeds: [], unavailableReason: .lemmyInstancePrivate)
+        }
+        return FeedDiscoveryResult(feeds: uniqueFeeds)
     }
 
     public func discoverFeeds(fromPageURL pageURL: URL) async -> [DiscoveredFeed] {
+        await discover(fromPageURL: pageURL).feeds
+    }
+
+    public func discover(fromPageURL pageURL: URL) async -> FeedDiscoveryResult {
         if DLsiteProvider.isWorkPageURL(pageURL) {
-            return await DLsiteProvider.discoveredFeeds(forWorkPageURL: pageURL)
+            return FeedDiscoveryResult(feeds: await DLsiteProvider.discoveredFeeds(forWorkPageURL: pageURL))
         }
         let dmmWorkFeeds = await DMMProvider.discoveredFeeds(forWorkPageURL: pageURL)
-        if !dmmWorkFeeds.isEmpty { return dmmWorkFeeds }
-        if let socialFeed = await detectSocialMediaFeed(url: pageURL) {
-            return [socialFeed]
+        if !dmmWorkFeeds.isEmpty { return FeedDiscoveryResult(feeds: dmmWorkFeeds) }
+        let socialResult = await detectSocialMediaFeedResult(url: pageURL)
+        if !socialResult.feeds.isEmpty || socialResult.unavailableReason != nil {
+            return socialResult
         }
-        if Self.isSingleFeedLink(pageURL) { return [] }
+        if Self.isSingleFeedLink(pageURL) { return FeedDiscoveryResult(feeds: []) }
 
-        let siteFeeds = await discoverSiteFeeds(for: pageURL)
-        if !siteFeeds.isEmpty { return siteFeeds }
+        let siteResult = await discoverSiteFeedsResult(for: pageURL)
+        if !siteResult.feeds.isEmpty || siteResult.unavailableReason != nil {
+            return siteResult
+        }
 
         let feeds = await discoverFromHTML(url: pageURL)
-        if !feeds.isEmpty { return feeds }
+        if !feeds.isEmpty { return FeedDiscoveryResult(feeds: feeds) }
 
         if let rssFeed = await probeRSSSuffix(for: pageURL) {
-            return [rssFeed]
+            return FeedDiscoveryResult(feeds: [rssFeed])
         }
 
         let mastodonFeeds = await MastodonProvider.discoveredFeeds(forPageURL: pageURL)
-        if !mastodonFeeds.isEmpty { return mastodonFeeds }
+        if !mastodonFeeds.isEmpty { return FeedDiscoveryResult(feeds: mastodonFeeds) }
 
-        return await probeCommonPaths(domain: pageURL.host ?? "")
+        return FeedDiscoveryResult(feeds: await probeCommonPaths(domain: pageURL.host ?? ""))
     }
 }

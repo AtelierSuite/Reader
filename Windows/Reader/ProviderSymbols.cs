@@ -20,7 +20,7 @@ public static class ProviderSymbols
 
     static string? Name(string section) => section switch
     {
-        "feeds" or "podcasts" => null,
+        "feeds" or "podcasts" or "mail" => null,
         "hackerNews" => "provider.hackernews",
         "appStore" => "provider.appstore",
         "playStore" => "provider.playstore",

@@ -23,6 +23,7 @@ public nonisolated extension DatabaseManager {
     var feedIsFediverse: SQLite.Expression<Bool?> { SQLite.Expression<Bool?>("is_fediverse") }
     var feedSyncID: SQLite.Expression<String?> { SQLite.Expression<String?>("sync_id") }
     var feedUserModifiedAt: SQLite.Expression<Double?> { SQLite.Expression<Double?>("user_modified_at") }
+    var feedRefreshError: SQLite.Expression<String?> { SQLite.Expression<String?>("refresh_error") }
 
     // MARK: - Articles
 
@@ -70,6 +71,9 @@ public nonisolated extension DatabaseManager {
     var articleCustomTitle: SQLite.Expression<String?> { SQLite.Expression<String?>("custom_title") }
     var articlePreviewFetchState: SQLite.Expression<Int> { SQLite.Expression<Int>("preview_fetch_state") }
     var articlePreviewFetchedAt: SQLite.Expression<Double?> { SQLite.Expression<Double?>("preview_fetched_at") }
+    var articleScore: SQLite.Expression<Int?> { SQLite.Expression<Int?>("score") }
+    var articleCommentCount: SQLite.Expression<Int?> { SQLite.Expression<Int?>("comment_count") }
+    var articleFilmMetadata: SQLite.Expression<String?> { SQLite.Expression<String?>("film_metadata") }
 
     // MARK: - Comments
 

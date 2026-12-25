@@ -11,7 +11,12 @@ public extension FeedManager {
         case .failed:
             return
         case .unchanged:
-            try database.updateFeedLastFetched(id: feed.id, date: Date())
+            try database.writeBatch {
+                try database.updateFeedLastFetched(id: feed.id, date: Date())
+                if feed.refreshError != nil {
+                    try database.updateFeedRefreshError(id: feed.id, reason: nil)
+                }
+            }
         case .parsed(let parsedFeed, let validators):
             try await ingestParsedStandardFeed(
                 parsedFeed,
@@ -77,6 +82,9 @@ public extension FeedManager {
         try Task.checkCancellation()
         try database.writeBatch {
             try database.updateFeedLastFetched(id: feed.id, date: Date())
+            if feed.refreshError != nil {
+                try database.updateFeedRefreshError(id: feed.id, reason: nil)
+            }
             try? database.saveHTTPValidators(validators, forFeedID: feed.id)
         }
         if !options.contentOnly {
@@ -129,6 +137,15 @@ public extension FeedManager {
             .map({ FeedDialects.refine($0, feedURL: fetchURL.absoluteString) }) else {
             let bodyHint = bodyContentHint(data: data)
             log("FeedRefresh.RSS", "parse failed id=\(feed.id) status=\(statusCode) contentType=\(contentType) bytes=\(data.count) hint=\(bodyHint)")
+            if let reason = await detectUnavailableReason(
+                feed: feed,
+                fetchURL: fetchURL,
+                statusCode: statusCode,
+                contentType: contentType,
+                data: data
+            ) {
+                try? database.updateFeedRefreshError(id: feed.id, reason: reason)
+            }
             return .failed
         }
         let parsed = await FeedDialects.enrich(refined, feedURL: fetchURL.absoluteString, feedID: feed.id)
@@ -140,6 +157,31 @@ public extension FeedManager {
             bodyHash: bodyHash
         )
         return .parsed(parsed, validators: validators)
+    }
+
+    nonisolated private static func detectUnavailableReason(
+        feed _: Feed,
+        fetchURL: URL,
+        statusCode: Int,
+        contentType: String,
+        data: Data
+    ) async -> FeedUnavailableReason? {
+        if HatenaBookmarkDialect.isUserBookmarkFeedURL(fetchURL),
+           HatenaBookmarkDialect.isPrivateResponse(statusCode: statusCode, contentType: contentType, data: data) {
+            return .hatenaBookmarksPrivate
+        }
+        if statusCode == 404,
+           MisskeyDialect.isProfileFeedPath(fetchURL.path),
+           let host = fetchURL.host?.lowercased(),
+           await MisskeyDialect.isMisskeyHost(host) {
+            return .misskeyFeedsDisallowed
+        }
+        if LemmyDialect.isFeedURL(fetchURL),
+           let host = fetchURL.host?.lowercased(),
+           await LemmyDialect.isPrivateInstance(host: host) {
+            return .lemmyInstancePrivate
+        }
+        return nil
     }
 
     // XMLParser assumes UTF-8 when the document carries no encoding declaration, so a feed
@@ -178,10 +220,13 @@ public extension FeedManager {
         let redditListing = (!skipImageFetch && feed.isRedditFeed && hasNewArticles)
             ? await FeedManager.fetchRedditImages(forFeedURL: feed.url)
             : RedditListingFetchResult(imagesByPostID: [:])
-        // Stored articles only need a row when their published date can be backfilled.
+        // Stored articles only need a row when their published date can be backfilled
+        // or their engagement counts can be refreshed.
         let insertableArticles = parsed.articles.filter { article in
             !existingURLs.contains(article.url)
                 || (article.publishedDate != nil && undatedURLs.contains(article.url))
+                || article.score != nil
+                || article.commentCount != nil
         }
         return insertableArticles.map { article in
             let redditImage = FeedManager.redditImageURL(
@@ -204,7 +249,10 @@ public extension FeedManager {
                     carouselImageURLs: !redditGallery.isEmpty ? redditGallery : article.carouselImageURLs,
                     publishedDate: article.publishedDate,
                     audioURL: article.audioURL,
-                    duration: article.duration
+                    duration: article.duration,
+                    score: article.score,
+                    commentCount: article.commentCount,
+                    filmMetadata: article.filmMetadata
                 )
             )
         }

@@ -45,6 +45,7 @@ class ActionExtensionModel {
     var addedFeedIDs: Set<UUID> = []
     var duplicateFeedIDs: Set<UUID> = []
     var sharedPageURL: URL?
+    var unavailableReason: FeedUnavailableReason?
 
     enum Status {
         case searching
@@ -153,7 +154,7 @@ struct ActionExtensionView: View {
             }
         case .noFeeds:
             ContentUnavailableView(
-                FeedDiscovery.noFeedsMessage(for: model.sharedPageURL),
+                FeedDiscovery.noFeedsMessage(for: model.sharedPageURL, reason: model.unavailableReason),
                 systemImage: "rectangle.on.rectangle.slash"
             )
         case .noURL:
@@ -202,21 +203,40 @@ struct ActionExtensionView: View {
 
         model.status = .searchingDomain(host)
 
-        let pageFeeds = await FeedDiscovery.shared.discoverFeeds(fromPageURL: url)
-        if !pageFeeds.isEmpty {
-            model.discoveredFeeds = pageFeeds
-            model.status = .found(pageFeeds.count)
+        let directResult = await FeedDiscovery.probeDirectFeed(url: url)
+        if !directResult.feeds.isEmpty {
+            model.discoveredFeeds = directResult.feeds
+            model.status = .found(directResult.feeds.count)
+            return
+        }
+        if let reason = directResult.unavailableReason {
+            model.unavailableReason = reason
+            model.status = .noFeeds
             return
         }
 
-        let feeds = FeedDiscovery.isSingleFeedLink(url)
-            ? [] : await FeedDiscovery.shared.discoverFeeds(forDomain: host)
+        let pageResult = await FeedDiscovery.shared.discover(fromPageURL: url)
+        if !pageResult.feeds.isEmpty {
+            model.discoveredFeeds = pageResult.feeds
+            model.status = .found(pageResult.feeds.count)
+            return
+        }
+        if let reason = pageResult.unavailableReason {
+            model.unavailableReason = reason
+            model.status = .noFeeds
+            return
+        }
 
-        if feeds.isEmpty {
+        let domainResult = FeedDiscovery.isSingleFeedLink(url)
+            ? FeedDiscoveryResult(feeds: [])
+            : await FeedDiscovery.shared.discover(forDomain: host)
+
+        if domainResult.feeds.isEmpty {
+            model.unavailableReason = domainResult.unavailableReason
             model.status = .noFeeds
         } else {
-            model.discoveredFeeds = feeds
-            model.status = .found(feeds.count)
+            model.discoveredFeeds = domainResult.feeds
+            model.status = .found(domainResult.feeds.count)
         }
     }
 

@@ -7,6 +7,7 @@ import Foundation
 public nonisolated enum FediverseDetector {
 
     private static let cache = HostCache()
+    private static let softwareCache = SoftwareCache()
     private static let probeTimeout: TimeInterval = 4
 
     /// NodeInfo schema rels in newest → oldest order, so the freshest link a
@@ -40,13 +41,35 @@ public nonisolated enum FediverseDetector {
         case .found(let software):
             log("FediverseDetector", "probe end id=\(feed.id) host=\(host) result=true software=\(software) elapsedMs=\(elapsedMs)")
             await cache.set(true, for: host)
+            await softwareCache.set(software, for: host)
             return true
         case .missing:
             log("FediverseDetector", "probe end id=\(feed.id) host=\(host) result=false elapsedMs=\(elapsedMs)")
             await cache.set(false, for: host)
+            await softwareCache.set("", for: host)
             return false
         case .inconclusive:
             log("FediverseDetector", "probe end id=\(feed.id) host=\(host) result=inconclusive elapsedMs=\(elapsedMs)")
+            return nil
+        }
+    }
+
+    public static func softwareName(forHost rawHost: String) async -> String? {
+        let host = rawHost.lowercased()
+        if let cached = await softwareCache.value(for: host) {
+            return cached.isEmpty ? nil : cached
+        }
+        let outcome = await nodeInfoOutcome(forHost: host, feedID: 0)
+        switch outcome {
+        case .found(let software):
+            await cache.set(true, for: host)
+            await softwareCache.set(software, for: host)
+            return software
+        case .missing:
+            await cache.set(false, for: host)
+            await softwareCache.set("", for: host)
+            return nil
+        case .inconclusive:
             return nil
         }
     }
@@ -181,5 +204,13 @@ public nonisolated enum FediverseDetector {
         func value(for host: String) -> Bool? { storage[host] }
 
         func set(_ value: Bool, for host: String) { storage[host] = value }
+    }
+
+    private actor SoftwareCache {
+        private var storage: [String: String] = [:]
+
+        func value(for host: String) -> String? { storage[host] }
+
+        func set(_ value: String, for host: String) { storage[host] = value }
     }
 }

@@ -23,6 +23,7 @@ public nonisolated enum FeedSection: String, CaseIterable, Codable, Sendable {
     case pixiv
     case qiita
     case telegram
+    case mail
     case tumblr
     case zenn
 
@@ -50,6 +51,7 @@ public nonisolated enum FeedSection: String, CaseIterable, Codable, Sendable {
         case .pixiv: String(localized: "FeedSection.Pixiv", table: "Feeds")
         case .qiita: String(localized: "FeedSection.Qiita", table: "Feeds")
         case .telegram: String(localized: "FeedSection.Telegram", table: "Feeds")
+        case .mail: String(localized: "FeedSection.Mail", table: "Feeds")
         case .tumblr: String(localized: "FeedSection.Tumblr", table: "Feeds")
         case .zenn: String(localized: "FeedSection.Zenn", table: "Feeds")
         }

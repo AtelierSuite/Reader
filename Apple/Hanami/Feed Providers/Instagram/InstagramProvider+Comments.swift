@@ -8,8 +8,8 @@ import Foundation
 extension InstagramProvider: CommentsProvider {
 
     public nonisolated static func canProvideComments(for article: Article, in feed: Feed?) -> Bool {
-        guard hasSession() else { return false }
-        return commentsURL(for: article, in: feed) != nil
+        guard commentsURL(for: article, in: feed) != nil else { return false }
+        return hasSession()
     }
 
     public nonisolated static func commentsURL(for article: Article, in _: Feed?) -> URL? {

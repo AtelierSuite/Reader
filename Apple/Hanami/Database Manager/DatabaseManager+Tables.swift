@@ -18,6 +18,8 @@ nonisolated extension DatabaseManager {
         try createPodcastAutoDownloadsTable()
         migrateNotificationColumns()
         migrateTranslationLanguageColumns()
+        migrateFeedRefreshErrorColumn()
+        migrateArticleEngagementColumns()
         if !Self.isRunningInAppExtension {
             migrateReadingTracking()
         }
@@ -53,6 +55,7 @@ nonisolated extension DatabaseManager {
             table.column(feedIsFediverse)
             table.column(feedSyncID)
             table.column(feedUserModifiedAt)
+            table.column(feedRefreshError)
         })
     }
 
@@ -94,6 +97,9 @@ nonisolated extension DatabaseManager {
             table.column(articleFirstOpenedAt)
             table.column(articleOpenCount, defaultValue: 0)
             table.column(articleLastAccessed)
+            table.column(articleScore)
+            table.column(articleCommentCount)
+            table.column(articleFilmMetadata)
         })
     }
 

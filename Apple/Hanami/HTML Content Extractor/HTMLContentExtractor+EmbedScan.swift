@@ -14,6 +14,7 @@ nonisolated extension HTMLContentExtractor {
         var gistScripts: [Element] = []
         var singleChildAnchors: [Element] = []
         var audios: [Element] = []
+        var videos: [Element] = []
     }
 
     static func collectEmbedCandidates(in document: Document) -> CollectedEmbedCandidates {
@@ -73,6 +74,8 @@ nonisolated extension HTMLContentExtractor {
                 }
             case "audio":
                 candidates.audios.append(child)
+            case "video":
+                candidates.videos.append(child)
             default:
                 break
             }

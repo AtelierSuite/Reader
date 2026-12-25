@@ -8,7 +8,10 @@ public extension FeedDiscovery {
             || DMMProvider.isProfileURL(url)
     }
 
-    nonisolated static func noFeedsMessage(for url: URL?) -> String {
+    nonisolated static func noFeedsMessage(for url: URL?, reason: FeedUnavailableReason? = nil) -> String {
+        if let reason {
+            return reason.localizedMessage
+        }
         if let url, isSingleFeedLink(url) {
             return String(localized: "AddFeed.FeedUnavailable", table: "Feeds")
         }

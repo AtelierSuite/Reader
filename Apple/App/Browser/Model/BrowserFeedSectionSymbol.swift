@@ -7,7 +7,7 @@ extension FeedSection {
         case .podcasts: "headphones"
         case .instagram: "photo.on.rectangle"
         case .bluesky, .fediverse, .note, .reddit, .x: "person.2"
-        case .substack: "envelope"
+        case .substack, .mail: "envelope"
         case .vimeo, .youtube, .niconico, .netflix: "play.rectangle"
         case .dmm, .dlsite: "bag"
         case .pixiv: "paintpalette"

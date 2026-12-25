@@ -39,6 +39,7 @@ final class ContentListViewController: NSViewController {
     private var needsDataUpdate = false
     private var needsReadStateUpdate = false
     private let emptyStateView = NSHostingView(rootView: ContentEmptyStateView())
+    private let feedErrorBanner = NSHostingView(rootView: FeedRefreshErrorBanner(message: ""))
 
     init(feedManager: FeedManager, revisions: WindowDataRevisions) {
         self.feedManager = feedManager
@@ -78,11 +79,12 @@ final class ContentListViewController: NSViewController {
         // Beside the scroll view rather than inside it: a scroll view lays
         // out its own subviews and ignores constraints on extra ones.
         let container = NSView()
-        let stack = NSStackView(views: [bookmarkBar, scrollView])
+        let stack = NSStackView(views: [bookmarkBar, feedErrorBanner, scrollView])
         stack.orientation = .vertical
         stack.spacing = 0
         stack.detachesHiddenViews = true
         bookmarkBar.isHidden = true
+        feedErrorBanner.isHidden = true
         for subview in [stack, emptyStateView] {
             subview.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(subview)
@@ -93,6 +95,7 @@ final class ContentListViewController: NSViewController {
             stack.topAnchor.constraint(equalTo: container.topAnchor),
             stack.bottomAnchor.constraint(equalTo: container.bottomAnchor),
             bookmarkBar.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            feedErrorBanner.widthAnchor.constraint(equalTo: stack.widthAnchor),
             scrollView.widthAnchor.constraint(equalTo: stack.widthAnchor),
             emptyStateView.leadingAnchor.constraint(equalTo: scrollView.leadingAnchor),
             emptyStateView.trailingAnchor.constraint(equalTo: scrollView.trailingAnchor),
@@ -156,7 +159,18 @@ final class ContentListViewController: NSViewController {
         self.location = location
         bookmarkBrowsing.searchText = ""
         showsBookmarkBar(for: location)
+        updateFeedErrorBanner(for: location)
         reloadArticles(keepingSelection: false)
+    }
+
+    private func updateFeedErrorBanner(for location: BrowserLocation) {
+        if case .feed(let feedID) = location,
+           let reason = feedManager.feedsByID[feedID]?.refreshError {
+            feedErrorBanner.rootView = FeedRefreshErrorBanner(message: reason.localizedMessage)
+            feedErrorBanner.isHidden = false
+        } else {
+            feedErrorBanner.isHidden = true
+        }
     }
 
     /// Refreshes, sync and bookmark changes can bump `dataRevision` in quick
@@ -181,6 +195,7 @@ final class ContentListViewController: NSViewController {
     }
 
     private func applyUpdatedArticles(_ reloaded: [Article], at location: BrowserLocation) {
+        updateFeedErrorBanner(for: location)
         let style = ContentStyleContext(location: location, articles: reloaded, feedManager: feedManager)?
             .effectiveStyle ?? .inbox
         guard style == displayStyle, !articles.isEmpty else {
@@ -236,6 +251,7 @@ final class ContentListViewController: NSViewController {
     }
 
     private func applyReloadedArticles(_ reloaded: [Article], at location: BrowserLocation, keepingSelection: Bool) {
+        updateFeedErrorBanner(for: location)
         let selectedID = keepingSelection ? selectedArticle?.id : nil
         let style = ContentStyleContext(location: location, articles: reloaded, feedManager: feedManager)?
             .effectiveStyle ?? .inbox

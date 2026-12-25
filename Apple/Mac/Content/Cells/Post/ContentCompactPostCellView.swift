@@ -13,9 +13,12 @@ final class ContentCompactPostCellView: NSTableCellView {
         textStyle: .footnote, nameWeight: .semibold, leadingView: avatarView, trailingView: moreButton
     )
     private let titleField = NSTextField(wrappingLabelWithString: "")
+    private let engagementField = NSTextField(labelWithString: "")
     private let thumbnailView = PostMediaView(cornerRadius: 10, badgeSize: 28, badgePointSize: 11)
     private let openAction = PostCircleActionView(symbolName: "arrow.up.forward.square")
     private var textMatchesThumbnailHeight: NSLayoutConstraint!
+    private var thumbnailWidthConstraint: NSLayoutConstraint!
+    private var thumbnailHeightConstraint: NSLayoutConstraint!
     private let readAction = PostCircleActionView(symbolName: "envelope.open")
 
     override init(frame frameRect: NSRect) {
@@ -26,14 +29,19 @@ final class ContentCompactPostCellView: NSTableCellView {
         titleField.lineBreakMode = .byWordWrapping
         titleField.cell?.truncatesLastVisibleLine = true
         titleField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        engagementField.font = .preferredFont(forTextStyle: .caption1)
+        engagementField.textColor = .secondaryLabelColor
+        engagementField.lineBreakMode = .byTruncatingTail
+        engagementField.isHidden = true
         moreButton.contentTintColor = .labelColor
         let actionRow = NSStackView(views: [openAction, readAction])
         actionRow.spacing = 12
-        let textColumn = NSStackView(views: [titleField, actionRow])
+        let textColumn = NSStackView(views: [titleField, engagementField, actionRow])
         textColumn.orientation = .vertical
         textColumn.alignment = .leading
         textColumn.distribution = .equalSpacing
-        textColumn.spacing = 8
+        textColumn.spacing = 6
+        textColumn.detachesHiddenViews = true
         let bodyRow = NSStackView(views: [textColumn, thumbnailView])
         bodyRow.alignment = .top
         bodyRow.spacing = 10
@@ -46,6 +54,8 @@ final class ContentCompactPostCellView: NSTableCellView {
         textMatchesThumbnailHeight = textColumn.heightAnchor.constraint(
             greaterThanOrEqualTo: thumbnailView.heightAnchor
         )
+        thumbnailWidthConstraint = thumbnailView.widthAnchor.constraint(equalToConstant: 72)
+        thumbnailHeightConstraint = thumbnailView.heightAnchor.constraint(equalToConstant: 72)
         NSLayoutConstraint.activate([
             column.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
             column.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
@@ -54,8 +64,8 @@ final class ContentCompactPostCellView: NSTableCellView {
             headerView.widthAnchor.constraint(equalTo: column.widthAnchor),
             bodyRow.widthAnchor.constraint(equalTo: column.widthAnchor),
             textMatchesThumbnailHeight,
-            thumbnailView.widthAnchor.constraint(equalToConstant: 72),
-            thumbnailView.heightAnchor.constraint(equalToConstant: 72)
+            thumbnailWidthConstraint,
+            thumbnailHeightConstraint
         ])
     }
 
@@ -66,7 +76,23 @@ final class ContentCompactPostCellView: NSTableCellView {
     func configure(article: Article, feed: Feed?, isRead: Bool, actions: PostCellActions) {
         avatarView.configure(feed: feed, article: article)
         headerView.configure(article: article, feed: feed, isRead: isRead)
-        titleField.stringValue = article.displayTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        titleField.stringValue = InlineImageMarkup.strippingImages(article.filmMetadata?.filmTitle ?? article.displayTitle)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let filmDetail = article.filmMetadata.flatMap { metadata -> String? in
+            let parts = [metadata.filmYear, metadata.formattedBadges].compactMap { $0 }
+            return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        }
+        let subtitle = [filmDetail, article.formattedEngagementStats].compactMap { $0 }.joined(separator: " · ")
+        if !subtitle.isEmpty {
+            engagementField.stringValue = subtitle
+            engagementField.isHidden = false
+        } else {
+            engagementField.stringValue = ""
+            engagementField.isHidden = true
+        }
+        let isPortrait = article.usesPortraitPosterLayout || feed?.isLetterboxdFeed == true
+        thumbnailWidthConstraint.constant = isPortrait ? 54 : 72
+        thumbnailHeightConstraint.constant = isPortrait ? 81 : 72
         textMatchesThumbnailHeight.isActive = article.imageURL != nil
         if let imageURL = article.imageURL {
             thumbnailView.isHidden = false

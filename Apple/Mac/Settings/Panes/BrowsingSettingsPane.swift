@@ -7,6 +7,7 @@ struct BrowsingSettingsPane: View {
     @AppStorage(ContentOpenMode.storageKey) private var contentOpenMode: ContentOpenMode = .inAppViewer
     @State private var isEditingExcludedSites = false
     @AppStorage(UnreadBadgeMode.storageKey) private var unreadBadgeMode: UnreadBadgeMode = .none
+    @AppStorage(HatenaBookmarkCommentsProvider.showCommentsEverywhereKey) private var showHatenaBookmarkComments = false
 
     private var showsDockBadge: Binding<Bool> {
         Binding {
@@ -43,6 +44,17 @@ struct BrowsingSettingsPane: View {
                 .disabled(contentOpenMode == .browser)
                 LabeledContent {
                     SettingsNote(text: SettingsText.settings("LinkOpenMode.Footer"))
+                } label: {
+                    Text(verbatim: "")
+                }
+            }
+            SettingsGroupSpacer()
+            Group {
+                LabeledContent(SettingsText.settings("Section.Conversations")) {
+                    Toggle(SettingsText.settings("HatenaBookmarkComments"), isOn: $showHatenaBookmarkComments)
+                }
+                LabeledContent {
+                    SettingsNote(text: SettingsText.settings("HatenaBookmarkComments.Footer"))
                 } label: {
                     Text(verbatim: "")
                 }

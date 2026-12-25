@@ -10,6 +10,7 @@ struct EditFeedContentTab: View {
     @State var openMode: FeedOpenMode = .inAppViewer
     @State var articleSource: ArticleSource = .automatic
     @State var hidesPrereleases = false
+    @State var hidesWatched = false
 
     @State var overridesEnabled: Bool = false
     @State var titleField: ContentOverrideField = .default
@@ -45,6 +46,11 @@ struct EditFeedContentTab: View {
                 newValue ? true : nil, forKey: GitHubReleases.hidesPrereleasesKey(forFeedID: feedID), feedID: feedID
             )
         }
+        .onChange(of: hidesWatched) { _, newValue in
+            feedManager.setFeedSetting(
+                newValue ? true : nil, forKey: LetterboxdDialect.hidesWatchedKey(forFeedID: feedID), feedID: feedID
+            )
+        }
         .onChange(of: overridesEnabled) { _, _ in commitOverrideIfNeeded() }
         .onChange(of: titleField) { _, _ in commitOverrideIfNeeded() }
         .onChange(of: bodyField) { _, _ in commitOverrideIfNeeded() }
@@ -64,6 +70,14 @@ struct EditFeedContentTab: View {
                                isOn: $hidesPrereleases)
                     } header: {
                         Text(verbatim: "GitHub")
+                    }
+                }
+                if LetterboxdDialect.isFeedURL(feed.fetchURL) {
+                    Section {
+                        Toggle(String(localized: "FeedEditSheet.Content.HideWatched", table: "Feeds"),
+                               isOn: $hidesWatched)
+                    } header: {
+                        Text(verbatim: "Letterboxd")
                     }
                 }
                 overridesSection(for: feed)

@@ -27,6 +27,7 @@ enum HomeSection: String, CaseIterable, Identifiable {
     case pixiv
     case qiita
     case telegram
+    case mail
     case tumblr
     case zenn
 
@@ -58,6 +59,7 @@ enum HomeSection: String, CaseIterable, Identifiable {
         case .pixiv: String(localized: "FeedSection.Pixiv", table: "Feeds")
         case .qiita: String(localized: "FeedSection.Qiita", table: "Feeds")
         case .telegram: String(localized: "FeedSection.Telegram", table: "Feeds")
+        case .mail: String(localized: "FeedSection.Mail", table: "Feeds")
         case .tumblr: String(localized: "FeedSection.Tumblr", table: "Feeds")
         case .zenn: String(localized: "FeedSection.Zenn", table: "Feeds")
         }
@@ -69,6 +71,7 @@ enum HomeSection: String, CaseIterable, Identifiable {
         case .all: "square.stack"
         case .feeds: "newspaper"
         case .podcasts: "headphones"
+        case .mail: "envelope"
         default: nil
         }
     }
@@ -128,6 +131,7 @@ enum HomeSection: String, CaseIterable, Identifiable {
         case .pixiv: .pixiv
         case .qiita: .qiita
         case .telegram: .telegram
+        case .mail: .mail
         case .tumblr: .tumblr
         case .zenn: .zenn
         }

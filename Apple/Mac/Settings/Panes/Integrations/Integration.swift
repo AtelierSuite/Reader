@@ -2,7 +2,7 @@ import Hanami
 import SwiftUI
 
 enum Integration: String, CaseIterable, Identifiable {
-    case webFeeds, podcasts, bluesky, instagram, pixiv, substack, x, youtube
+    case webFeeds, podcasts, mail, bluesky, instagram, pixiv, substack, x, youtube
 
     var id: String { rawValue }
 
@@ -10,6 +10,7 @@ enum Integration: String, CaseIterable, Identifiable {
         switch self {
         case .webFeeds: IntegrationText.string("Petal")
         case .podcasts: IntegrationText.string("Podcast")
+        case .mail: IntegrationText.string("Mail")
         case .bluesky: IntegrationText.string("Bluesky")
         case .instagram: IntegrationText.string("Instagram")
         case .pixiv: IntegrationText.string("Pixiv")
@@ -23,6 +24,7 @@ enum Integration: String, CaseIterable, Identifiable {
         switch self {
         case .webFeeds: "wand.and.stars"
         case .podcasts: "headphones"
+        case .mail: "envelope"
         case .pixiv: "paintbrush.pointed"
         default: "app.dashed"
         }
@@ -31,7 +33,7 @@ enum Integration: String, CaseIterable, Identifiable {
     /// The service whose app icon stands for it; Web Feeds and Podcasts have none.
     var feedSection: FeedSection? {
         switch self {
-        case .webFeeds, .podcasts, .pixiv: nil
+        case .webFeeds, .podcasts, .mail, .pixiv: nil
         case .bluesky: .bluesky
         case .instagram: .instagram
         case .substack: .substack

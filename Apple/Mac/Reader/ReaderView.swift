@@ -37,18 +37,26 @@ struct ReaderView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                let posterURL: URL? = (article.usesPortraitPosterLayout || feed?.isLetterboxdFeed == true)
+                    ? article.imageURL.flatMap(URL.init(string:))
+                    : nil
                 ReaderHeader(
                     title: article.socialPostReaderTitle
                         ?? assistant.displayTitle(original: article.displayTitle),
                     feed: feed,
                     author: extraction.author,
-                    publishedDate: extraction.publishedDate ?? article.publishedDate
+                    publishedDate: extraction.publishedDate ?? article.publishedDate,
+                    score: article.score,
+                    commentCount: article.commentCount,
+                    posterURL: posterURL,
+                    filmMetadata: article.filmMetadata
                 )
                 if extraction.text != nil && !isPreview {
                     ContentAssistBar(assistant: assistant, source: extraction.text)
                 }
                 content
                 if !isPreview {
+                    ReaderConversationsSection(article: article, feed: feed)
                     ReaderInsightsSection(article: article, feedManager: feedManager, actions: actions)
                 }
             }

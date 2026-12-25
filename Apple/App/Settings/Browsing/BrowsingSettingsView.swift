@@ -5,6 +5,7 @@ struct BrowsingSettingsView: View {
 
     @AppStorage("Display.ScrollMarkAsRead") private var scrollMarkAsRead: Bool = false
     @AppStorage(ContentOpenMode.storageKey) private var contentOpenMode: ContentOpenMode = .inAppViewer
+    @AppStorage(HatenaBookmarkCommentsProvider.showCommentsEverywhereKey) private var showHatenaBookmarkComments: Bool = false
 
     var body: some View {
         List {
@@ -33,6 +34,15 @@ struct BrowsingSettingsView: View {
                 }
             } footer: {
                 Text(String(localized: "LinkOpenMode.Footer", table: "Settings"))
+            }
+
+            Section {
+                Toggle(String(localized: "HatenaBookmarkComments", table: "Settings"),
+                       isOn: $showHatenaBookmarkComments)
+            } header: {
+                Text(String(localized: "Section.Conversations", table: "Settings"))
+            } footer: {
+                Text(String(localized: "HatenaBookmarkComments.Footer", table: "Settings"))
             }
         }
         .settingsListStyle()

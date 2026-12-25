@@ -50,8 +50,11 @@ final class ContentTimelineCellView: NSTableCellView {
         titleField.maximumNumberOfLines = titleLines
         timeField.stringValue = article.publishedDate?.formatted(.dateTime.hour().minute()) ?? ""
         unreadDot.isUnread = !isRead
-        titleField.stringValue = article.displayTitle
+        titleField.stringValue = InlineImageMarkup.strippingImages(article.displayTitle)
         titleField.textColor = isRead ? .secondaryLabelColor : .labelColor
-        feedField.stringValue = feedTitle ?? ""
+        feedField.stringValue = [feedTitle, article.formattedEngagementStats]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
     }
 }
