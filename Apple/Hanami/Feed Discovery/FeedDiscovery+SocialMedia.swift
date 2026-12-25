@@ -6,33 +6,34 @@ public extension FeedDiscovery {
 
     /// Detects social media profile URLs and constructs their feed URLs.
     func detectSocialMediaFeed(url: URL) async -> DiscoveredFeed? {
+        await detectSocialMediaFeedResult(url: url).feeds.first
+    }
+
+    func detectSocialMediaFeedResult(url: URL) async -> FeedDiscoveryResult {
         if let redditPage = RedditWebFeedURL(url: url) {
-            return DiscoveredFeed(
+            return FeedDiscoveryResult(feeds: [DiscoveredFeed(
                 title: "r/\(redditPage.subreddit)",
                 url: redditPage.pageURL.absoluteString,
                 siteURL: redditPage.pageURL.absoluteString
-            )
+            )])
         }
         if let arXivFeed = detectArXivListFeed(url: url) {
-            return arXivFeed
+            return FeedDiscoveryResult(feeds: [arXivFeed])
         }
         if let podcastFeed = await PodcastLinkResolver.discoveredFeed(for: url) {
-            return podcastFeed
+            return FeedDiscoveryResult(feeds: [podcastFeed])
         }
         for provider in FeedProviderRegistry.all where provider.isEnabled {
             if let profile = provider as? any ProfileFeedProvider.Type,
                profile.isProfileURL(url),
                let discovered = await profile.discoveredFeed(forProfileURL: url) {
-                return discovered
+                return FeedDiscoveryResult(feeds: [discovered])
             }
         }
         if let youTubeChannelFeed = await detectYouTubeChannelFeed(url: url) {
-            return youTubeChannelFeed
+            return FeedDiscoveryResult(feeds: [youTubeChannelFeed])
         }
-        if let mastodonFeed = await detectMastodonFeed(url: url) {
-            return mastodonFeed
-        }
-        return nil
+        return await detectMastodonFeedResult(url: url)
     }
 
     /// Rewrites arXiv subject listing URLs to their matching RSS feed.
@@ -178,15 +179,30 @@ public extension FeedDiscovery {
     /// provider (any compatible host counts), so detection lives here rather
     /// than on a `ProfileFeedProvider`.
     func detectMastodonFeed(url: URL) async -> DiscoveredFeed? {
-        guard let host = url.host?.lowercased() else { return nil }
+        await detectMastodonFeedResult(url: url).feeds.first
+    }
+
+    func detectMastodonFeedResult(url: URL) async -> FeedDiscoveryResult {
+        guard let host = url.host?.lowercased() else { return FeedDiscoveryResult(feeds: []) }
 
         let path = URLComponents(url: url, resolvingAgainstBaseURL: true)?.percentEncodedPath ?? ""
-        guard path.hasPrefix("/@") else { return nil }
+        guard path.hasPrefix("/@") else { return FeedDiscoveryResult(feeds: []) }
 
         let afterAt = String(path.dropFirst(2))
         guard let username = afterAt.split(separator: "/").first,
-              !username.isEmpty else { return nil }
+              !username.isEmpty else { return FeedDiscoveryResult(feeds: []) }
 
-        return await Self.probeFeedAt(domain: host, path: "/@\(username).rss")
+        let outcome = await Self.probeFeedOutcome(domain: host, path: "/@\(username).rss")
+        switch outcome {
+        case .feed(let discovered):
+            return FeedDiscoveryResult(feeds: [discovered])
+        case .httpResponse(let statusCode, _, _):
+            if statusCode == 404, await MisskeyDialect.isMisskeyHost(host) {
+                return FeedDiscoveryResult(feeds: [], unavailableReason: .misskeyFeedsDisallowed)
+            }
+            return FeedDiscoveryResult(feeds: [])
+        case .failed:
+            return FeedDiscoveryResult(feeds: [])
+        }
     }
 }

@@ -75,6 +75,12 @@ public extension FeedDiscovery {
                HatenaBookmarkDialect.isPrivateResponse(statusCode: statusCode, contentType: contentType, data: data) {
                 return FeedDiscoveryResult(feeds: [], unavailableReason: .hatenaBookmarksPrivate)
             }
+            if statusCode == 404,
+               MisskeyDialect.isProfileFeedPath(fetchURL.path),
+               let host = fetchURL.host?.lowercased(),
+               await MisskeyDialect.isMisskeyHost(host) {
+                return FeedDiscoveryResult(feeds: [], unavailableReason: .misskeyFeedsDisallowed)
+            }
             return FeedDiscoveryResult(feeds: [])
         case .failed:
             return FeedDiscoveryResult(feeds: [])

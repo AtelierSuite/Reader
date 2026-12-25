@@ -170,6 +170,12 @@ public extension FeedManager {
            HatenaBookmarkDialect.isPrivateResponse(statusCode: statusCode, contentType: contentType, data: data) {
             return .hatenaBookmarksPrivate
         }
+        if statusCode == 404,
+           MisskeyDialect.isProfileFeedPath(fetchURL.path),
+           let host = fetchURL.host?.lowercased(),
+           await MisskeyDialect.isMisskeyHost(host) {
+            return .misskeyFeedsDisallowed
+        }
         return nil
     }
 

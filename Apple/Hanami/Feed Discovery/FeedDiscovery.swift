@@ -81,8 +81,9 @@ public actor FeedDiscovery {
         }
         let dmmWorkFeeds = await DMMProvider.discoveredFeeds(forWorkPageURL: pageURL)
         if !dmmWorkFeeds.isEmpty { return FeedDiscoveryResult(feeds: dmmWorkFeeds) }
-        if let socialFeed = await detectSocialMediaFeed(url: pageURL) {
-            return FeedDiscoveryResult(feeds: [socialFeed])
+        let socialResult = await detectSocialMediaFeedResult(url: pageURL)
+        if !socialResult.feeds.isEmpty || socialResult.unavailableReason != nil {
+            return socialResult
         }
         if Self.isSingleFeedLink(pageURL) { return FeedDiscoveryResult(feeds: []) }
 

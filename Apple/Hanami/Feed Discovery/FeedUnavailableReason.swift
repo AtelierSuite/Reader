@@ -2,11 +2,14 @@ import Foundation
 
 public nonisolated enum FeedUnavailableReason: String, Sendable, Hashable {
     case hatenaBookmarksPrivate = "hatenaBookmarksPrivate"
+    case misskeyFeedsDisallowed = "misskeyFeedsDisallowed"
 
     public var localizedMessage: String {
         switch self {
         case .hatenaBookmarksPrivate:
             String(localized: "FeedUnavailable.HatenaBookmarksPrivate", table: "Feeds")
+        case .misskeyFeedsDisallowed:
+            String(localized: "FeedUnavailable.MisskeyFeedsDisallowed", table: "Feeds")
         }
     }
 }

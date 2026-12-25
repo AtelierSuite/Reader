@@ -18,4 +18,17 @@ check(HatenaBookmarkDialect.isPrivateResponse(statusCode: 200, contentType: "", 
 check(!HatenaBookmarkDialect.isPrivateResponse(statusCode: 200, contentType: "application/xml", data: rssXML))
 check(!HatenaBookmarkDialect.isPrivateResponse(statusCode: 404, contentType: "text/html", data: privateHTML))
 
+// Misskey feeds disallowed detection (#452)
+check(MisskeyDialect.isProfileFeedPath("/@alice.rss"))
+check(MisskeyDialect.isProfileFeedPath("/@alice@remote.example.rss"))
+check(!MisskeyDialect.isProfileFeedPath("/@alice"))
+check(!MisskeyDialect.isProfileFeedPath("/@.rss"))
+check(!MisskeyDialect.isProfileFeedPath("/@alice/notes.rss"))
+check(MisskeyDialect.isMisskeySoftwareName("misskey"))
+check(MisskeyDialect.isMisskeySoftwareName("sharkey"))
+check(!MisskeyDialect.isMisskeySoftwareName("mastodon"))
+check(MisskeyDialect.isMisskeyMetaResponse(statusCode: 200, data: Data("{\"maxNoteTextLength\":3000,\"version\":\"2024.1\"}".utf8)))
+check(!MisskeyDialect.isMisskeyMetaResponse(statusCode: 404, data: Data("{\"maxNoteTextLength\":3000}".utf8)))
+check(!MisskeyDialect.isMisskeyMetaResponse(statusCode: 200, data: Data("{\"hello\":\"world\"}".utf8)))
+
 print("Feed dialect checks passed")

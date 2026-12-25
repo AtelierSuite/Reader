@@ -1,9 +1,65 @@
 import Foundation
 
-nonisolated enum MisskeyDialect: FeedDialect {
+public nonisolated enum MisskeyDialect: FeedDialect {
 
     private static let customEmojiPattern =
         #"(?<![A-Za-z0-9]):(?=[A-Za-z0-9_+\-]*[A-Za-z_])[A-Za-z0-9_+\-]+(?:@[\w.\-]+)?:"#
+
+    private static let misskeyHostCache = MisskeyHostCache()
+
+    public static func isProfileFeedPath(_ path: String) -> Bool {
+        guard path.hasPrefix("/@"), path.hasSuffix(".rss") else { return false }
+        let inner = path.dropFirst(2).dropLast(4)
+        return !inner.isEmpty && !inner.contains("/")
+    }
+
+    public static func isMisskeyHost(_ rawHost: String) async -> Bool {
+        let host = rawHost.lowercased()
+        if let cached = await misskeyHostCache.value(for: host) {
+            return cached
+        }
+        if let software = await FediverseDetector.softwareName(forHost: host) {
+            let isMisskey = isMisskeySoftwareName(software)
+            await misskeyHostCache.set(isMisskey, for: host)
+            return isMisskey
+        }
+        let isMisskey = await probeMisskeyMeta(host: host)
+        if let isMisskey {
+            await misskeyHostCache.set(isMisskey, for: host)
+            return isMisskey
+        }
+        return false
+    }
+
+    static func isMisskeySoftwareName(_ software: String) -> Bool {
+        let lowered = software.lowercased()
+        return lowered.contains("misskey") || lowered == "sharkey" || lowered == "firefish" || lowered == "cherrypick"
+    }
+
+    static func isMisskeyMetaResponse(statusCode: Int, data: Data) -> Bool {
+        guard statusCode == 200,
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return false
+        }
+        return json["maxNoteTextLength"] != nil || json["features"] != nil
+            || (json["version"] != nil && json["uri"] != nil)
+    }
+
+    private static func probeMisskeyMeta(host: String) async -> Bool? {
+        guard let url = URL(string: "https://\(host)/api/meta") else { return false }
+        var request = URLRequest.sakura(url: url, timeoutInterval: 4)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = Data("{}".utf8)
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let httpResponse = response as? HTTPURLResponse else { return nil }
+            if httpResponse.statusCode >= 500 || httpResponse.statusCode == 429 { return nil }
+            return isMisskeyMetaResponse(statusCode: httpResponse.statusCode, data: data)
+        } catch {
+            return nil
+        }
+    }
 
     static func matches(feedURL _: URL, feed: ParsedFeed) -> Bool {
         feed.generator?.hasPrefix("Misskey") == true
@@ -38,5 +94,13 @@ nonisolated enum MisskeyDialect: FeedDialect {
     static func withoutCustomEmoji(_ text: String) -> String {
         text.replacingOccurrences(of: customEmojiPattern, with: "", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private actor MisskeyHostCache {
+        private var storage: [String: Bool] = [:]
+
+        func value(for host: String) -> Bool? { storage[host] }
+
+        func set(_ value: Bool, for host: String) { storage[host] = value }
     }
 }
