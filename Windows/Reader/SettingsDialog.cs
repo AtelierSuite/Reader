@@ -17,6 +17,7 @@ public sealed class SettingsDialog : ContentDialog
         "Display.UnreadBadgeMode", "Articles.BatchingMode", "Display.ScrollMarkAsRead", "Articles.DoomscrollingMode",
         ExcludedSites.StorageKey, "Instagram.HideReels", "Notifications.Enabled", "Notifications.CheckInterval",
         "Podcast.AutoDownload.Enabled", "Podcast.AutoDownload.KeepCount",
+        "HatenaBookmark.ShowCommentsEverywhere",
     ];
 
     readonly EngineClient engine;
@@ -210,6 +211,9 @@ public sealed class SettingsDialog : ContentDialog
             })),
             Forms.Row(S("ExcludedSites"), excluded),
         ], S("LinkOpenMode.Footer")));
+        page.Children.Add(Forms.Section(S("Section.Conversations"), [
+            Forms.Row(S("HatenaBookmarkComments"), Forms.Switch(Bool("HatenaBookmark.ShowCommentsEverywhere", false), on => Set("HatenaBookmark.ShowCommentsEverywhere", on))),
+        ], S("HatenaBookmarkComments.Footer")));
         return page;
     }
 

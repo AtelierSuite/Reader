@@ -2,6 +2,53 @@ import Foundation
 
 public nonisolated enum HatenaBookmarkCommentsProvider {
 
+    public static let showCommentsEverywhereKey = "HatenaBookmark.ShowCommentsEverywhere"
+
+    public static var showsCommentsEverywhere: Bool {
+        UserDefaults.standard.bool(forKey: showCommentsEverywhereKey)
+    }
+
+    private static let knownJapaneseDomains: Set<String> = [
+        "b.hatena.ne.jp", "hatenablog.com", "hatenablog.jp", "hatenadiary.jp", "hatenadiary.org",
+        "hateblo.jp", "zenn.dev", "qiita.com", "note.com", "gigazine.net", "nikkei.com",
+        "asahi.com", "togetter.com", "dmm.com", "dlsite.com", "pixiv.net", "nicovideo.jp"
+    ]
+
+    public static func isHatenaBookmarkFeed(_ feed: Feed?) -> Bool {
+        guard let feed else { return false }
+        return URL(string: feed.fetchURL)?.host?.lowercased() == HatenaBookmarkDialect.host
+    }
+
+    public static func isLikelyJapanese(article: Article, feed: Feed?) -> Bool {
+        if isHatenaBookmarkFeed(feed) { return true }
+        let hosts = [
+            URL(string: article.url)?.host?.lowercased(),
+            feed.flatMap { URL(string: $0.siteURL)?.host?.lowercased() },
+            feed.flatMap { URL(string: $0.fetchURL)?.host?.lowercased() }
+        ].compactMap { $0 }
+        for host in hosts {
+            if host.hasSuffix(".jp") || host == "jp" { return true }
+            if knownJapaneseDomains.contains(where: { host == $0 || host.hasSuffix(".\($0)") }) {
+                return true
+            }
+        }
+        let samples = [article.title, article.summary, feed?.title, feed?.feedDescription].compactMap { $0 }
+        return samples.contains(where: containsJapaneseScript)
+    }
+
+    static func containsJapaneseScript(_ text: String) -> Bool {
+        for scalar in text.unicodeScalars {
+            let value = scalar.value
+            if (0x3040...0x309F).contains(value)
+                || (0x30A0...0x30FF).contains(value)
+                || (0xFF65...0xFF9F).contains(value)
+                || value == 0x3001 || value == 0x3002 || value == 0x300C || value == 0x300D {
+                return true
+            }
+        }
+        return false
+    }
+
     /// `https://example.com/a` is discussed at `b.hatena.ne.jp/entry/s/example.com/a`.
     static func entryPageURL(for articleURL: URL) -> URL? {
         guard let scheme = articleURL.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
@@ -78,8 +125,13 @@ extension HatenaBookmarkCommentsProvider: CommentsProvider {
     }
 
     public nonisolated static func commentsURL(for article: Article, in feed: Feed?) -> URL? {
-        guard let feed, URL(string: feed.fetchURL)?.host?.lowercased() == HatenaBookmarkDialect.host,
-              let articleURL = URL(string: article.url) else { return nil }
+        guard let articleURL = URL(string: article.url) else { return nil }
+        if isHatenaBookmarkFeed(feed) {
+            return entryPageURL(for: articleURL)
+        }
+        guard showsCommentsEverywhere, isLikelyJapanese(article: article, feed: feed) else {
+            return nil
+        }
         return entryPageURL(for: articleURL)
     }
 

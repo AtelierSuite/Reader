@@ -204,4 +204,53 @@ check(emojiEnriched.title.contains("{{INLINEIMG}}https://misskey.io/files/blobca
 check(emojiEnriched.author?.contains("{{INLINEIMG}}https://misskey.io/files/blobcat.png|:blobcat:{{/INLINEIMG}}") == true)
 check(emojiEnriched.content?.contains("<img class=\"emoji\" src=\"https://misskey.io/files/blobcat.png\"") == true)
 
+// Hatena Bookmark comments on any Japanese feed (#453)
+let japaneseFeed = Feed(
+    id: 101,
+    title: "日本のニュース",
+    url: "https://example.co.jp/feed.xml",
+    siteURL: "https://example.co.jp",
+    feedDescription: "",
+    iconURL: nil,
+    lastFetched: nil,
+    category: nil,
+    isPodcast: false,
+    isMuted: false,
+    customIconURL: nil,
+    acronymIcon: nil,
+    isTitleCustomized: false,
+    isFediverse: false,
+    syncID: nil
+)
+let englishFeed = Feed(
+    id: 102,
+    title: "Tech Blog",
+    url: "https://example.com/feed.xml",
+    siteURL: "https://example.com",
+    feedDescription: "Software engineering articles",
+    iconURL: nil,
+    lastFetched: nil,
+    category: nil,
+    isPodcast: false,
+    isMuted: false,
+    customIconURL: nil,
+    acronymIcon: nil,
+    isTitleCustomized: false,
+    isFediverse: false,
+    syncID: nil
+)
+let japaneseArticle = Article(id: 1, feedID: 101, title: "Swift 6の新機能", url: "https://example.co.jp/posts/1")
+let englishArticle = Article(id: 2, feedID: 102, title: "Swift 6 Features", url: "https://example.com/posts/2")
+let zennArticle = Article(id: 3, feedID: 101, title: "Zennの記事", url: "https://zenn.dev/alice/articles/abcdef123456")
+
+UserDefaults.standard.removeObject(forKey: HatenaBookmarkCommentsProvider.showCommentsEverywhereKey)
+check(HatenaBookmarkCommentsProvider.commentsURL(for: japaneseArticle, in: japaneseFeed) == nil)
+
+UserDefaults.standard.set(true, forKey: HatenaBookmarkCommentsProvider.showCommentsEverywhereKey)
+check(HatenaBookmarkCommentsProvider.commentsURL(for: japaneseArticle, in: japaneseFeed)?.absoluteString == "https://b.hatena.ne.jp/entry/s/example.co.jp/posts/1")
+check(HatenaBookmarkCommentsProvider.commentsURL(for: englishArticle, in: englishFeed) == nil)
+check(FeedProviderRegistry.commentsProvider(for: zennArticle, in: japaneseFeed)?.providerID == ZennCommentsProvider.providerID)
+check(FeedProviderRegistry.commentsProvider(for: japaneseArticle, in: japaneseFeed)?.providerID == HatenaBookmarkCommentsProvider.providerID)
+UserDefaults.standard.removeObject(forKey: HatenaBookmarkCommentsProvider.showCommentsEverywhereKey)
+
 print("Feed dialect checks passed")

@@ -21,13 +21,13 @@ public nonisolated enum FeedProviderRegistry {
         DLsiteProvider.self,
         NetflixProvider.self,
         ArXivProvider.self,
-        HatenaBookmarkCommentsProvider.self,
         LemmyCommentsProvider.self,
         ZennCommentsProvider.self,
         QiitaCommentsProvider.self,
         MisskeyCommentsProvider.self,
         MastodonCommentsProvider.self,
-        MastodonProvider.self
+        MastodonProvider.self,
+        HatenaBookmarkCommentsProvider.self
     ]
 
     // MARK: - Convenience Fetchers
@@ -60,6 +60,10 @@ public nonisolated enum FeedProviderRegistry {
     public static func commentsProvider(
         for article: Article, in feed: Feed?
     ) -> (any CommentsProvider.Type)? {
+        if HatenaBookmarkCommentsProvider.isHatenaBookmarkFeed(feed),
+           HatenaBookmarkCommentsProvider.canProvideComments(for: article, in: feed) {
+            return HatenaBookmarkCommentsProvider.self
+        }
         for provider in all {
             if let comments = provider as? any CommentsProvider.Type,
                comments.canProvideComments(for: article, in: feed) {

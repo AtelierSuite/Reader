@@ -52,6 +52,19 @@ struct ReaderConversationsSection: View {
                                 commentRow(comment)
                             }
                         }
+
+                        if let conversationURL {
+                            Button {
+                                openURL(conversationURL)
+                            } label: {
+                                Label(
+                                    String(localized: "Conversations.JoinButton", table: "Articles"),
+                                    systemImage: "arrow.up.right"
+                                )
+                                .font(.subheadline.weight(.medium))
+                            }
+                            .buttonStyle(.link)
+                        }
                     }
                 }
                 .padding(.top, 12)
