@@ -11,7 +11,12 @@ public extension FeedManager {
         case .failed:
             return
         case .unchanged:
-            try database.updateFeedLastFetched(id: feed.id, date: Date())
+            try database.writeBatch {
+                try database.updateFeedLastFetched(id: feed.id, date: Date())
+                if feed.refreshError != nil {
+                    try database.updateFeedRefreshError(id: feed.id, reason: nil)
+                }
+            }
         case .parsed(let parsedFeed, let validators):
             try await ingestParsedStandardFeed(
                 parsedFeed,
@@ -77,6 +82,9 @@ public extension FeedManager {
         try Task.checkCancellation()
         try database.writeBatch {
             try database.updateFeedLastFetched(id: feed.id, date: Date())
+            if feed.refreshError != nil {
+                try database.updateFeedRefreshError(id: feed.id, reason: nil)
+            }
             try? database.saveHTTPValidators(validators, forFeedID: feed.id)
         }
         if !options.contentOnly {
@@ -129,6 +137,15 @@ public extension FeedManager {
             .map({ FeedDialects.refine($0, feedURL: fetchURL.absoluteString) }) else {
             let bodyHint = bodyContentHint(data: data)
             log("FeedRefresh.RSS", "parse failed id=\(feed.id) status=\(statusCode) contentType=\(contentType) bytes=\(data.count) hint=\(bodyHint)")
+            if let reason = await detectUnavailableReason(
+                feed: feed,
+                fetchURL: fetchURL,
+                statusCode: statusCode,
+                contentType: contentType,
+                data: data
+            ) {
+                try? database.updateFeedRefreshError(id: feed.id, reason: reason)
+            }
             return .failed
         }
         let parsed = await FeedDialects.enrich(refined, feedURL: fetchURL.absoluteString, feedID: feed.id)
@@ -140,6 +157,20 @@ public extension FeedManager {
             bodyHash: bodyHash
         )
         return .parsed(parsed, validators: validators)
+    }
+
+    nonisolated private static func detectUnavailableReason(
+        feed _: Feed,
+        fetchURL: URL,
+        statusCode: Int,
+        contentType: String,
+        data: Data
+    ) async -> FeedUnavailableReason? {
+        if HatenaBookmarkDialect.isUserBookmarkFeedURL(fetchURL),
+           HatenaBookmarkDialect.isPrivateResponse(statusCode: statusCode, contentType: contentType, data: data) {
+            return .hatenaBookmarksPrivate
+        }
+        return nil
     }
 
     // XMLParser assumes UTF-8 when the document carries no encoding declaration, so a feed

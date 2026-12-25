@@ -55,6 +55,7 @@ enum Encoding {
             "podcast": feed.isPodcast,
             "openMode": UserDefaults.standard.string(forKey: FeedSyncedSettings.openModeKey(feedID: feed.id)) ?? NSNull(),
             "unread": manager.effectiveUnreadCount(forFeedID: feed.id),
+            "refreshError": feed.refreshError?.localizedMessage ?? NSNull(),
         ]
     }
 

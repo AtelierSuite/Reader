@@ -70,10 +70,24 @@ public sealed class AddFeedDialog : ContentDialog
         var result = await engine.Job("discover", new JsonObject { ["url"] = urlBox.Text });
         searching.IsActive = false;
         searching.Visibility = Visibility.Collapsed;
-        var feeds = result.Ok ? result.Result.EnumerateArray().ToList() : [];
+        var feeds = new List<System.Text.Json.JsonElement>();
+        string? discoveryError = null;
+        if (result.Ok)
+        {
+            if (result.Result.ValueKind == System.Text.Json.JsonValueKind.Object)
+            {
+                if (result.Result.TryGetProperty("feeds", out var feedsElement) && feedsElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    feeds = feedsElement.EnumerateArray().ToList();
+                discoveryError = Json.String(result.Result, "error");
+            }
+            else if (result.Result.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                feeds = result.Result.EnumerateArray().ToList();
+            }
+        }
         if (feeds.Count == 0)
         {
-            message.Text = Loc.T("Feeds", "AddFeed.NoFeedsFound");
+            message.Text = string.IsNullOrEmpty(discoveryError) ? Loc.T("Feeds", "AddFeed.NoFeedsFound") : discoveryError;
             return;
         }
         message.Text = Loc.T("Feeds", "AddFeed.Section.Discovered");

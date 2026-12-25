@@ -503,6 +503,23 @@ public sealed partial class MainWindow : Window
         _ = LoadContent();
     }
 
+    void UpdateFeedErrorBar()
+    {
+        if (location.StartsWith("feed:", StringComparison.Ordinal)
+            && long.TryParse(location[5..], out var feedId)
+            && feeds.TryGetValue(feedId, out var feed)
+            && !string.IsNullOrEmpty(feed.RefreshError))
+        {
+            FeedErrorBar.Message = feed.RefreshError;
+            FeedErrorBar.IsOpen = true;
+        }
+        else
+        {
+            FeedErrorBar.IsOpen = false;
+            FeedErrorBar.Message = "";
+        }
+    }
+
     // MARK: - Content list
 
     async Task LoadContent(bool keepSelection = false)
@@ -517,6 +534,7 @@ public sealed partial class MainWindow : Window
         ListPane.Visibility = Visibility.Visible;
         LoadingBar.Visibility = keepSelection ? Visibility.Collapsed : Visibility.Visible;
         ShowBookmarkBar(IsBookmarksPage(location));
+        UpdateFeedErrorBar();
         var request = new JsonObject { ["location"] = location };
         AddBookmarkOptions(request);
         var result = await engine.Job("articles", request);

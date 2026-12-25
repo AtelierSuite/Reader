@@ -32,20 +32,30 @@ final class FeedDiscoverySession {
         isSearching = true
         defer { isSearching = false }
         var results: [DiscoveredFeed] = []
-        if let feed = await directFeed() {
-            results.append(feed)
-        }
+        var unavailableReason: FeedUnavailableReason?
         if let url = URL(string: urlString) {
-            results += await FeedDiscovery.shared.discoverFeeds(fromPageURL: url)
-            if results.isEmpty, !FeedDiscovery.isSingleFeedLink(url), let host = url.host() {
-                results += await FeedDiscovery.shared.discoverFeeds(forDomain: host)
+            let direct = await FeedDiscovery.probeDirectFeed(url: url)
+            results += direct.feeds
+            unavailableReason = unavailableReason ?? direct.unavailableReason
+            if results.isEmpty && unavailableReason == nil {
+                let pageResult = await FeedDiscovery.shared.discover(fromPageURL: url)
+                results += pageResult.feeds
+                unavailableReason = unavailableReason ?? pageResult.unavailableReason
+            }
+            if results.isEmpty && unavailableReason == nil,
+               !FeedDiscovery.isSingleFeedLink(url), let host = url.host() {
+                let domainResult = await FeedDiscovery.shared.discover(forDomain: host)
+                results += domainResult.feeds
+                unavailableReason = unavailableReason ?? domainResult.unavailableReason
             }
         }
         var seenURLs = Set<String>()
         discoveredFeeds = results
             .filter { seenURLs.insert($0.url).inserted }
             .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
-        errorMessage = discoveredFeeds.isEmpty ? FeedDiscovery.noFeedsMessage(for: URL(string: urlString)) : nil
+        errorMessage = discoveredFeeds.isEmpty
+            ? FeedDiscovery.noFeedsMessage(for: URL(string: urlString), reason: unavailableReason)
+            : nil
     }
 
     func canAdd(_ feed: DiscoveredFeed) -> Bool {
@@ -73,18 +83,5 @@ final class FeedDiscoverySession {
         } catch {
             errorMessage = error.localizedDescription
         }
-    }
-
-    private func directFeed() async -> DiscoveredFeed? {
-        guard let url = URL(string: urlString), RedditWebFeedURL(url: url) == nil else { return nil }
-        let fetchURL = RedirectDomains.redirectedURL(url)
-        guard let (data, response) = try? await URLSession.shared.data(for: .sakura(url: fetchURL)),
-              (response as? HTTPURLResponse)?.statusCode == 200,
-              let parsed = FeedParser.parse(data: data) else { return nil }
-        return DiscoveredFeed(
-            title: parsed.title.isEmpty ? (url.host() ?? urlString) : parsed.title,
-            url: urlString,
-            siteURL: parsed.siteURL.isEmpty ? urlString : parsed.siteURL
-        )
     }
 }

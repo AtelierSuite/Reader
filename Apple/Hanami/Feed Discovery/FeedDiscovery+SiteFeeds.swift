@@ -4,16 +4,37 @@ public extension FeedDiscovery {
 
     /// Feeds of sites whose pages hide them: behind a bot challenge, without a `<link rel="alternate">`, or on another path.
     func discoverSiteFeeds(for url: URL) async -> [DiscoveredFeed] {
-        guard let host = url.host?.lowercased() else { return [] }
+        await discoverSiteFeedsResult(for: url).feeds
+    }
+
+    func discoverSiteFeedsResult(for url: URL) async -> FeedDiscoveryResult {
+        guard let host = url.host?.lowercased() else { return FeedDiscoveryResult(feeds: []) }
         let segments = url.pathComponents.filter { $0 != "/" }
-        if let feeds = await gitHubFeeds(host: host, segments: segments) { return feeds }
+        if let feeds = await gitHubFeeds(host: host, segments: segments) {
+            return FeedDiscoveryResult(feeds: feeds)
+        }
+        if let hatenaCandidate = hatenaBookmarkFeed(host: host, segments: segments) {
+            let outcome = await Self.probeFeedOutcome(domain: hatenaCandidate.host, path: hatenaCandidate.path)
+            switch outcome {
+            case .feed(let feed):
+                return FeedDiscoveryResult(feeds: [DiscoveredFeed(title: feed.title, url: feed.url, siteURL: url.absoluteString)])
+            case .httpResponse(let statusCode, let contentType, let data):
+                if HatenaBookmarkDialect.isPrivateResponse(statusCode: statusCode, contentType: contentType, data: data) {
+                    return FeedDiscoveryResult(feeds: [], unavailableReason: .hatenaBookmarksPrivate)
+                }
+                return FeedDiscoveryResult(feeds: [])
+            case .failed:
+                return FeedDiscoveryResult(feeds: [])
+            }
+        }
         let candidate = tumblrFeed(host: host, segments: segments)
             ?? letterboxdFeed(host: host, segments: segments)
-            ?? hatenaBookmarkFeed(host: host, segments: segments)
             ?? lemmyFeed(host: host, segments: segments)
         guard let candidate,
-              let feed = await Self.probeFeedAt(domain: candidate.host, path: candidate.path) else { return [] }
-        return [DiscoveredFeed(title: feed.title, url: feed.url, siteURL: url.absoluteString)]
+              let feed = await Self.probeFeedAt(domain: candidate.host, path: candidate.path) else {
+            return FeedDiscoveryResult(feeds: [])
+        }
+        return FeedDiscoveryResult(feeds: [DiscoveredFeed(title: feed.title, url: feed.url, siteURL: url.absoluteString)])
     }
 
     // MARK: - Tumblr
@@ -58,14 +79,9 @@ public extension FeedDiscovery {
 
     // MARK: - Hatena Bookmark
 
-    private static let hatenaBookmarkReservedNames: Set<String> = [
-        "hotentry", "entrylist", "entry", "q", "search", "site", "ranking", "help", "guide", "api",
-        "my", "users", "t", "keyword", "news", "topics", "dictionary"
-    ]
-
     private func hatenaBookmarkFeed(host: String, segments: [String]) -> (host: String, path: String)? {
         guard host == HatenaBookmarkDialect.host, let user = segments.first,
-              !Self.hatenaBookmarkReservedNames.contains(user.lowercased()),
+              !HatenaBookmarkDialect.reservedUserNames.contains(user.lowercased()),
               !user.contains(".") else { return nil }
         return (host, "/\(user)/bookmark.rss")
     }

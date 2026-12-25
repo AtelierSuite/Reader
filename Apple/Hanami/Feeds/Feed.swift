@@ -22,6 +22,7 @@ public nonisolated struct Feed: Identifiable, Hashable, Sendable {
     /// Stable identifier keying this feed's CloudKit record across devices.
     /// `nil` until assigned at insert or backfilled when sync starts.
     public var syncID: String?
+    public var refreshError: FeedUnavailableReason? = nil
 
     public var domain: String {
         FeedDerivedValues.shared.domain(siteURL: siteURL, fetchURL: fetchURL)

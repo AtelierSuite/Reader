@@ -24,6 +24,7 @@ public sealed class Feed
     public bool NeedsIconLookup;
     public string IconKey = "";
     public bool FediverseIcon;
+    public string? RefreshError;
 
     public static Feed Parse(JsonElement e) => new()
     {
@@ -41,6 +42,7 @@ public sealed class Feed
         NeedsIconLookup = e.TryGetProperty("needsIconLookup", out var lookup) && lookup.ValueKind == JsonValueKind.True,
         IconKey = Json.String(e, "iconKey") ?? "",
         FediverseIcon = e.TryGetProperty("fediverseIcon", out var fediverse) && fediverse.ValueKind == JsonValueKind.True,
+        RefreshError = Json.String(e, "refreshError"),
     };
 }
 

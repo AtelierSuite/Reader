@@ -23,6 +23,7 @@ public nonisolated extension DatabaseManager {
     var feedIsFediverse: SQLite.Expression<Bool?> { SQLite.Expression<Bool?>("is_fediverse") }
     var feedSyncID: SQLite.Expression<String?> { SQLite.Expression<String?>("sync_id") }
     var feedUserModifiedAt: SQLite.Expression<Double?> { SQLite.Expression<Double?>("user_modified_at") }
+    var feedRefreshError: SQLite.Expression<String?> { SQLite.Expression<String?>("refresh_error") }
 
     // MARK: - Articles
 

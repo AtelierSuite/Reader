@@ -18,6 +18,7 @@ nonisolated extension DatabaseManager {
         try createPodcastAutoDownloadsTable()
         migrateNotificationColumns()
         migrateTranslationLanguageColumns()
+        migrateFeedRefreshErrorColumn()
         if !Self.isRunningInAppExtension {
             migrateReadingTracking()
         }
@@ -53,6 +54,7 @@ nonisolated extension DatabaseManager {
             table.column(feedIsFediverse)
             table.column(feedSyncID)
             table.column(feedUserModifiedAt)
+            table.column(feedRefreshError)
         })
     }
 

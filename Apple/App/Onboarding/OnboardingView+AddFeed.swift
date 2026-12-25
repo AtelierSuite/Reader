@@ -195,21 +195,27 @@ extension OnboardingView {
 
         Task {
             var results: [DiscoveredFeed] = []
-
-            if let feed = await tryDirectFeedURL(urlInput) {
-                results.append(feed)
-            }
+            var unavailableReason: FeedUnavailableReason?
 
             let pageURL = URL(string: normalizeURL(urlInput))
             if let url = pageURL {
-                let urlFeeds = await FeedDiscovery.shared.discoverFeeds(fromPageURL: url)
-                results.append(contentsOf: urlFeeds)
+                let directResult = await FeedDiscovery.probeDirectFeed(url: url)
+                results.append(contentsOf: directResult.feeds)
+                unavailableReason = unavailableReason ?? directResult.unavailableReason
+
+                if results.isEmpty && unavailableReason == nil {
+                    let urlResult = await FeedDiscovery.shared.discover(fromPageURL: url)
+                    results.append(contentsOf: urlResult.feeds)
+                    unavailableReason = unavailableReason ?? urlResult.unavailableReason
+                }
             }
 
-            if results.isEmpty, pageURL.map(FeedDiscovery.isSingleFeedLink) != true {
+            if results.isEmpty && unavailableReason == nil,
+               pageURL.map(FeedDiscovery.isSingleFeedLink) != true {
                 let domain = extractDomain(from: urlInput)
-                let domainFeeds = await FeedDiscovery.shared.discoverFeeds(forDomain: domain)
-                results.append(contentsOf: domainFeeds)
+                let domainResult = await FeedDiscovery.shared.discover(forDomain: domain)
+                results.append(contentsOf: domainResult.feeds)
+                unavailableReason = unavailableReason ?? domainResult.unavailableReason
             }
 
             var seen = Set<String>()
@@ -220,33 +226,12 @@ extension OnboardingView {
                 withAnimation(.smooth.speed(2.0)) {
                     isSearching = false
                     if results.isEmpty {
-                        feedErrorMessage = FeedDiscovery.noFeedsMessage(for: pageURL)
+                        feedErrorMessage = FeedDiscovery.noFeedsMessage(for: pageURL, reason: unavailableReason)
                     } else {
                         discoveredFeeds = results
                     }
                 }
             }
-        }
-    }
-
-    private func tryDirectFeedURL(_ input: String) async -> DiscoveredFeed? {
-        let urlString = normalizeURL(input)
-        guard let url = URL(string: urlString) else { return nil }
-        if RedditWebFeedURL(url: url) != nil { return nil }
-        let fetchURL = RedirectDomains.redirectedURL(url)
-
-        do {
-            let (data, response) = try await URLSession.shared.data(for: .sakura(url: fetchURL))
-            guard let httpResponse = response as? HTTPURLResponse,
-                  httpResponse.statusCode == 200 else { return nil }
-
-            guard let parsed = FeedParser.parse(data: data) else { return nil }
-
-            let siteURL = parsed.siteURL.isEmpty ? urlString : parsed.siteURL
-            let title = parsed.title.isEmpty ? (url.host ?? urlString) : parsed.title
-            return DiscoveredFeed(title: title, url: urlString, siteURL: siteURL)
-        } catch {
-            return nil
         }
     }
 

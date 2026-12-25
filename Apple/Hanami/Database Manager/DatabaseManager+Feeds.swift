@@ -96,6 +96,15 @@ public nonisolated extension DatabaseManager {
         try database.run(target.update(feedIsFediverse <- isFediverse))
     }
 
+    func migrateFeedRefreshErrorColumn() {
+        _ = try? database.run(feeds.addColumn(feedRefreshError))
+    }
+
+    func updateFeedRefreshError(id: Int64, reason: FeedUnavailableReason?) throws {
+        let target = feeds.filter(feedID == id)
+        try database.run(target.update(feedRefreshError <- reason?.rawValue))
+    }
+
     func feedExists(url: String) -> Bool {
         (try? database.pluck(feeds.filter(feedURL == url))) != nil
     }
@@ -143,7 +152,8 @@ public nonisolated extension DatabaseManager {
             acronymIcon: try? row.get(feedAcronymIcon),
             isTitleCustomized: (try? row.get(feedIsTitleCustomized)) ?? false,
             isFediverse: (try? row.get(feedIsFediverse)) ?? nil,
-            syncID: (try? row.get(feedSyncID)) ?? nil
+            syncID: (try? row.get(feedSyncID)) ?? nil,
+            refreshError: ((try? row.get(feedRefreshError)) ?? nil).flatMap(FeedUnavailableReason.init(rawValue:))
         )
     }
 }

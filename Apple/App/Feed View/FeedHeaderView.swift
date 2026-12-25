@@ -59,6 +59,17 @@ struct FeedHeaderView: View {
                     }
             }
 
+            if let refreshError = feed.refreshError {
+                Label(refreshError.localizedMessage, systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.orange.opacity(0.12), in: .rect(cornerRadius: 10))
+                    .padding(.top, 4)
+            }
+
             actionButtons
                 .padding(.top, 8)
         }

@@ -274,6 +274,7 @@
                         <TextBox x:Name="BookmarkSearch" VerticalAlignment="Center" />
                         <Button x:Name="BookmarkMenuButton" Grid.Column="1" Style="{StaticResource ToolButton}"><FontIcon Glyph="&#xE71C;" FontSize="16" /></Button>
                     </Grid>
+                    <InfoBar x:Name="FeedErrorBar" IsOpen="False" IsClosable="False" Severity="Warning" Margin="12,0,12,6" />
                     <ProgressBar x:Name="LoadingBar" IsIndeterminate="True" Visibility="Collapsed" Margin="0,0,0,2" />
                 </StackPanel>
                 <ListView x:Name="ContentList" Grid.Row="2" SelectionMode="Single" Padding="0,0,0,8" ItemContainerTransitions="{x:Null}" ItemTemplate="{StaticResource InboxTemplate}">
