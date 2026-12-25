@@ -109,13 +109,22 @@ extension ArticleDetailView {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            if article.hasEngagementStats {
+                Text("·")
+                    .foregroundStyle(.tertiary)
+                ArticleEngagementRow(
+                    score: article.score,
+                    commentCount: article.commentCount,
+                    font: .caption
+                )
+            }
         }
         .lineLimit(1)
     }
 
     @ViewBuilder
     private func compactSubtitleRow(author: String?, date: Date?) -> some View {
-        if author != nil || date != nil {
+        if author != nil || date != nil || article.hasEngagementStats {
             HStack(spacing: 12) {
                 if let author {
                     Text(author)
@@ -131,6 +140,17 @@ extension ArticleDetailView {
                     RelativeTimeText(date: date)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+                if (author != nil || date != nil), article.hasEngagementStats {
+                    Text("·")
+                        .foregroundStyle(.tertiary)
+                }
+                if article.hasEngagementStats {
+                    ArticleEngagementRow(
+                        score: article.score,
+                        commentCount: article.commentCount,
+                        font: .caption
+                    )
                 }
             }
             .lineLimit(1)

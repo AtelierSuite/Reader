@@ -81,6 +81,11 @@ public extension FeedDiscovery {
                await MisskeyDialect.isMisskeyHost(host) {
                 return FeedDiscoveryResult(feeds: [], unavailableReason: .misskeyFeedsDisallowed)
             }
+            if LemmyDialect.isFeedURL(fetchURL),
+               let host = fetchURL.host?.lowercased(),
+               await LemmyDialect.isPrivateInstance(host: host) {
+                return FeedDiscoveryResult(feeds: [], unavailableReason: .lemmyInstancePrivate)
+            }
             return FeedDiscoveryResult(feeds: [])
         case .failed:
             return FeedDiscoveryResult(feeds: [])

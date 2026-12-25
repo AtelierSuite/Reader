@@ -3,6 +3,7 @@ import Foundation
 public nonisolated enum FeedUnavailableReason: String, Sendable, Hashable {
     case hatenaBookmarksPrivate = "hatenaBookmarksPrivate"
     case misskeyFeedsDisallowed = "misskeyFeedsDisallowed"
+    case lemmyInstancePrivate = "lemmyInstancePrivate"
 
     public var localizedMessage: String {
         switch self {
@@ -10,6 +11,8 @@ public nonisolated enum FeedUnavailableReason: String, Sendable, Hashable {
             String(localized: "FeedUnavailable.HatenaBookmarksPrivate", table: "Feeds")
         case .misskeyFeedsDisallowed:
             String(localized: "FeedUnavailable.MisskeyFeedsDisallowed", table: "Feeds")
+        case .lemmyInstancePrivate:
+            String(localized: "FeedUnavailable.LemmyInstancePrivate", table: "Feeds")
         }
     }
 }

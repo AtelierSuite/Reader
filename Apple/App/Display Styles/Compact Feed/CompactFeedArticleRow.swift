@@ -181,6 +181,10 @@ struct CompactFeedArticleRow: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
 
+                    if article.hasEngagementStats {
+                        ArticleEngagementRow(score: article.score, commentCount: article.commentCount)
+                    }
+
                     if showsActionBar {
                         Spacer(minLength: 0)
 

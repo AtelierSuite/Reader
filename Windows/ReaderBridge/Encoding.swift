@@ -85,6 +85,9 @@ enum Encoding {
             "bookmarked": manager.isBookmarked(article),
             "audioURL": article.audioURL ?? NSNull(),
             "youTube": article.isYouTubeURL,
+            "score": article.score ?? NSNull(),
+            "commentCount": article.commentCount ?? NSNull(),
+            "engagementText": article.formattedEngagementStats ?? NSNull(),
         ]
     }
 

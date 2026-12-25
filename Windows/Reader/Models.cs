@@ -164,6 +164,7 @@ public sealed class ContentItem : INotifyPropertyChanged
     public string? ImageUrl;
     public bool IsYouTube;
     public string? AudioUrl;
+    public string? EngagementText;
     bool read;
     public bool Bookmarked;
 
@@ -212,6 +213,7 @@ public sealed class ContentItem : INotifyPropertyChanged
     public Windows.UI.Text.FontWeight TitleWeight => read ? Microsoft.UI.Text.FontWeights.Normal : Microsoft.UI.Text.FontWeights.SemiBold;
     public Brush DotBrush => (Brush)Application.Current.Resources[read ? "ControlStrongFillColorDisabledBrush" : "AccentFillColorDefaultBrush"];
     public Visibility SummaryVisibility => string.IsNullOrEmpty(Summary) ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility EngagementVisibility => string.IsNullOrEmpty(EngagementText) ? Visibility.Collapsed : Visibility.Visible;
     public Visibility ThumbnailVisibility => string.IsNullOrEmpty(ImageUrl) ? Visibility.Collapsed : Visibility.Visible;
 
     public static ContentItem Parse(JsonElement e, IReadOnlyDictionary<long, Feed> feeds)
@@ -229,6 +231,7 @@ public sealed class ContentItem : INotifyPropertyChanged
             ImageUrl = Json.String(e, "imageURL"),
             IsYouTube = e.TryGetProperty("youTube", out var youTube) && youTube.ValueKind == JsonValueKind.True,
             AudioUrl = Json.String(e, "audioURL"),
+            EngagementText = Json.String(e, "engagementText"),
             Published = Json.String(e, "published") is { } date ? DateTimeOffset.Parse(date) : null,
             read = e.GetProperty("read").GetBoolean(),
             Bookmarked = e.GetProperty("bookmarked").GetBoolean(),

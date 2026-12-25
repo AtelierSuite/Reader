@@ -42,7 +42,9 @@ struct ReaderView: View {
                         ?? assistant.displayTitle(original: article.displayTitle),
                     feed: feed,
                     author: extraction.author,
-                    publishedDate: extraction.publishedDate ?? article.publishedDate
+                    publishedDate: extraction.publishedDate ?? article.publishedDate,
+                    score: article.score,
+                    commentCount: article.commentCount
                 )
                 if extraction.text != nil && !isPreview {
                     ContentAssistBar(assistant: assistant, source: extraction.text)

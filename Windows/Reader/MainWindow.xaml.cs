@@ -784,7 +784,7 @@ public sealed partial class MainWindow : Window
         source.Children.Add(new TextBlock { Text = item.FeedTitle, Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"], VerticalAlignment = VerticalAlignment.Center });
         header.Children.Add(source);
         header.Children.Add(new TextBlock { Text = item.Title, Style = (Style)Application.Current.Resources["TitleTextBlockStyle"], TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true });
-        var byline = string.Join(" · ", new[] { item.Author, item.Published is { } date ? Dates.Long(date) : null }.Where(part => !string.IsNullOrEmpty(part)));
+        var byline = string.Join(" · ", new[] { item.Author, item.EngagementText, item.Published is { } date ? Dates.Long(date) : null }.Where(part => !string.IsNullOrEmpty(part)));
         if (byline.Length > 0)
         {
             header.Children.Add(new TextBlock { Text = byline, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"], Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] });

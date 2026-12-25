@@ -24,6 +24,8 @@ public nonisolated extension DatabaseManager {
             isBookmarked: row[articleIsBookmarked],
             audioURL: row[articleAudioURL],
             duration: row[articleDuration],
+            score: (try? row.get(articleScore)) ?? nil,
+            commentCount: (try? row.get(articleCommentCount)) ?? nil,
             isExternalBookmark: (try? row.get(articleExternalSource)) ?? false
         )
     }
@@ -46,6 +48,8 @@ public nonisolated extension DatabaseManager {
             articleIsBookmarked,
             articleAudioURL,
             articleDuration,
+            articleScore,
+            articleCommentCount,
             articleExternalSource
         )
     }
@@ -73,6 +77,8 @@ public nonisolated extension DatabaseManager {
             isBookmarked: row[articleIsBookmarked],
             audioURL: row[articleAudioURL],
             duration: row[articleDuration],
+            score: (try? row.get(articleScore)) ?? nil,
+            commentCount: (try? row.get(articleCommentCount)) ?? nil,
             isExternalBookmark: (try? row.get(articleExternalSource)) ?? false
         )
     }

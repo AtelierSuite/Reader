@@ -27,9 +27,18 @@ public extension FeedDiscovery {
                 return FeedDiscoveryResult(feeds: [])
             }
         }
+        if let lemmyCandidate = lemmyFeed(host: host, segments: segments) {
+            let outcome = await Self.probeFeedOutcome(domain: lemmyCandidate.host, path: lemmyCandidate.path)
+            if case .feed(let feed) = outcome {
+                return FeedDiscoveryResult(feeds: [DiscoveredFeed(title: feed.title, url: feed.url, siteURL: url.absoluteString)])
+            }
+            if await LemmyDialect.isPrivateInstance(host: lemmyCandidate.host) {
+                return FeedDiscoveryResult(feeds: [], unavailableReason: .lemmyInstancePrivate)
+            }
+            return FeedDiscoveryResult(feeds: [])
+        }
         let candidate = tumblrFeed(host: host, segments: segments)
             ?? letterboxdFeed(host: host, segments: segments)
-            ?? lemmyFeed(host: host, segments: segments)
         guard let candidate,
               let feed = await Self.probeFeedAt(domain: candidate.host, path: candidate.path) else {
             return FeedDiscoveryResult(feeds: [])

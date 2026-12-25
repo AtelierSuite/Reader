@@ -54,7 +54,9 @@ final class ContentCellView: NSTableCellView {
         titleField.font = .systemFont(ofSize: NSFont.systemFontSize, weight: isRead ? .regular : .semibold)
         titleField.textColor = isRead ? .secondaryLabelColor : .labelColor
         let date = article.publishedDate?.formatted(.relative(presentation: .named))
-        detailField.stringValue = [feedTitle, date].compactMap { $0 }.joined(separator: " · ")
+        detailField.stringValue = [feedTitle, article.formattedEngagementStats, date]
+            .compactMap { $0 }
+            .joined(separator: " · ")
         let summary = article.hasMeaningfulSummary ? article.summary.map(SummaryPreview.text(for:)) ?? "" : ""
         summaryField.stringValue = summary
         summaryField.isHidden = summary.isEmpty

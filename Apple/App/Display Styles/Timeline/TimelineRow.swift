@@ -51,6 +51,14 @@ struct TimelineRow: View {
                             .lineLimit(1)
                     }
 
+                    if article.hasEngagementStats {
+                        ArticleEngagementRow(
+                            score: article.score,
+                            commentCount: article.commentCount,
+                            font: .caption2
+                        )
+                    }
+
                     if showsFeedName, let feedTitle = feed?.title {
                         HStack(spacing: 5) {
                             if let icon {

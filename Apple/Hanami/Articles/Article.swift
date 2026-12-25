@@ -19,6 +19,8 @@ public nonisolated struct Article: Identifiable, Hashable, Sendable {
     public var isBookmarked: Bool
     public var audioURL: String?
     public var duration: Int?
+    public var score: Int? = nil
+    public var commentCount: Int? = nil
     /// Saved into Bookmarks from another app via the share extension rather
     /// than originating from a subscribed feed.
     public var isExternalBookmark: Bool = false
@@ -39,6 +41,8 @@ public nonisolated struct Article: Identifiable, Hashable, Sendable {
         isBookmarked: Bool = false,
         audioURL: String? = nil,
         duration: Int? = nil,
+        score: Int? = nil,
+        commentCount: Int? = nil,
         isExternalBookmark: Bool = false
     ) {
         self.id = id
@@ -56,6 +60,8 @@ public nonisolated struct Article: Identifiable, Hashable, Sendable {
         self.isBookmarked = isBookmarked
         self.audioURL = audioURL
         self.duration = duration
+        self.score = score
+        self.commentCount = commentCount
         self.isExternalBookmark = isExternalBookmark
     }
 
@@ -121,5 +127,20 @@ public nonisolated struct Article: Identifiable, Hashable, Sendable {
     public var hasMeaningfulSummary: Bool {
         guard let summary else { return false }
         return summary.count >= 20
+    }
+
+    public var hasEngagementStats: Bool {
+        score != nil || commentCount != nil
+    }
+
+    public var formattedEngagementStats: String? {
+        var parts: [String] = []
+        if let score {
+            parts.append(String(localized: "Engagement.Points \(score)", table: "Articles"))
+        }
+        if let commentCount {
+            parts.append(String(localized: "Engagement.Comments \(commentCount)", table: "Articles"))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }

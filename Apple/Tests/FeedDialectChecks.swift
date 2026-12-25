@@ -31,4 +31,33 @@ check(MisskeyDialect.isMisskeyMetaResponse(statusCode: 200, data: Data("{\"maxNo
 check(!MisskeyDialect.isMisskeyMetaResponse(statusCode: 404, data: Data("{\"maxNoteTextLength\":3000}".utf8)))
 check(!MisskeyDialect.isMisskeyMetaResponse(statusCode: 200, data: Data("{\"hello\":\"world\"}".utf8)))
 
+// Lemmy scores, comment counts, and private instance detection (#450)
+check(LemmyDialect.isPrivateSiteResponse(
+    statusCode: 200,
+    data: Data("{\"site_view\":{\"local_site\":{\"private_instance\":true}}}".utf8)
+))
+check(!LemmyDialect.isPrivateSiteResponse(
+    statusCode: 200,
+    data: Data("{\"site_view\":{\"local_site\":{\"private_instance\":false}}}".utf8)
+))
+check(LemmyDialect.isPrivateSiteResponse(
+    statusCode: 400,
+    data: Data("{\"error\":\"not_logged_in\"}".utf8)
+))
+let lemmyDescription = "submitted by <a href=\"https://lemmy.ml/u/alice\">alice</a> to <a href=\"https://lemmy.ml/c/swift\">swift</a><br>479 points | <a href=\"https://lemmy.ml/post/123\">94 comments</a><br><a href=\"https://swift.org\">https://swift.org</a>"
+let rawLemmy = ParsedArticle(
+    title: "Swift 6",
+    url: "https://lemmy.ml/post/123",
+    author: "https://lemmy.ml/u/alice",
+    summary: nil,
+    content: nil,
+    imageURL: nil,
+    publishedDate: nil,
+    descriptionHTML: lemmyDescription
+)
+let refinedLemmy = LemmyDialect.refine(rawLemmy, feedURL: URL(string: "https://lemmy.ml/feeds/c/swift.xml")!)
+check(refinedLemmy.score == 479)
+check(refinedLemmy.commentCount == 94)
+check(refinedLemmy.author == "alice@lemmy.ml")
+
 print("Feed dialect checks passed")

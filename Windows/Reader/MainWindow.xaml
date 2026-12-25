@@ -83,6 +83,8 @@
                         </Grid>
                         <TextBlock Text="{x:Bind Summary}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind SummaryVisibility}" />
+                        <TextBlock Text="{x:Bind EngagementText}" Style="{StaticResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind EngagementVisibility}" />
                     </StackPanel>
                     <Border Grid.Column="1" Width="64" Height="64" CornerRadius="6" VerticalAlignment="Top" Margin="0,2,0,0"
                             Visibility="{x:Bind ThumbnailVisibility}" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
@@ -153,6 +155,8 @@
                         </Grid>
                         <TextBlock Text="{x:Bind PostText}" TextWrapping="Wrap" MaxLines="10" TextTrimming="CharacterEllipsis"
                                    Opacity="{x:Bind TitleOpacity, Mode=OneWay}" />
+                        <TextBlock Text="{x:Bind EngagementText}" Style="{StaticResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind EngagementVisibility}" />
                         <Border CornerRadius="8" MaxHeight="260" Margin="0,4,0,0" Visibility="{x:Bind ThumbnailVisibility}"
                                 Background="{ThemeResource SubtleFillColorSecondaryBrush}" HorizontalAlignment="Left">
                             <Image Source="{x:Bind LargeImage}" Stretch="Uniform" />

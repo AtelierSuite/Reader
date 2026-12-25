@@ -13,6 +13,7 @@ final class ContentCompactPostCellView: NSTableCellView {
         textStyle: .footnote, nameWeight: .semibold, leadingView: avatarView, trailingView: moreButton
     )
     private let titleField = NSTextField(wrappingLabelWithString: "")
+    private let engagementField = NSTextField(labelWithString: "")
     private let thumbnailView = PostMediaView(cornerRadius: 10, badgeSize: 28, badgePointSize: 11)
     private let openAction = PostCircleActionView(symbolName: "arrow.up.forward.square")
     private var textMatchesThumbnailHeight: NSLayoutConstraint!
@@ -26,14 +27,19 @@ final class ContentCompactPostCellView: NSTableCellView {
         titleField.lineBreakMode = .byWordWrapping
         titleField.cell?.truncatesLastVisibleLine = true
         titleField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        engagementField.font = .preferredFont(forTextStyle: .caption1)
+        engagementField.textColor = .secondaryLabelColor
+        engagementField.lineBreakMode = .byTruncatingTail
+        engagementField.isHidden = true
         moreButton.contentTintColor = .labelColor
         let actionRow = NSStackView(views: [openAction, readAction])
         actionRow.spacing = 12
-        let textColumn = NSStackView(views: [titleField, actionRow])
+        let textColumn = NSStackView(views: [titleField, engagementField, actionRow])
         textColumn.orientation = .vertical
         textColumn.alignment = .leading
         textColumn.distribution = .equalSpacing
-        textColumn.spacing = 8
+        textColumn.spacing = 6
+        textColumn.detachesHiddenViews = true
         let bodyRow = NSStackView(views: [textColumn, thumbnailView])
         bodyRow.alignment = .top
         bodyRow.spacing = 10
@@ -67,6 +73,13 @@ final class ContentCompactPostCellView: NSTableCellView {
         avatarView.configure(feed: feed, article: article)
         headerView.configure(article: article, feed: feed, isRead: isRead)
         titleField.stringValue = article.displayTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let engagement = article.formattedEngagementStats {
+            engagementField.stringValue = engagement
+            engagementField.isHidden = false
+        } else {
+            engagementField.stringValue = ""
+            engagementField.isHidden = true
+        }
         textMatchesThumbnailHeight.isActive = article.imageURL != nil
         if let imageURL = article.imageURL {
             thumbnailView.isHidden = false

@@ -176,6 +176,11 @@ public extension FeedManager {
            await MisskeyDialect.isMisskeyHost(host) {
             return .misskeyFeedsDisallowed
         }
+        if LemmyDialect.isFeedURL(fetchURL),
+           let host = fetchURL.host?.lowercased(),
+           await LemmyDialect.isPrivateInstance(host: host) {
+            return .lemmyInstancePrivate
+        }
         return nil
     }
 
@@ -215,10 +220,13 @@ public extension FeedManager {
         let redditListing = (!skipImageFetch && feed.isRedditFeed && hasNewArticles)
             ? await FeedManager.fetchRedditImages(forFeedURL: feed.url)
             : RedditListingFetchResult(imagesByPostID: [:])
-        // Stored articles only need a row when their published date can be backfilled.
+        // Stored articles only need a row when their published date can be backfilled
+        // or their engagement counts can be refreshed.
         let insertableArticles = parsed.articles.filter { article in
             !existingURLs.contains(article.url)
                 || (article.publishedDate != nil && undatedURLs.contains(article.url))
+                || article.score != nil
+                || article.commentCount != nil
         }
         return insertableArticles.map { article in
             let redditImage = FeedManager.redditImageURL(
@@ -241,7 +249,9 @@ public extension FeedManager {
                     carouselImageURLs: !redditGallery.isEmpty ? redditGallery : article.carouselImageURLs,
                     publishedDate: article.publishedDate,
                     audioURL: article.audioURL,
-                    duration: article.duration
+                    duration: article.duration,
+                    score: article.score,
+                    commentCount: article.commentCount
                 )
             )
         }

@@ -66,7 +66,15 @@ struct MagazineArticleCard: View {
                             .lineLimit(styleOptions.resolvedTitleLines(for: .magazine) ?? 2)
                             .multilineTextAlignment(.leading)
                             .foregroundStyle(.white.opacity(isRead ? 0.7 : 1.0))
-                        if showsFeedName || showsDate {
+                        if article.hasEngagementStats {
+                    ArticleEngagementRow(
+                        score: article.score,
+                        commentCount: article.commentCount,
+                        font: .caption2
+                    )
+                }
+
+                if showsFeedName || showsDate {
                             metadataOverlayRow
                         }
                     }
@@ -101,6 +109,14 @@ struct MagazineArticleCard: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(summaryLineLimit)
+                }
+
+                if article.hasEngagementStats {
+                    ArticleEngagementRow(
+                        score: article.score,
+                        commentCount: article.commentCount,
+                        font: .caption2
+                    )
                 }
 
                 if showsFeedName || showsDate {

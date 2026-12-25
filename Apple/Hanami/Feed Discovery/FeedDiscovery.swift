@@ -68,7 +68,11 @@ public actor FeedDiscovery {
         }
 
         var seen = Set<String>()
-        return FeedDiscoveryResult(feeds: results.filter { seen.insert($0.url).inserted })
+        let uniqueFeeds = results.filter { seen.insert($0.url).inserted }
+        if uniqueFeeds.isEmpty, await LemmyDialect.isPrivateInstance(host: domain) {
+            return FeedDiscoveryResult(feeds: [], unavailableReason: .lemmyInstancePrivate)
+        }
+        return FeedDiscoveryResult(feeds: uniqueFeeds)
     }
 
     public func discoverFeeds(fromPageURL pageURL: URL) async -> [DiscoveredFeed] {

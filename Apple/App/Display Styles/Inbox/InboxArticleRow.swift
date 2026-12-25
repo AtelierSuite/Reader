@@ -108,6 +108,13 @@ struct InboxArticleRow: View {
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
             }
+            if article.hasEngagementStats {
+                ArticleEngagementRow(
+                    score: article.score,
+                    commentCount: article.commentCount,
+                    font: .caption2
+                )
+            }
             if let date = article.publishedDate {
                 RelativeTimeText(date: date)
                     .font(.caption2)

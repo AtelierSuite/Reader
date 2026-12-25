@@ -19,6 +19,7 @@ nonisolated extension DatabaseManager {
         migrateNotificationColumns()
         migrateTranslationLanguageColumns()
         migrateFeedRefreshErrorColumn()
+        migrateArticleEngagementColumns()
         if !Self.isRunningInAppExtension {
             migrateReadingTracking()
         }
@@ -96,6 +97,8 @@ nonisolated extension DatabaseManager {
             table.column(articleFirstOpenedAt)
             table.column(articleOpenCount, defaultValue: 0)
             table.column(articleLastAccessed)
+            table.column(articleScore)
+            table.column(articleCommentCount)
         })
     }
 
