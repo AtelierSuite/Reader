@@ -58,7 +58,7 @@ final class ContentCellView: NSTableCellView {
     }
 
     func configure(article: Article, feedTitle: String?, isRead: Bool, titleLines: Int) {
-        titleField.stringValue = article.filmMetadata?.filmTitle ?? article.displayTitle
+        titleField.stringValue = InlineImageMarkup.strippingImages(article.filmMetadata?.filmTitle ?? article.displayTitle)
         titleField.maximumNumberOfLines = titleLines
         titleField.font = .systemFont(ofSize: NSFont.systemFontSize, weight: isRead ? .regular : .semibold)
         titleField.textColor = isRead ? .secondaryLabelColor : .labelColor

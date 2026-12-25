@@ -76,7 +76,7 @@ final class ContentCompactPostCellView: NSTableCellView {
     func configure(article: Article, feed: Feed?, isRead: Bool, actions: PostCellActions) {
         avatarView.configure(feed: feed, article: article)
         headerView.configure(article: article, feed: feed, isRead: isRead)
-        titleField.stringValue = (article.filmMetadata?.filmTitle ?? article.displayTitle)
+        titleField.stringValue = InlineImageMarkup.strippingImages(article.filmMetadata?.filmTitle ?? article.displayTitle)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let filmDetail = article.filmMetadata.flatMap { metadata -> String? in
             let parts = [metadata.filmYear, metadata.formattedBadges].compactMap { $0 }

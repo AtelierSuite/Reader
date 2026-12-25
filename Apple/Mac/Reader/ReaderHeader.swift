@@ -39,9 +39,7 @@ struct ReaderHeader: View {
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(resolvedTitle)
-                            .font(.system(size: 24, weight: .bold))
-                            .textSelection(.enabled)
+                        headerTitleText(size: 24)
                         if let filmMetadata {
                             filmMetadataBlock(filmMetadata)
                         }
@@ -50,12 +48,22 @@ struct ReaderHeader: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else {
-                Text(resolvedTitle)
-                    .font(.system(size: 26, weight: .bold))
-                    .textSelection(.enabled)
+                headerTitleText(size: 26)
                 metadataRow
             }
             Divider()
+        }
+    }
+
+    @ViewBuilder
+    private func headerTitleText(size: CGFloat) -> some View {
+        if InlineImageMarkup.containsInlineImages(resolvedTitle) {
+            InlineImageText(text: resolvedTitle, fontSize: size, isMarkdownStripped: true)
+                .fontWeight(.bold)
+        } else {
+            Text(resolvedTitle)
+                .font(.system(size: size, weight: .bold))
+                .textSelection(.enabled)
         }
     }
 
@@ -86,7 +94,11 @@ struct ReaderHeader: View {
             if let author, !author.isEmpty,
                author.caseInsensitiveCompare(feed?.title ?? "") != .orderedSame {
                 Text(verbatim: "·")
-                Text(author)
+                if InlineImageMarkup.containsInlineImages(author) {
+                    InlineImageText(text: author, fontSize: 13, isMarkdownStripped: true)
+                } else {
+                    Text(author)
+                }
             }
             if let publishedDate {
                 Text(verbatim: "·")

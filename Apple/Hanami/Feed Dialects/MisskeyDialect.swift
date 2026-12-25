@@ -5,6 +5,8 @@ public nonisolated enum MisskeyDialect: FeedDialect {
     private static let customEmojiPattern =
         #"(?<![A-Za-z0-9]):(?=[A-Za-z0-9_+\-]*[A-Za-z_])[A-Za-z0-9_+\-]+(?:@[\w.\-]+)?:"#
 
+    static let customEmojiRegex = try? NSRegularExpression(pattern: customEmojiPattern)
+
     private static let misskeyHostCache = MisskeyHostCache()
 
     public static func isProfileFeedPath(_ path: String) -> Bool {
@@ -95,6 +97,8 @@ public nonisolated enum MisskeyDialect: FeedDialect {
     static func enrich(_ feed: ParsedFeed, feedURL: URL, feedID: Int64) async -> ParsedFeed {
         guard let host = feedURL.host?.lowercased() else { return feed }
         let existingURLs = (try? DatabaseManager.shared.existingArticleURLs(forFeedID: feedID)) ?? []
+        let serverEmojis = await MisskeyEmojiStore.shared.emojis(forHost: host)
+
         let targets: [(index: Int, noteID: String, noteHost: String)] = feed.articles.enumerated().compactMap { index, article in
             guard !existingURLs.contains(article.url),
                   let articleURL = URL(string: article.url),
@@ -131,8 +135,19 @@ public nonisolated enum MisskeyDialect: FeedDialect {
         }
 
         var enriched = feed
-        for (index, detail) in detailsByIndex {
-            enriched.articles[index] = MisskeyNoteAPI.apply(detail: detail, to: enriched.articles[index])
+        for target in targets {
+            if let detail = detailsByIndex[target.index] {
+                enriched.articles[target.index] = MisskeyNoteAPI.apply(
+                    detail: detail,
+                    to: enriched.articles[target.index],
+                    serverEmojis: serverEmojis
+                )
+            } else {
+                enriched.articles[target.index] = MisskeyNoteAPI.applyServerEmojis(
+                    serverEmojis,
+                    to: enriched.articles[target.index]
+                )
+            }
         }
         return enriched
     }

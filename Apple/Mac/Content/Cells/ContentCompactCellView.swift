@@ -41,7 +41,7 @@ final class ContentCompactCellView: NSTableCellView {
         titleField.cell?.truncatesLastVisibleLine = true
         titleField.lineBreakMode = titleLines == 1 ? .byTruncatingTail : .byWordWrapping
         unreadDot.isUnread = !isRead
-        titleField.stringValue = article.displayTitle
+        titleField.stringValue = InlineImageMarkup.strippingImages(article.displayTitle)
         titleField.textColor = isRead ? .secondaryLabelColor : .labelColor
         dateField.stringValue = article.publishedDate?.formatted(.relative(presentation: .numeric)) ?? ""
     }

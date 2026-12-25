@@ -75,9 +75,9 @@ enum Encoding {
         [
             "id": article.id,
             "feedID": article.feedID,
-            "title": article.displayTitle,
+            "title": InlineImageMarkup.strippingImages(article.displayTitle),
             "url": article.url,
-            "author": article.author ?? NSNull(),
+            "author": article.author.map(InlineImageMarkup.strippingImages) ?? NSNull(),
             "summary": snippet(article.summary ?? article.content),
             "imageURL": article.imageURL ?? NSNull(),
             "published": date(article.publishedDate),

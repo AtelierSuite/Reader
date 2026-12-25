@@ -56,6 +56,7 @@ struct ReaderView: View {
                 }
                 content
                 if !isPreview {
+                    ReaderConversationsSection(article: article, feed: feed)
                     ReaderInsightsSection(article: article, feedManager: feedManager, actions: actions)
                 }
             }

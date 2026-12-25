@@ -74,11 +74,24 @@ struct InboxArticleRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(styleOptions.titleLines ?? 2)
                 } else {
-                    Text(article.filmMetadata?.filmTitle ?? article.displayTitle)
+                    let rowTitle = article.filmMetadata?.filmTitle ?? article.displayTitle
+                    if InlineImageMarkup.containsInlineImages(rowTitle) {
+                        InlineImageText(
+                            text: rowTitle,
+                            lineHeight: UIFont.preferredFont(forTextStyle: .body).lineHeight,
+                            isMarkdownStripped: true
+                        )
                         .font(.body)
                         .fontWeight(isRead ? .regular : .semibold)
                         .lineLimit(styleOptions.resolvedTitleLines(for: .inbox))
                         .foregroundStyle(isRead ? .secondary : .primary)
+                    } else {
+                        Text(rowTitle)
+                            .font(.body)
+                            .fontWeight(isRead ? .regular : .semibold)
+                            .lineLimit(styleOptions.resolvedTitleLines(for: .inbox))
+                            .foregroundStyle(isRead ? .secondary : .primary)
+                    }
 
                     if let metadata = article.filmMetadata {
                         let details = [metadata.filmYear, metadata.formattedBadges].compactMap { $0 }.joined(separator: " · ")
@@ -131,10 +144,21 @@ struct InboxArticleRow: View {
                     .lineLimit(1)
             }
             if !isSocialFeed, showsAuthor, let author = article.author {
-                Text(author)
+                if InlineImageMarkup.containsInlineImages(author) {
+                    InlineImageText(
+                        text: author,
+                        lineHeight: UIFont.preferredFont(forTextStyle: .caption2).lineHeight,
+                        isMarkdownStripped: true
+                    )
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
+                } else {
+                    Text(author)
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
             }
             if article.hasEngagementStats {
                 ArticleEngagementRow(

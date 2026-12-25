@@ -121,6 +121,17 @@ public static partial class ContentRenderer
                     continue;
                 }
             }
+            if (markdown.AsSpan(index).StartsWith("{{INLINEIMG}}"))
+            {
+                var match = InlineImg().Match(markdown, index);
+                if (match.Success && match.Index == index)
+                {
+                    if (buffer.Length > 0) yield return Flush();
+                    yield return InlineImageElement(match.Groups[1].Value, size);
+                    index += match.Length;
+                    continue;
+                }
+            }
             if (character == '`')
             {
                 var end = markdown.IndexOf('`', index + 1);
@@ -291,8 +302,32 @@ public static partial class ContentRenderer
         return button;
     }
 
+    static Inline InlineImageElement(string payload, double size)
+    {
+        var separator = payload.IndexOf('|');
+        var url = separator >= 0 ? payload[..separator] : payload;
+        var alt = separator >= 0 ? payload[(separator + 1)..] : "";
+        if (FeedIcons.Image(url, (int)(size * 2)) is { } source)
+        {
+            var height = size * 1.2;
+            var image = new Image
+            {
+                Source = source,
+                Height = height,
+                Stretch = Stretch.Uniform,
+                Margin = new Thickness(1, 0, 1, -height * 0.12),
+            };
+            if (!string.IsNullOrEmpty(alt)) ToolTipService.SetToolTip(image, alt);
+            return new InlineUIContainer { Child = image };
+        }
+        return new Run { Text = alt };
+    }
+
     [GeneratedRegex(@"\{\{RUBY\}\}(.*?)\{\{RT\}\}(.*?)\{\{/RUBY\}\}")]
     private static partial Regex Ruby();
+
+    [GeneratedRegex(@"\{\{INLINEIMG\}\}(.+?)\{\{/INLINEIMG\}\}")]
+    private static partial Regex InlineImg();
 
     [GeneratedRegex(@"\[((?:[^\[\]]|\\\]|\\\[)*)\]\(([^)\s]+)\)")]
     private static partial Regex Link();

@@ -181,13 +181,29 @@ struct CompactFeedArticleRow: View {
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text((article.filmMetadata?.filmTitle ?? article.displayTitle).trimmingCharacters(in: .whitespacesAndNewlines))
+                    let rowTitle = (article.filmMetadata?.filmTitle ?? article.displayTitle)
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    if InlineImageMarkup.containsInlineImages(rowTitle) {
+                        InlineImageText(
+                            text: rowTitle,
+                            lineHeight: UIFont.preferredFont(forTextStyle: .subheadline).lineHeight,
+                            isMarkdownStripped: true
+                        )
                         .font(.subheadline)
                         .foregroundStyle(shouldDim ? .secondary : .primary)
                         .lineLimit(styleOptions.resolvedTitleLines(for: .feedCompact))
                         .truncationMode(.tail)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        Text(rowTitle)
+                            .font(.subheadline)
+                            .foregroundStyle(shouldDim ? .secondary : .primary)
+                            .lineLimit(styleOptions.resolvedTitleLines(for: .feedCompact))
+                            .truncationMode(.tail)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
 
                     if let metadata = article.filmMetadata {
                         let details = [metadata.filmYear, metadata.formattedBadges].compactMap { $0 }.joined(separator: " · ")

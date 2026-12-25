@@ -97,10 +97,7 @@ extension ArticleDetailView {
             if let author {
                 Text("·")
                     .foregroundStyle(.tertiary)
-                Text(author)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                authorLabel(author)
             }
             if let date {
                 Text("·")
@@ -127,10 +124,7 @@ extension ArticleDetailView {
         if author != nil || date != nil || article.hasEngagementStats {
             HStack(spacing: 12) {
                 if let author {
-                    Text(author)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    authorLabel(author)
                 }
                 if author != nil, date != nil {
                     Text("·")
@@ -154,6 +148,25 @@ extension ArticleDetailView {
                 }
             }
             .lineLimit(1)
+        }
+    }
+
+    @ViewBuilder
+    private func authorLabel(_ author: String) -> some View {
+        if InlineImageMarkup.containsInlineImages(author) {
+            InlineImageText(
+                text: author,
+                lineHeight: UIFont.preferredFont(forTextStyle: .caption1).lineHeight,
+                isMarkdownStripped: true
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+        } else {
+            Text(author)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
         }
     }
 
@@ -199,10 +212,7 @@ extension ArticleDetailView {
                         .foregroundStyle(.tertiary)
                 }
                 if let author {
-                    Text(author)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    authorLabel(author)
                 }
                 if domain != nil || author != nil, date != nil {
                     Text("·")
@@ -228,10 +238,7 @@ extension ArticleDetailView {
         if author != nil || date != nil {
             HStack(spacing: 12) {
                 if let author {
-                    Text(author)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    authorLabel(author)
                 }
                 if author != nil, date != nil {
                     Text("·")

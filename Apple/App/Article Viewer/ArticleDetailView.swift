@@ -116,13 +116,24 @@ struct ArticleDetailView: View {
                         articleSubtitleRow
                     }
                 } else {
-                    SelectableText(
-                        displayTitle,
-                        font: ArticleDetailView.titleFont(for: dynamicTypeSize),
-                        textColor: .label
-                    )
-                    .id(showingTranslation ? translatedTitle : nil)
-                    .transition(.blurReplace)
+                    if InlineImageMarkup.containsInlineImages(displayTitle) {
+                        InlineImageText(
+                            text: displayTitle,
+                            lineHeight: ArticleDetailView.titleFont(for: dynamicTypeSize).lineHeight,
+                            isMarkdownStripped: true
+                        )
+                        .font(.title.bold())
+                        .id(showingTranslation ? translatedTitle : nil)
+                        .transition(.blurReplace)
+                    } else {
+                        SelectableText(
+                            displayTitle,
+                            font: ArticleDetailView.titleFont(for: dynamicTypeSize),
+                            textColor: .label
+                        )
+                        .id(showingTranslation ? translatedTitle : nil)
+                        .transition(.blurReplace)
+                    }
 
                     if !article.isEphemeral {
                         articleSubtitleRow

@@ -14,6 +14,7 @@ public nonisolated enum MisskeyCommentsProvider {
         let text: String?
         let cw: String?
         let createdAt: String?
+        let emojis: [String: String]?
         let user: User?
     }
 
@@ -21,6 +22,7 @@ public nonisolated enum MisskeyCommentsProvider {
         let name: String?
         let username: String?
         let host: String?
+        let emojis: [String: String]?
     }
 }
 
@@ -59,10 +61,17 @@ extension MisskeyCommentsProvider: CommentsProvider {
         guard let replies = try await JSONCommentsFetching.decode(
             [Note].self, from: request, source: "Misskey"
         ) else { return [] }
+        let serverEmojis = await MisskeyEmojiStore.shared.emojis(forHost: host)
         return replies.prefix(limit).compactMap { reply in
-            let text = MisskeyDialect.withoutCustomEmoji(reply.cw.map { "CW: \($0)" } ?? reply.text ?? "")
+            let emojis = MisskeyEmojiStore.mergedEmojis(
+                server: serverEmojis,
+                note: reply.emojis,
+                user: reply.user?.emojis
+            )
+            let rawText = reply.cw.map { "CW: \($0)" } ?? reply.text ?? ""
+            let text = MisskeyEmojiStore.resolveInlineMarkup(rawText, emojis: emojis)
             guard !text.isEmpty else { return nil }
-            let name = MisskeyDialect.withoutCustomEmoji(reply.user?.name ?? "")
+            let name = MisskeyEmojiStore.resolveInlineMarkup(reply.user?.name ?? "", emojis: emojis)
             return FetchedComment(
                 author: name.isEmpty ? "@\(reply.user?.username ?? "")" : name,
                 body: text,

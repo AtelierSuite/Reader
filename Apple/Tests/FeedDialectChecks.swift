@@ -160,4 +160,48 @@ let extractedVideo = HTMLContentExtractor.extractText(
 )
 check(extractedVideo?.contains("{{VIDEO}}https://files.misskey.io/clip.mp4|1.7778{{/VIDEO}}") == true)
 
+// Misskey custom emoji resolution (#440)
+let sampleEmojis = [
+    "blobcat": "https://misskey.io/files/blobcat.png",
+    "wave@other.example": "https://other.example/files/wave.webp"
+]
+check(MisskeyEmojiStore.lookupURL(forShortcode: ":blobcat:", in: sampleEmojis) == "https://misskey.io/files/blobcat.png")
+check(MisskeyEmojiStore.lookupURL(forShortcode: ":blobcat@.:", in: sampleEmojis) == "https://misskey.io/files/blobcat.png")
+check(MisskeyEmojiStore.lookupURL(forShortcode: ":wave@other.example:", in: sampleEmojis) == "https://other.example/files/wave.webp")
+check(MisskeyEmojiStore.lookupURL(forShortcode: ":missing:", in: sampleEmojis) == nil)
+
+let resolvedInline = MisskeyEmojiStore.resolveInlineMarkup("Hi :blobcat: :wave@other.example: :unknown:", emojis: sampleEmojis)
+check(resolvedInline.contains("{{INLINEIMG}}https://misskey.io/files/blobcat.png|:blobcat:{{/INLINEIMG}}"))
+check(resolvedInline.contains("{{INLINEIMG}}https://other.example/files/wave.webp|:wave@other.example:{{/INLINEIMG}}"))
+check(!resolvedInline.contains(":unknown:"))
+
+let resolvedHTML = MisskeyEmojiStore.resolveHTML(
+    "<p><a href=\"https://example.com/:blobcat:\">Hello :blobcat:</a> :missing:</p>",
+    emojis: sampleEmojis
+)
+check(resolvedHTML.contains("href=\"https://example.com/:blobcat:\""))
+check(resolvedHTML.contains("<img class=\"emoji\" src=\"https://misskey.io/files/blobcat.png\" alt=\":blobcat:\">"))
+check(!resolvedHTML.contains(":missing:"))
+
+let emojiOnlyDetail = MisskeyNoteDetail(
+    id: "emoji1",
+    text: ":blobcat:",
+    cw: nil,
+    emojis: ["blobcat": "https://misskey.io/files/blobcat.png"],
+    files: nil,
+    reactions: nil,
+    renoteCount: nil,
+    repliesCount: nil,
+    user: MisskeyNoteUser(
+        name: "Alice :blobcat:",
+        username: "alice",
+        host: nil,
+        emojis: ["blobcat": "https://misskey.io/files/blobcat.png"]
+    )
+)
+let emojiEnriched = MisskeyNoteAPI.apply(detail: emojiOnlyDetail, to: refinedMisskeyEmpty, serverEmojis: [:])
+check(emojiEnriched.title.contains("{{INLINEIMG}}https://misskey.io/files/blobcat.png|:blobcat:{{/INLINEIMG}}"))
+check(emojiEnriched.author?.contains("{{INLINEIMG}}https://misskey.io/files/blobcat.png|:blobcat:{{/INLINEIMG}}") == true)
+check(emojiEnriched.content?.contains("<img class=\"emoji\" src=\"https://misskey.io/files/blobcat.png\"") == true)
+
 print("Feed dialect checks passed")
