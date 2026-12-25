@@ -29,6 +29,11 @@ public extension ContentResolver {
 
         log("Extract", "Cache miss: \(article.url)")
 
+        if feed?.isMailFeed == true || MailProvider.isMessageURL(article.url) {
+            _ = await extractFromSpecificSource(.feedText)
+            return
+        }
+
         let source = articleSource
         let contentLength = article.content?.count ?? 0
         log("Extract", "Source: \(source.rawValue), content length: \(contentLength): \(article.url)")

@@ -9,6 +9,9 @@ struct IntegrationsSettingsView: View {
                 NavigationLink(String(localized: "Podcast", table: "Integrations")) {
                     PodcastSettingsView()
                 }
+                NavigationLink(String(localized: "Mail", table: "Integrations")) {
+                    MailSettingsView()
+                }
                 NavigationLink(String(localized: "Petal", table: "Integrations")) {
                     PetalSettingsView()
                 }

@@ -27,6 +27,7 @@ public nonisolated enum FeedProviderRegistry {
         MisskeyCommentsProvider.self,
         MastodonCommentsProvider.self,
         MastodonProvider.self,
+        MailProvider.self,
         HatenaBookmarkCommentsProvider.self
     ]
 

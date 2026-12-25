@@ -5,7 +5,7 @@ extension FeedSection {
 
     var providerTint: Color? {
         switch self {
-        case .feeds, .podcasts: nil
+        case .feeds, .podcasts, .mail: nil
         case .bluesky: Color(red: 0.07, green: 0.52, blue: 1.0)
         case .fediverse: Color(red: 0.55, green: 0.29, blue: 0.88)
         case .instagram: Color(red: 0.84, green: 0.16, blue: 0.46)

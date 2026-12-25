@@ -57,7 +57,7 @@ public extension Iconography {
         case .appStore: domain = "apps.apple.com"
         case .playStore: domain = "play.google.com"
         case .fediverse: return fediverseIcon()
-        case .feeds, .podcasts, .vimeo, .niconico: return nil
+        case .feeds, .podcasts, .vimeo, .niconico, .mail: return nil
         }
         return await icon(for: domain)
     }

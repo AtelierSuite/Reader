@@ -55,6 +55,10 @@ public nonisolated struct Feed: Identifiable, Hashable, Sendable {
         YouTubePlaylistProvider.isFeedURL(url)
     }
 
+    public var isMailFeed: Bool {
+        MailProvider.isFeedURL(url)
+    }
+
     /// The stored URL is a provider pseudo-scheme, so the site URL is what users see and it can't be edited.
     public var hasProviderSchemeURL: Bool {
         Feed.isProviderSchemeURL(url)
@@ -68,6 +72,7 @@ public nonisolated struct Feed: Identifiable, Hashable, Sendable {
             || DMMProvider.isFeedURL(url)
             || DLsiteProvider.isFeedURL(url) || NetflixProvider.isFeedURL(url)
             || MastodonProvider.isFeedURL(url)
+            || MailProvider.isFeedURL(url)
     }
 
     /// The style a provider feed opens in unless the user picks another.
@@ -203,6 +208,7 @@ public nonisolated struct Feed: Identifiable, Hashable, Sendable {
         if InstagramProvider.isFeedURL(url) { return false }
         if url == BlueskyFeedTarget.following.feedURL { return false }
         if PetalRecipe.isPetalFeedURL(url) { return false }
+        if MailProvider.isFeedURL(url) { return false }
         return true
     }
 
@@ -229,6 +235,7 @@ public nonisolated struct Feed: Identifiable, Hashable, Sendable {
         if NetflixProvider.isFeedURL(url) { return .netflix }
         if PixivProvider.isFeedURL(url) { return .pixiv }
         if TelegramProvider.isFeedURL(url) { return .telegram }
+        if MailProvider.isFeedURL(url) { return .mail }
         if hasHost("tumblr.com") { return .tumblr }
         if hasHost("github.com") { return .github }
         if hasHost(HackerNewsProvider.host) { return .hackerNews }

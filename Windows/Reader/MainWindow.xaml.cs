@@ -440,6 +440,7 @@ public sealed partial class MainWindow : Window
     {
         "feeds" => "",
         "podcasts" => "",
+        "mail" => "\uE715",
         "youtube" or "vimeo" or "niconico" or "netflix" => "",
         "appStore" or "playStore" => "",
         "github" => "",
