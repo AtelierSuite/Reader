@@ -9,6 +9,7 @@ DEFINE SCHEMA
         feedDescription   STRING QUERYABLE SEARCHABLE SORTABLE,
         hasFeedSettings   INT64,
         hidesPrereleases  INT64,
+        hidesWatched      INT64,
         iconURL           STRING QUERYABLE SEARCHABLE SORTABLE,
         isMuted           INT64 QUERYABLE SORTABLE,
         isPodcast         INT64 QUERYABLE SORTABLE,

@@ -115,6 +115,21 @@ public sealed class EditFeedDialog : ContentDialog
             Forms.Row(Loc.T("Feeds", "FeedEdit.ArticleSource"), Forms.Choice(sources, Text("articleSource"), id => _ = Save(new JsonObject { ["articleSource"] = id }))),
         ]));
 
+        if (details.TryGetProperty("isGitHubReleasesFeed", out var isGitHub) && isGitHub.ValueKind == JsonValueKind.True)
+        {
+            var hidesPrereleases = details.TryGetProperty("hidesPrereleases", out var value) && value.ValueKind == JsonValueKind.True;
+            page.Children.Add(Forms.Section("GitHub", [
+                Forms.Row(Loc.T("Feeds", "FeedEditSheet.Content.HidePrereleases"), Forms.Switch(hidesPrereleases, on => _ = Save(new JsonObject { ["hidesPrereleases"] = on }))),
+            ]));
+        }
+        if (details.TryGetProperty("isLetterboxdFeed", out var isLetterboxd) && isLetterboxd.ValueKind == JsonValueKind.True)
+        {
+            var hidesWatched = details.TryGetProperty("hidesWatched", out var value) && value.ValueKind == JsonValueKind.True;
+            page.Children.Add(Forms.Section("Letterboxd", [
+                Forms.Row(Loc.T("Feeds", "FeedEditSheet.Content.HideWatched"), Forms.Switch(hidesWatched, on => _ = Save(new JsonObject { ["hidesWatched"] = on }))),
+            ]));
+        }
+
         var current = details.GetProperty("override");
         var state = new JsonObject
         {

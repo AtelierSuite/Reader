@@ -27,6 +27,10 @@ enum Editing {
             "muted": feed.isMuted,
             "openMode": defaults.string(forKey: FeedSyncedSettings.openModeKey(feedID: feed.id)) ?? FeedOpenMode.inAppViewer.rawValue,
             "articleSource": defaults.string(forKey: FeedSyncedSettings.articleSourceKey(feedID: feed.id)) ?? ArticleSource.automatic.rawValue,
+            "isGitHubReleasesFeed": GitHubReleases.isReleasesFeedURL(feed.fetchURL),
+            "hidesPrereleases": defaults.bool(forKey: GitHubReleases.hidesPrereleasesKey(forFeedID: feed.id)),
+            "isLetterboxdFeed": LetterboxdDialect.isFeedURL(feed.fetchURL),
+            "hidesWatched": defaults.bool(forKey: LetterboxdDialect.hidesWatchedKey(forFeedID: feed.id)),
             "overridesApply": !feed.isInstagramFeed && !feed.isYouTubePlaylistFeed && !feed.isXFeed,
             "override": [
                 "enabled": override?.enabled ?? false,
@@ -82,6 +86,18 @@ enum Editing {
             manager.setFeedSetting(
                 source == ArticleSource.automatic.rawValue ? nil : source,
                 forKey: FeedSyncedSettings.articleSourceKey(feedID: feed.id), feedID: feed.id
+            )
+        }
+        if let hidesPrereleases = json["hidesPrereleases"] as? Bool {
+            manager.setFeedSetting(
+                hidesPrereleases ? true : nil,
+                forKey: GitHubReleases.hidesPrereleasesKey(forFeedID: feed.id), feedID: feed.id
+            )
+        }
+        if let hidesWatched = json["hidesWatched"] as? Bool {
+            manager.setFeedSetting(
+                hidesWatched ? true : nil,
+                forKey: LetterboxdDialect.hidesWatchedKey(forFeedID: feed.id), feedID: feed.id
             )
         }
         if let override = json["override"] as? [String: Any] {

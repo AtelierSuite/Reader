@@ -12,11 +12,12 @@ public nonisolated struct FeedSyncedSettings: Sendable, Equatable {
     var openMode: String?
     var articleSource: String?
     var hidesPrereleases = false
+    var hidesWatched = false
     var contentOverride: ContentOverride?
 
     var hasCustomization: Bool {
         rules.values.contains { !$0.isEmpty } || displayStyle != nil || openMode != nil
-            || articleSource != nil || hidesPrereleases || contentOverride != nil
+            || articleSource != nil || hidesPrereleases || hidesWatched || contentOverride != nil
     }
 
     public static func displayStyleKey(feedID: Int64) -> String { "Display.Style.\(feedID)" }
@@ -32,6 +33,7 @@ public nonisolated struct FeedSyncedSettings: Sendable, Equatable {
             openMode: defaults.string(forKey: openModeKey(feedID: feedID)),
             articleSource: defaults.string(forKey: articleSourceKey(feedID: feedID)),
             hidesPrereleases: defaults.bool(forKey: GitHubReleases.hidesPrereleasesKey(forFeedID: feedID)),
+            hidesWatched: defaults.bool(forKey: LetterboxdDialect.hidesWatchedKey(forFeedID: feedID)),
             contentOverride: try database.contentOverride(forFeedID: feedID, forSync: true)
         )
     }
@@ -60,6 +62,12 @@ public nonisolated struct FeedSyncedSettings: Sendable, Equatable {
             defaults.set(true, forKey: prereleasesKey)
         } else {
             defaults.removeObject(forKey: prereleasesKey)
+        }
+        let watchedKey = LetterboxdDialect.hidesWatchedKey(forFeedID: feedID)
+        if hidesWatched {
+            defaults.set(true, forKey: watchedKey)
+        } else {
+            defaults.removeObject(forKey: watchedKey)
         }
     }
 

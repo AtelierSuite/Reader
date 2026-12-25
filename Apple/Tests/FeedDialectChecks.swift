@@ -60,4 +60,43 @@ check(refinedLemmy.score == 479)
 check(refinedLemmy.commentCount == 94)
 check(refinedLemmy.author == "alice@lemmy.ml")
 
+// Letterboxd watched entry filtering (#454)
+check(LetterboxdDialect.isFeedURL("https://letterboxd.com/alice/rss/"))
+check(!LetterboxdDialect.isFeedURL("https://example.com/alice/rss/"))
+let watchedEntry = ParsedArticle(
+    title: "Dune, 2021",
+    url: "https://letterboxd.com/alice/film/dune/",
+    sourceFields: ["guid": "letterboxd-watch-12345"]
+)
+let reviewEntry = ParsedArticle(
+    title: "Dune, 2021 - ★★★★",
+    url: "https://letterboxd.com/alice/film/dune/1/",
+    sourceFields: ["guid": "letterboxd-review-67890"]
+)
+check(LetterboxdDialect.isWatchedEntry(watchedEntry))
+check(!LetterboxdDialect.isWatchedEntry(reviewEntry))
+let testFeedID: Int64 = 987654
+let watchedKey = LetterboxdDialect.hidesWatchedKey(forFeedID: testFeedID)
+UserDefaults.standard.set(true, forKey: watchedKey)
+let sampleLetterboxdFeed = ParsedFeed(
+    title: "Letterboxd",
+    siteURL: "https://letterboxd.com/alice/",
+    description: "",
+    articles: [watchedEntry, reviewEntry]
+)
+let enrichSemaphore = DispatchSemaphore(value: 0)
+nonisolated(unsafe) var enrichedArticlesCount = 0
+Task {
+    let enriched = await LetterboxdDialect.enrich(
+        sampleLetterboxdFeed,
+        feedURL: URL(string: "https://letterboxd.com/alice/rss/")!,
+        feedID: testFeedID
+    )
+    enrichedArticlesCount = enriched.articles.count
+    enrichSemaphore.signal()
+}
+check(enrichSemaphore.wait(timeout: .now() + 5) == .success)
+check(enrichedArticlesCount == 1)
+UserDefaults.standard.removeObject(forKey: watchedKey)
+
 print("Feed dialect checks passed")

@@ -32,6 +32,7 @@ nonisolated extension CloudSyncEngine {
         record["openMode"] = settings.openMode ?? ""
         record["articleSource"] = settings.articleSource ?? ""
         record["hidesPrereleases"] = settings.hidesPrereleases
+        record["hidesWatched"] = settings.hidesWatched
         record["contentOverride"] = settings.encodedContentOverride
         record["hasFeedSettings"] = true
     }
@@ -49,6 +50,7 @@ nonisolated extension CloudSyncEngine {
             openMode: Self.nonEmpty(record["openMode"] as? String),
             articleSource: Self.nonEmpty(record["articleSource"] as? String),
             hidesPrereleases: record["hidesPrereleases"] as? Bool ?? false,
+            hidesWatched: record["hidesWatched"] as? Bool ?? false,
             contentOverride: FeedSyncedSettings.decodedContentOverride(record["contentOverride"] as? String)
         )
     }
