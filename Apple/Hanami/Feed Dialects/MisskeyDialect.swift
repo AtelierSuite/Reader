@@ -84,11 +84,74 @@ public nonisolated enum MisskeyDialect: FeedDialect {
             refined.summary = "{{SPOILER}}\(ArticleMarker.escape(label)){{/SPOILER}}"
             refined.content = "<details class=\"sakura-spoiler\"><summary>\(FeedDialectText.escaped(label))</summary>\(note)</details>"
         } else {
-            refined.title = FeedDialectText.postTitle(from: noteText) ?? withoutCustomEmoji(article.title)
+            let fallbackTitle = emptyTextTitleIfNeeded(for: article)
+            refined.title = FeedDialectText.postTitle(from: noteText) ?? fallbackTitle
             refined.summary = FeedDialectText.summary(fromHTML: note, baseURL: URL(string: article.url))
             refined.content = note.isEmpty ? nil : note
         }
         return refined
+    }
+
+    static func enrich(_ feed: ParsedFeed, feedURL: URL, feedID: Int64) async -> ParsedFeed {
+        guard let host = feedURL.host?.lowercased() else { return feed }
+        let existingURLs = (try? DatabaseManager.shared.existingArticleURLs(forFeedID: feedID)) ?? []
+        let targets: [(index: Int, noteID: String, noteHost: String)] = feed.articles.enumerated().compactMap { index, article in
+            guard !existingURLs.contains(article.url),
+                  let articleURL = URL(string: article.url),
+                  let noteID = MisskeyCommentsProvider.noteID(from: articleURL) else {
+                return nil
+            }
+            return (index, noteID, articleURL.host?.lowercased() ?? host)
+        }
+        guard !targets.isEmpty else { return feed }
+
+        var detailsByIndex: [Int: MisskeyNoteDetail] = [:]
+        let maxConcurrent = 4
+        var cursor = 0
+        await withTaskGroup(of: (Int, MisskeyNoteDetail?).self) { group in
+            while cursor < targets.count && cursor < maxConcurrent {
+                let target = targets[cursor]
+                cursor += 1
+                group.addTask {
+                    let detail = await MisskeyNoteAPI.fetchNote(host: target.noteHost, noteID: target.noteID)
+                    return (target.index, detail)
+                }
+            }
+            while let (index, detail) = await group.next() {
+                if let detail { detailsByIndex[index] = detail }
+                if cursor < targets.count {
+                    let target = targets[cursor]
+                    cursor += 1
+                    group.addTask {
+                        let detail = await MisskeyNoteAPI.fetchNote(host: target.noteHost, noteID: target.noteID)
+                        return (target.index, detail)
+                    }
+                }
+            }
+        }
+
+        var enriched = feed
+        for (index, detail) in detailsByIndex {
+            enriched.articles[index] = MisskeyNoteAPI.apply(detail: detail, to: enriched.articles[index])
+        }
+        return enriched
+    }
+
+    static func emptyTextPostTitle(author: String?) -> String {
+        if let author, !author.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "Post by \(author.trimmingCharacters(in: .whitespacesAndNewlines))"
+        }
+        return String(localized: "Misskey.MediaPost", table: "Feeds")
+    }
+
+    private static func emptyTextTitleIfNeeded(for article: ParsedArticle) -> String {
+        let cleaned = withoutCustomEmoji(article.title)
+        if cleaned.isEmpty || cleaned.hasPrefix("New note by ") {
+            let suffix = cleaned.hasPrefix("New note by ") ? String(cleaned.dropFirst("New note by ".count)) : nil
+            let author = article.author.map(withoutCustomEmoji).flatMap { $0.isEmpty ? nil : $0 } ?? suffix
+            return emptyTextPostTitle(author: author)
+        }
+        return cleaned
     }
 
     static func withoutCustomEmoji(_ text: String) -> String {

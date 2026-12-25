@@ -123,4 +123,41 @@ check(refinedLetterboxd.filmMetadata?.formattedBadges == "★★★★½ ♥ ↻
 check(refinedLetterboxd.imageURL == "https://a.ltrbxd.com/resized/film-poster/dune-0-600-0-900-crop.jpg")
 check(refinedLetterboxd.content == "<p>Monumental sound and scale.</p>")
 
+// Misskey multi-file attachments, video player, sensitive spoiler, and empty-text titles (#451)
+let imageOnlyMisskey = ParsedArticle(
+    title: "New note by Alice",
+    url: "https://misskey.io/notes/abc123",
+    author: "Alice",
+    descriptionHTML: "<p></p>"
+)
+let refinedMisskeyEmpty = MisskeyDialect.refine(imageOnlyMisskey, feedURL: URL(string: "https://misskey.io/@alice.rss")!)
+check(refinedMisskeyEmpty.title == "Post by Alice")
+
+let noteDetail = MisskeyNoteDetail(
+    id: "abc123",
+    text: nil,
+    cw: nil,
+    emojis: nil,
+    files: [
+        MisskeyDriveFile(id: "1", type: "image/jpeg", url: "https://files.misskey.io/1.jpg", thumbnailUrl: "https://files.misskey.io/1t.jpg", isSensitive: false, comment: "First", properties: nil),
+        MisskeyDriveFile(id: "2", type: "image/png", url: "https://files.misskey.io/2.png", thumbnailUrl: "https://files.misskey.io/2t.png", isSensitive: true, comment: "Second", properties: nil),
+        MisskeyDriveFile(id: "3", type: "video/mp4", url: "https://files.misskey.io/clip.mp4", thumbnailUrl: "https://files.misskey.io/clip.jpg", isSensitive: false, comment: nil, properties: MisskeyFileProperties(width: 1280, height: 720))
+    ],
+    reactions: nil,
+    renoteCount: 2,
+    repliesCount: 1,
+    user: MisskeyNoteUser(name: "Alice", username: "alice", host: nil, emojis: nil)
+)
+let enrichedMisskey = MisskeyNoteAPI.apply(detail: noteDetail, to: refinedMisskeyEmpty)
+check(enrichedMisskey.carouselImageURLs == ["https://files.misskey.io/1.jpg", "https://files.misskey.io/2.png"])
+check(enrichedMisskey.imageURL == "https://files.misskey.io/1.jpg")
+check(enrichedMisskey.content?.contains("<video src=\"https://files.misskey.io/clip.mp4\" width=\"1280\" height=\"720\"></video>") == true)
+check(enrichedMisskey.content?.contains("class=\"sakura-spoiler\"") == true)
+check(enrichedMisskey.summary?.contains("{{SPOILER}}") == true)
+let extractedVideo = HTMLContentExtractor.extractText(
+    fromHTML: "<article><p>Clip:</p><video src=\"https://files.misskey.io/clip.mp4\" width=\"1280\" height=\"720\"></video></article>",
+    baseURL: URL(string: "https://misskey.io/notes/abc123")!
+)
+check(extractedVideo?.contains("{{VIDEO}}https://files.misskey.io/clip.mp4|1.7778{{/VIDEO}}") == true)
+
 print("Feed dialect checks passed")

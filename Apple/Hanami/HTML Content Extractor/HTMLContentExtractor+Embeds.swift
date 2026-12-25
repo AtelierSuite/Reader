@@ -10,6 +10,7 @@ public nonisolated extension HTMLContentExtractor {
         promoteXEmbeds(from: candidates)
         promoteGenericEmbeds(from: candidates)
         promoteAudioEmbeds(candidates.audios, baseURL: baseURL)
+        promoteVideoEmbeds(candidates.videos, baseURL: baseURL)
     }
 
     private static func promoteLazyIframeSources(in iframes: [Element]) {
@@ -217,7 +218,8 @@ public nonisolated extension HTMLContentExtractor {
         #"^\{\{YOUTUBE\}\}[A-Za-z0-9_\-]+\{\{/YOUTUBE\}\}$"#,
         #"^\{\{XPOST\}\}https?://[^\s]+\{\{/XPOST\}\}$"#,
         #"^\{\{EMBED\}\}[a-z]+\|[^\s]+\{\{/EMBED\}\}$"#,
-        #"^\{\{AUDIO\}\}https?://[^\s]+\{\{/AUDIO\}\}$"#
+        #"^\{\{AUDIO\}\}https?://[^\s]+\{\{/AUDIO\}\}$"#,
+        #"^\{\{VIDEO\}\}https?://[^\s]+\{\{/VIDEO\}\}$"#
     ].compactMap { try? NSRegularExpression(pattern: $0) }
 
     /// Returns the marker if `text` is exactly a single embed marker.
