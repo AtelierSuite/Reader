@@ -86,7 +86,7 @@
                         <TextBlock Text="{x:Bind EngagementText}" Style="{StaticResource CaptionTextBlockStyle}"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind EngagementVisibility}" />
                     </StackPanel>
-                    <Border Grid.Column="1" Width="64" Height="64" CornerRadius="6" VerticalAlignment="Top" Margin="0,2,0,0"
+                    <Border Grid.Column="1" Width="{x:Bind ThumbnailWidth}" Height="{x:Bind ThumbnailHeight}" CornerRadius="6" VerticalAlignment="Top" Margin="0,2,0,0"
                             Visibility="{x:Bind ThumbnailVisibility}" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
                         <Image Source="{x:Bind Thumbnail}" Stretch="UniformToFill" />
                     </Border>

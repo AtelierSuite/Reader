@@ -13,6 +13,7 @@ public nonisolated struct ParsedArticle: Sendable {
     public var duration: Int?
     public var score: Int?
     public var commentCount: Int?
+    public var filmMetadata: LetterboxdFilmMetadata?
     public var transcript: PublisherTranscriptLink?
     /// Site-specific elements such as `hatena:imageurl`, keyed by element name, for feed dialects to read.
     public var sourceFields: [String: String] = [:]

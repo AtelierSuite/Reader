@@ -165,6 +165,11 @@ public sealed class ContentItem : INotifyPropertyChanged
     public bool IsYouTube;
     public string? AudioUrl;
     public string? EngagementText;
+    public bool PortraitPoster;
+    public string? FilmTitle;
+    public string? FilmYear;
+    public string? FilmBadges;
+    public string? WatchedDate;
     bool read;
     public bool Bookmarked;
 
@@ -215,6 +220,8 @@ public sealed class ContentItem : INotifyPropertyChanged
     public Visibility SummaryVisibility => string.IsNullOrEmpty(Summary) ? Visibility.Collapsed : Visibility.Visible;
     public Visibility EngagementVisibility => string.IsNullOrEmpty(EngagementText) ? Visibility.Collapsed : Visibility.Visible;
     public Visibility ThumbnailVisibility => string.IsNullOrEmpty(ImageUrl) ? Visibility.Collapsed : Visibility.Visible;
+    public double ThumbnailWidth => PortraitPoster ? 48 : 64;
+    public double ThumbnailHeight => PortraitPoster ? 72 : 64;
 
     public static ContentItem Parse(JsonElement e, IReadOnlyDictionary<long, Feed> feeds)
     {
@@ -232,6 +239,11 @@ public sealed class ContentItem : INotifyPropertyChanged
             IsYouTube = e.TryGetProperty("youTube", out var youTube) && youTube.ValueKind == JsonValueKind.True,
             AudioUrl = Json.String(e, "audioURL"),
             EngagementText = Json.String(e, "engagementText"),
+            PortraitPoster = e.TryGetProperty("portraitPoster", out var portrait) && portrait.ValueKind == JsonValueKind.True,
+            FilmTitle = Json.String(e, "filmTitle"),
+            FilmYear = Json.String(e, "filmYear"),
+            FilmBadges = Json.String(e, "filmBadges"),
+            WatchedDate = Json.String(e, "watchedDate"),
             Published = Json.String(e, "published") is { } date ? DateTimeOffset.Parse(date) : null,
             read = e.GetProperty("read").GetBoolean(),
             Bookmarked = e.GetProperty("bookmarked").GetBoolean(),

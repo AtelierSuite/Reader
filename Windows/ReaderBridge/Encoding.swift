@@ -88,6 +88,11 @@ enum Encoding {
             "score": article.score ?? NSNull(),
             "commentCount": article.commentCount ?? NSNull(),
             "engagementText": article.formattedEngagementStats ?? NSNull(),
+            "portraitPoster": article.usesPortraitPosterLayout,
+            "filmTitle": article.filmMetadata?.filmTitle ?? NSNull(),
+            "filmYear": article.filmMetadata?.filmYear ?? NSNull(),
+            "filmBadges": article.filmMetadata?.formattedBadges ?? NSNull(),
+            "watchedDate": article.filmMetadata?.formattedWatchedDate ?? NSNull(),
         ]
     }
 

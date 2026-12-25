@@ -93,6 +93,10 @@ public nonisolated struct Feed: Identifiable, Hashable, Sendable {
         URL(string: fetchURL).map(LemmyDialect.isFeedURL) ?? false
     }
 
+    public var isLetterboxdFeed: Bool {
+        LetterboxdDialect.isFeedURL(fetchURL)
+    }
+
     public var isTimelineViewDomain: Bool {
         DisplayStyleSetDomains.style(for: domain) == .timeline
     }

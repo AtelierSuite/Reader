@@ -21,6 +21,7 @@ public nonisolated struct Article: Identifiable, Hashable, Sendable {
     public var duration: Int?
     public var score: Int? = nil
     public var commentCount: Int? = nil
+    public var filmMetadata: LetterboxdFilmMetadata? = nil
     /// Saved into Bookmarks from another app via the share extension rather
     /// than originating from a subscribed feed.
     public var isExternalBookmark: Bool = false
@@ -43,6 +44,7 @@ public nonisolated struct Article: Identifiable, Hashable, Sendable {
         duration: Int? = nil,
         score: Int? = nil,
         commentCount: Int? = nil,
+        filmMetadata: LetterboxdFilmMetadata? = nil,
         isExternalBookmark: Bool = false
     ) {
         self.id = id
@@ -62,6 +64,7 @@ public nonisolated struct Article: Identifiable, Hashable, Sendable {
         self.duration = duration
         self.score = score
         self.commentCount = commentCount
+        self.filmMetadata = filmMetadata
         self.isExternalBookmark = isExternalBookmark
     }
 
@@ -131,6 +134,10 @@ public nonisolated struct Article: Identifiable, Hashable, Sendable {
 
     public var hasEngagementStats: Bool {
         score != nil || commentCount != nil
+    }
+
+    public var usesPortraitPosterLayout: Bool {
+        filmMetadata != nil || LetterboxdDialect.isPortraitPosterURL(imageURL)
     }
 
     public var formattedEngagementStats: String? {

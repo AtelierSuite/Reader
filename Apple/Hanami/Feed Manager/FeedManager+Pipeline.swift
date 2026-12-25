@@ -251,7 +251,8 @@ public extension FeedManager {
                     audioURL: article.audioURL,
                     duration: article.duration,
                     score: article.score,
-                    commentCount: article.commentCount
+                    commentCount: article.commentCount,
+                    filmMetadata: article.filmMetadata
                 )
             )
         }

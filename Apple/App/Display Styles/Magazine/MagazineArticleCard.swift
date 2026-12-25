@@ -19,8 +19,16 @@ struct MagazineArticleCard: View {
     private var showsDate: Bool { styleOptions.showDate ?? true }
     private var overlaysText: Bool { styleOptions.overlayText ?? false }
     private var summaryLineLimit: Int { styleOptions.resolvedSummaryLineSelection(default: 0) }
+    private var usesPortraitPoster: Bool {
+        article.usesPortraitPosterLayout
+            || feedManager.feed(forArticle: article)?.isLetterboxdFeed == true
+            || ImageAspectRatioCache.shared.isPortrait(urlString: article.imageURL)
+            || ImageAspectRatioCache.shared.isConsistentlyPortrait(feedID: article.feedID)
+    }
+
     private var imageRatio: CGFloat {
-        CGFloat(styleOptions.resolvedImageAspectRatio(default: .standard).widthToHeightRatio ?? (4.0 / 3.0))
+        if usesPortraitPoster { return 2.0 / 3.0 }
+        return CGFloat(styleOptions.resolvedImageAspectRatio(default: .standard).widthToHeightRatio ?? (4.0 / 3.0))
     }
 
     var body: some View {

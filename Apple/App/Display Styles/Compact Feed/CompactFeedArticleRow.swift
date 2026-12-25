@@ -13,6 +13,21 @@ struct CompactFeedArticleRow: View {
         CGFloat(styleOptions.resolvedCompactFeedThumbnailSize.compactFeedDimension)
     }
 
+    private var usesPortraitPoster: Bool {
+        article.usesPortraitPosterLayout
+            || feed?.isLetterboxdFeed == true
+            || ImageAspectRatioCache.shared.isPortrait(urlString: article.imageURL)
+            || ImageAspectRatioCache.shared.isConsistentlyPortrait(feedID: article.feedID)
+    }
+
+    private var thumbnailWidth: CGFloat {
+        usesPortraitPoster ? round(thumbnailDimension * 0.72) : thumbnailDimension
+    }
+
+    private var thumbnailHeight: CGFloat {
+        usesPortraitPoster ? round(thumbnailDimension * 1.08) : thumbnailDimension
+    }
+
     private var thumbnailPlacement: ThumbnailPlacementOption {
         styleOptions.resolvedCompactFeedThumbnailPlacement
     }
@@ -128,13 +143,14 @@ struct CompactFeedArticleRow: View {
 
     @ViewBuilder
     private var thumbnail: some View {
-        let size = thumbnailDimension
+        let width = thumbnailWidth
+        let height = thumbnailHeight
         if let imageURL = article.imageURL, let url = URL(string: imageURL) {
-            CachedAsyncImage(url: url, maxPixelSize: size * 3, alignment: .center, placeholder: {
+            CachedAsyncImage(url: url, maxPixelSize: max(width, height) * 3, alignment: .center, placeholder: {
                 Color.secondary.opacity(0.1)
-                    .frame(width: size, height: size)
+                    .frame(width: width, height: height)
             })
-            .frame(width: size, height: size)
+            .frame(width: width, height: height)
             .blur(radius: article.hasSpoiler ? 12 : 0)
             .clipShape(.rect(cornerRadius: 10))
             .overlay {
@@ -165,13 +181,23 @@ struct CompactFeedArticleRow: View {
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(article.displayTitle.trimmingCharacters(in: .whitespacesAndNewlines))
+                    Text((article.filmMetadata?.filmTitle ?? article.displayTitle).trimmingCharacters(in: .whitespacesAndNewlines))
                         .font(.subheadline)
                         .foregroundStyle(shouldDim ? .secondary : .primary)
                         .lineLimit(styleOptions.resolvedTitleLines(for: .feedCompact))
                         .truncationMode(.tail)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
+
+                    if let metadata = article.filmMetadata {
+                        let details = [metadata.filmYear, metadata.formattedBadges].compactMap { $0 }.joined(separator: " · ")
+                        if !details.isEmpty {
+                            Text(details)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                    }
 
                     if summaryLineLimit > 0, article.hasMeaningfulSummary, let summary = article.summary {
                         SummaryText(summary: summary)

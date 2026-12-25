@@ -99,4 +99,28 @@ check(enrichSemaphore.wait(timeout: .now() + 5) == .success)
 check(enrichedArticlesCount == 1)
 UserDefaults.standard.removeObject(forKey: watchedKey)
 
+// Letterboxd portrait poster & film metadata (#441)
+check(LetterboxdDialect.isPortraitPosterURL("https://a.ltrbxd.com/resized/film-poster/1/2/3/foo-0-600-0-900-crop.jpg"))
+check(!LetterboxdDialect.isPortraitPosterURL("https://a.ltrbxd.com/resized/sm/upload/bar-0-1200-0-675-crop.jpg"))
+let letterboxdRaw = ParsedArticle(
+    title: "Dune: Part Two, 2024 - ★★★★½",
+    url: "https://letterboxd.com/alice/film/dune-part-two/",
+    sourceFields: [
+        "letterboxd:filmTitle": "Dune: Part Two",
+        "letterboxd:filmYear": "2024",
+        "letterboxd:memberRating": "4.5",
+        "letterboxd:memberLike": "Yes",
+        "letterboxd:rewatch": "Yes",
+        "letterboxd:watchedDate": "2026-03-14"
+    ],
+    descriptionHTML: "<p><img src=\"https://a.ltrbxd.com/resized/film-poster/dune-0-600-0-900-crop.jpg\"/></p><p>Monumental sound and scale.</p>"
+)
+let refinedLetterboxd = LetterboxdDialect.refine(letterboxdRaw, feedURL: URL(string: "https://letterboxd.com/alice/rss/")!)
+check(refinedLetterboxd.filmMetadata?.filmTitle == "Dune: Part Two")
+check(refinedLetterboxd.filmMetadata?.filmYear == "2024")
+check(refinedLetterboxd.filmMetadata?.formattedStars == "★★★★½")
+check(refinedLetterboxd.filmMetadata?.formattedBadges == "★★★★½ ♥ ↻")
+check(refinedLetterboxd.imageURL == "https://a.ltrbxd.com/resized/film-poster/dune-0-600-0-900-crop.jpg")
+check(refinedLetterboxd.content == "<p>Monumental sound and scale.</p>")
+
 print("Feed dialect checks passed")

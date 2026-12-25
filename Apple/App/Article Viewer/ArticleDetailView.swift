@@ -93,23 +93,44 @@ struct ArticleDetailView: View {
         .preferredFont(forTextStyle: .title1).bold()
     }
 
+    private var showsPortraitPosterHeader: Bool {
+        guard !article.isEphemeral, article.imageURL != nil else { return false }
+        let feed = feedManager.feed(forArticle: article)
+        return article.usesPortraitPosterLayout
+            || feed?.isLetterboxdFeed == true
+            || ImageAspectRatioCache.shared.isPortrait(urlString: article.imageURL)
+            || ImageAspectRatioCache.shared.isConsistentlyPortrait(feedID: article.feedID)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                SelectableText(
-                    displayTitle,
-                    font: ArticleDetailView.titleFont(for: dynamicTypeSize),
-                    textColor: .label
-                )
-                .id(showingTranslation ? translatedTitle : nil)
-                .transition(.blurReplace)
-
-                if !article.isEphemeral {
-                    articleSubtitleRow
-                } else if article.isXPostURL {
-                    ephemeralXMetadataRow
+                if showsPortraitPosterHeader, let imageURL = article.imageURL, let posterURL = URL(string: imageURL) {
+                    PortraitPosterHeaderView(
+                        article: article,
+                        displayTitle: displayTitle,
+                        posterURL: posterURL,
+                        namespace: imageViewerNamespace,
+                        onTapPoster: { imageViewerURL = $0 }
+                    ) {
+                        articleSubtitleRow
+                    }
                 } else {
-                    ephemeralLinkMetadataRow
+                    SelectableText(
+                        displayTitle,
+                        font: ArticleDetailView.titleFont(for: dynamicTypeSize),
+                        textColor: .label
+                    )
+                    .id(showingTranslation ? translatedTitle : nil)
+                    .transition(.blurReplace)
+
+                    if !article.isEphemeral {
+                        articleSubtitleRow
+                    } else if article.isXPostURL {
+                        ephemeralXMetadataRow
+                    } else {
+                        ephemeralLinkMetadataRow
+                    }
                 }
 
             }
@@ -125,7 +146,7 @@ struct ArticleDetailView: View {
             // Lazy so a long article's blocks (and their image loads) start
             // as they approach the viewport rather than all at once on open.
             LazyVStack(alignment: .leading, spacing: 16) {
-                if !fullTextHasImages, !article.isXPostURL, !article.isInstagramPostURL,
+                if !showsPortraitPosterHeader, !fullTextHasImages, !article.isXPostURL, !article.isInstagramPostURL,
                    let imageURL = article.imageURL ?? extractedLeadImageURL,
                    let url = URL(string: imageURL) {
                     ImageBlockView(url: url, namespace: imageViewerNamespace) {

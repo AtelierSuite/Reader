@@ -12,6 +12,7 @@ public nonisolated struct ArticleInsertData: Sendable {
     public var duration: Int?
     public var score: Int?
     public var commentCount: Int?
+    public var filmMetadata: LetterboxdFilmMetadata?
 
     public init(
         author: String? = nil,
@@ -23,7 +24,8 @@ public nonisolated struct ArticleInsertData: Sendable {
         audioURL: String? = nil,
         duration: Int? = nil,
         score: Int? = nil,
-        commentCount: Int? = nil
+        commentCount: Int? = nil,
+        filmMetadata: LetterboxdFilmMetadata? = nil
     ) {
         self.author = author
         self.summary = summary
@@ -35,6 +37,7 @@ public nonisolated struct ArticleInsertData: Sendable {
         self.duration = duration
         self.score = score
         self.commentCount = commentCount
+        self.filmMetadata = filmMetadata
     }
 }
 
@@ -112,7 +115,8 @@ public nonisolated extension DatabaseManager {
                 articleAudioURL <- item.data.audioURL,
                 articleDuration <- item.data.duration,
                 articleScore <- item.data.score,
-                articleCommentCount <- item.data.commentCount
+                articleCommentCount <- item.data.commentCount,
+                articleFilmMetadata <- item.data.filmMetadata?.encodedJSON()
             ))
             if database.changes > 0 {
                 insertedIDs.append(rowid)
@@ -134,6 +138,7 @@ public nonisolated extension DatabaseManager {
     func migrateArticleEngagementColumns() {
         _ = try? database.run(articles.addColumn(articleScore))
         _ = try? database.run(articles.addColumn(articleCommentCount))
+        _ = try? database.run(articles.addColumn(articleFilmMetadata))
     }
 
     private func updateEngagementStats(url: String, score: Int?, commentCount: Int?) throws {

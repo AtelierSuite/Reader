@@ -99,6 +99,7 @@ nonisolated extension DatabaseManager {
             table.column(articleLastAccessed)
             table.column(articleScore)
             table.column(articleCommentCount)
+            table.column(articleFilmMetadata)
         })
     }
 

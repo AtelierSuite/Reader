@@ -26,6 +26,7 @@ public nonisolated extension DatabaseManager {
             duration: row[articleDuration],
             score: (try? row.get(articleScore)) ?? nil,
             commentCount: (try? row.get(articleCommentCount)) ?? nil,
+            filmMetadata: LetterboxdFilmMetadata.decoded(from: (try? row.get(articleFilmMetadata)) ?? nil),
             isExternalBookmark: (try? row.get(articleExternalSource)) ?? false
         )
     }
@@ -50,6 +51,7 @@ public nonisolated extension DatabaseManager {
             articleDuration,
             articleScore,
             articleCommentCount,
+            articleFilmMetadata,
             articleExternalSource
         )
     }
@@ -79,6 +81,7 @@ public nonisolated extension DatabaseManager {
             duration: row[articleDuration],
             score: (try? row.get(articleScore)) ?? nil,
             commentCount: (try? row.get(articleCommentCount)) ?? nil,
+            filmMetadata: LetterboxdFilmMetadata.decoded(from: (try? row.get(articleFilmMetadata)) ?? nil),
             isExternalBookmark: (try? row.get(articleExternalSource)) ?? false
         )
     }

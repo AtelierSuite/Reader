@@ -73,6 +73,7 @@ public nonisolated extension DatabaseManager {
     var articlePreviewFetchedAt: SQLite.Expression<Double?> { SQLite.Expression<Double?>("preview_fetched_at") }
     var articleScore: SQLite.Expression<Int?> { SQLite.Expression<Int?>("score") }
     var articleCommentCount: SQLite.Expression<Int?> { SQLite.Expression<Int?>("comment_count") }
+    var articleFilmMetadata: SQLite.Expression<String?> { SQLite.Expression<String?>("film_metadata") }
 
     // MARK: - Comments
 
