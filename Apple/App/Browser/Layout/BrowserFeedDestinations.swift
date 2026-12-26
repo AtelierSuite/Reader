@@ -14,7 +14,7 @@ struct BrowserFeedDestinations: ViewModifier {
                     .browserNavigationEnvironment(path: $path)
                     .browserPage(
                         title: feed.title,
-                        subtitle: feed.domain,
+                        subtitle: feed.displayDomain,
                         symbolName: "dot.radiowaves.up.forward",
                         feedID: feed.id
                     )

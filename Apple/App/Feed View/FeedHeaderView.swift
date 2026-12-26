@@ -38,8 +38,8 @@ struct FeedHeaderView: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
 
-                if !feed.domain.isEmpty {
-                    Text(feed.domain)
+                if !feed.displayDomain.isEmpty {
+                    Text(feed.displayDomain)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

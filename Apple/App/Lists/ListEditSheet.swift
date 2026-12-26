@@ -25,7 +25,7 @@ struct ListEditSheet: View {
         guard !trimmedFeedSearchText.isEmpty else { return feedManager.feeds }
         return feedManager.feeds.filter { feed in
             feed.title.localizedCaseInsensitiveContains(trimmedFeedSearchText)
-                || feed.domain.localizedCaseInsensitiveContains(trimmedFeedSearchText)
+                || feed.displayDomain.localizedCaseInsensitiveContains(trimmedFeedSearchText)
         }
     }
 

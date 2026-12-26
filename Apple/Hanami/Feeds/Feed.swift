@@ -28,6 +28,11 @@ public nonisolated struct Feed: Identifiable, Hashable, Sendable {
         FeedDerivedValues.shared.domain(siteURL: siteURL, fetchURL: fetchURL)
     }
 
+    public var displayDomain: String {
+        guard isMailFeed else { return domain }
+        return siteURL.isEmpty ? MailProvider.inferredSiteURL(fromFeedURL: url) ?? "" : siteURL
+    }
+
     /// The URL to fetch RSS from, with any `substack-feed://` marker stripped.
     public var fetchURL: String {
         SubstackAuth.unwrap(url)

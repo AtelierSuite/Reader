@@ -13,8 +13,8 @@ struct StorageFeedRow: View {
                 Text(feed.title)
                     .font(.body)
                     .lineLimit(1)
-                if !feed.domain.isEmpty {
-                    Text(feed.domain)
+                if !feed.displayDomain.isEmpty {
+                    Text(feed.displayDomain)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

@@ -20,7 +20,7 @@ struct ListFeedSelectionSheet: View {
         guard !trimmedSearchText.isEmpty else { return feedManager.feeds }
         return feedManager.feeds.filter { feed in
             feed.title.localizedCaseInsensitiveContains(trimmedSearchText)
-                || feed.domain.localizedCaseInsensitiveContains(trimmedSearchText)
+                || feed.displayDomain.localizedCaseInsensitiveContains(trimmedSearchText)
         }
     }
 

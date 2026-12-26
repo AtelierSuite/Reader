@@ -80,13 +80,13 @@ struct AddressSuggestionResolver {
                 if let allowedFeedIDs, !allowedFeedIDs.contains(feed.id) {
                     return false
                 }
-                return feed.title.lowercased().contains(needle) || feed.domain.lowercased().contains(needle)
+                return feed.title.lowercased().contains(needle) || feed.displayDomain.lowercased().contains(needle)
             }
             .prefix(Self.feedLimit)
             .map { feed in
                 AddressSuggestion(
                     kind: .location(.feed(feed.id)), section: .feeds, title: feed.title,
-                    subtitle: feed.domain, symbolName: BrowserLocation.feed(feed.id).symbolName(in: feedManager)
+                    subtitle: feed.displayDomain, symbolName: BrowserLocation.feed(feed.id).symbolName(in: feedManager)
                 )
             }
     }

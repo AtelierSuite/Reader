@@ -16,7 +16,7 @@ extension FollowingPage {
         }
         return base.filter {
             $0.title.localizedCaseInsensitiveContains(searchText) ||
-            $0.domain.localizedCaseInsensitiveContains(searchText)
+            $0.displayDomain.localizedCaseInsensitiveContains(searchText)
         }
     }
 
