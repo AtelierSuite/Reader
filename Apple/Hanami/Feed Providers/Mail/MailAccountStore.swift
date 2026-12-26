@@ -63,16 +63,22 @@ public nonisolated struct MailAccountStore: Sendable {
 
     // MARK: - Incremental Sync State
 
-    public func syncState(forAccountID accountID: String) -> MailAccountSyncState? {
-        guard let data = UserDefaults.standard.data(forKey: syncStateKey(forAccountID: accountID)) else {
-            return nil
-        }
-        return try? JSONDecoder().decode(MailAccountSyncState.self, from: data)
+    public func syncState(for target: MailFeedTarget) -> MailAccountSyncState? {
+        syncStates(forAccountID: target.accountID)[target.feedURL]
     }
 
-    public func saveSyncState(_ state: MailAccountSyncState, forAccountID accountID: String) {
-        guard let data = try? JSONEncoder().encode(state) else { return }
-        UserDefaults.standard.set(data, forKey: syncStateKey(forAccountID: accountID))
+    public func saveSyncState(_ state: MailAccountSyncState, for target: MailFeedTarget) {
+        var states = syncStates(forAccountID: target.accountID)
+        states[target.feedURL] = state
+        guard let data = try? JSONEncoder().encode(states) else { return }
+        UserDefaults.standard.set(data, forKey: syncStateKey(forAccountID: target.accountID))
+    }
+
+    private func syncStates(forAccountID accountID: String) -> [String: MailAccountSyncState] {
+        guard let data = UserDefaults.standard.data(forKey: syncStateKey(forAccountID: accountID)) else {
+            return [:]
+        }
+        return (try? JSONDecoder().decode([String: MailAccountSyncState].self, from: data)) ?? [:]
     }
 
     public func clearSyncState(forAccountID accountID: String) {
