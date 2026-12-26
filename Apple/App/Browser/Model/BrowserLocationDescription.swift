@@ -90,7 +90,7 @@ struct BrowserLocationDescription: Equatable {
         }
         return BrowserLocationDescription(
             title: feed.title,
-            subtitle: feed.domain,
+            subtitle: feed.displayDomain,
             symbolName: "dot.radiowaves.up.forward",
             feed: feed
         )

@@ -138,4 +138,64 @@ check(IMAPClient.trailingLiteralSize(in: "* 4 FETCH (UID 102 BODY[] {4096}") == 
 check(IMAPClient.extractUID(from: "* 4 FETCH (UID 102 BODY[] {4096}") == 102)
 check(IMAPClient.quotedString("a\"b\\c") == "\"a\\\"b\\\\c\"")
 
+// 8. Each newsletter keeps its own position when a sync is shared
+func position(_ lastUID: UInt32, validity: UInt32 = 1) -> MailAccountSyncState {
+    MailAccountSyncState(uidValidity: validity, lastUID: lastUID)
+}
+
+func snapshot(backfill: Bool, scanned: ClosedRange<UInt32>, unscanned: Bool = false) -> MailSyncSnapshot {
+    MailSyncSnapshot(
+        fetchedAt: Date(), uidValidity: 1, isBackfill: backfill,
+        lowestScannedUID: scanned.lowerBound, highestScannedUID: scanned.upperBound,
+        hasUnscannedMessages: unscanned,
+        messagesByTarget: [listTarget: scanned.map { MailSyncSnapshot.Message(uid: $0, item: articleItem) }]
+    )
+}
+
+let incremental = snapshot(backfill: false, scanned: 11...20)
+check(incremental.covers(position(10)))
+check(incremental.covers(position(20)))
+check(!incremental.covers(position(9)))
+check(!incremental.covers(nil))
+check(!incremental.covers(position(10, validity: 2)))
+check(incremental.items(for: listTarget, after: position(17)).count == 3)
+check(incremental.items(for: senderTarget, after: position(10)).isEmpty)
+check(incremental.position(advancing: position(10)) == position(20))
+check(incremental.position(advancing: position(25)) == position(25))
+check(incremental.position(advancing: position(25, validity: 2)) == position(20))
+
+let backfill = snapshot(backfill: true, scanned: 11...20)
+check(backfill.covers(nil))
+check(!backfill.covers(position(5)))
+check(backfill.items(for: listTarget, after: nil).count == 10)
+
+let partial = snapshot(backfill: false, scanned: 11...20, unscanned: true)
+check(partial.covers(position(15)))
+check(!partial.covers(position(20)))
+
+// 9. Rich layouts survive cleaning while hidden text does not
+func cleanedHTML(_ html: String) -> String {
+    NewsletterHTMLCleaner.clean(html: html, loadsRemoteImages: true, unwrapsTrackingLinks: true).html
+}
+
+let richHTML = cleanedHTML("""
+<!--[if mso]><p>Outlook only</p><![endif]-->
+<div style="font-size:0px;line-height:0">Hidden zero size</div>
+<div style="max-height:0; overflow:hidden">Hidden zero height</div>
+<span style="opacity: 0">Hidden transparent</span>
+<table role="presentation"><tr><td style="font-size:0px;padding:20px 0">
+<div style="font-size:16px"><p>Section text</p><span style="opacity:0.9">Faded text</span>
+<p style="font-size:0.8em">Small text</p></div>
+<img src="https://cdn.example/column.jpg" width="280" style="display:block;line-height:0;max-width:100%">
+<img src="https://cdn.example/pixel.gif" style="width:1px;height:1px">
+<ol start="3"><li>Third</li><li><p>Fourth</p></li></ol><ul><li>Plain</li></ul></td></tr></table>
+""")
+for visibleText in ["Section text", "Faded text", "Small text", "column.jpg", "3. Third", "<p>4. Fourth", "<li>Plain"] {
+    check(richHTML.contains(visibleText))
+}
+for hiddenText in ["Outlook only", "Hidden", "pixel.gif", "<!--"] {
+    check(!richHTML.contains(hiddenText))
+}
+check(cleanedHTML("<div style='font-size:0'><img src='https://cdn.example/hero.jpg' width='600'></div>").contains("hero.jpg"))
+
 print("Mail provider checks passed")

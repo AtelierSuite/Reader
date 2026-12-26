@@ -67,6 +67,7 @@ public nonisolated enum NewsletterHTMLCleaner {
         }
         unwrapLayoutTables(in: body)
         pruneEmptyContainers(in: body)
+        numberOrderedLists(in: body)
 
         let cleanedHTML = ((try? body.html()) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let baseURL = viewInBrowserURL.flatMap(URL.init(string:))
@@ -112,15 +113,9 @@ public nonisolated enum NewsletterHTMLCleaner {
         }
         for element in elements.array().reversed() where element.parent() != nil {
             let className = ((try? element.className()) ?? "").lowercased()
-            let style = ((try? element.attr("style")) ?? "")
-                .lowercased()
-                .replacingOccurrences(of: " ", with: "")
-            let isHidden = style.contains("display:none")
-                || style.contains("visibility:hidden")
-                || style.contains("opacity:0")
-                || style.contains("max-height:0")
-                || style.contains("font-size:0")
-                || style.contains("mso-hide:all")
+            let style = InlineStyle(of: element)
+            let isHidden = style.isHidden
+                || (style.hasZeroFontSize && !restoresVisibleContent(in: element))
                 || className.contains("preheader")
                 || className.contains("preview-text")
             if isHidden {
@@ -129,10 +124,33 @@ public nonisolated enum NewsletterHTMLCleaner {
         }
     }
 
+    /// Email builders put `font-size:0` on section wrappers to close gaps, then set a real size inside.
+    private static func restoresVisibleContent(in element: Element) -> Bool {
+        guard let descendants = try? element.select("img, [style]") else { return false }
+        return descendants.array().contains { descendant in
+            guard descendant !== element else { return false }
+            if descendant.tagName().lowercased() == "img" {
+                return !isTrackingPixel(descendant, source: (try? descendant.attr("src")) ?? "")
+            }
+            return InlineStyle(of: descendant).hasVisibleFontSize
+        }
+    }
+
     private static func removeNonContentElements(in body: Element) {
         if let nodes = try? body.select("style, script, noscript, meta, link, title, head") {
             for node in nodes.array() where node.parent() != nil {
                 _ = try? node.remove()
+            }
+        }
+        removeComments(in: body)
+    }
+
+    private static func removeComments(in node: Node) {
+        for child in node.getChildNodes() {
+            if child is Comment {
+                try? child.remove()
+            } else {
+                removeComments(in: child)
             }
         }
     }
@@ -197,14 +215,8 @@ public nonisolated enum NewsletterHTMLCleaner {
         let height = parseDimension((try? image.attr("height")) ?? "")
         if let width, width <= 2 { return true }
         if let height, height <= 2 { return true }
-        let style = ((try? image.attr("style")) ?? "")
-            .lowercased()
-            .replacingOccurrences(of: " ", with: "")
-        if style.contains("display:none") || style.contains("width:1px") || style.contains("height:1px")
-            || style.contains("width:0") || style.contains("height:0") {
-            return true
-        }
-        return false
+        let style = InlineStyle(of: image)
+        return style.isHidden || style.isPixelSized
     }
 
     private static func isSmallIconImage(_ image: Element) -> Bool {
@@ -290,6 +302,20 @@ public nonisolated enum NewsletterHTMLCleaner {
                 if text.isEmpty && !hasMedia {
                     _ = try? container.remove()
                 }
+            }
+        }
+    }
+
+    private static func numberOrderedLists(in body: Element) {
+        guard let lists = try? body.select("ol") else { return }
+        for list in lists.array() {
+            let start = Int((try? list.attr("start")) ?? "") ?? 1
+            let items = list.children().array().filter { $0.tagName().lowercased() == "li" }
+            for (index, item) in items.enumerated() {
+                let firstChild = item.children().first()
+                let opensWithParagraph = firstChild?.tagName().lowercased() == "p" && item.ownText().isEmpty
+                let target = opensWithParagraph ? firstChild ?? item : item
+                _ = try? target.prependText("\(start + index). ")
             }
         }
     }

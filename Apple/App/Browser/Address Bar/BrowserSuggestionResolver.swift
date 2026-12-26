@@ -83,7 +83,7 @@ struct BrowserSuggestionResolver {
                 }
                 return discoveredFeedURLs.contains(feed.url)
                     || feed.title.lowercased().contains(needle)
-                    || feed.domain.lowercased().contains(needle)
+                    || feed.displayDomain.lowercased().contains(needle)
             }
             .prefix(BrowserSuggestionResolver.feedLimit)
             .map { $0 }

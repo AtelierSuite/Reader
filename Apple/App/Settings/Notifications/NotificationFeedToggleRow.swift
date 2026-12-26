@@ -24,8 +24,8 @@ struct NotificationFeedToggleRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(feed.title)
                         .lineLimit(1)
-                    if !feed.domain.isEmpty {
-                        Text(feed.domain)
+                    if !feed.displayDomain.isEmpty {
+                        Text(feed.displayDomain)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
