@@ -51,8 +51,6 @@ struct DisplayStylePreviewView: View {
             fallback = .video
         } else if let preferredStyle = feed.preferredDisplayStyle {
             fallback = preferredStyle
-        } else if let domainStyle = DisplayStyleSetDomains.style(for: feed.domain) {
-            fallback = domainStyle
         } else {
             fallback = FeedDisplayStyle(rawValue: defaultRaw) ?? .inbox
         }
