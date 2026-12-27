@@ -73,7 +73,7 @@ public nonisolated struct DisplayStyleOptions: Equatable, Sendable {
 
     public func resolvedTitleLines(for style: FeedDisplayStyle) -> Int? {
         guard let defaultTitleLines = style.defaultTitleLines else { return nil }
-        if titleLines == Self.unlimitedLinesValue {
+        if (titleLines ?? defaultTitleLines) == Self.unlimitedLinesValue {
             return nil
         }
         return titleLines ?? defaultTitleLines
