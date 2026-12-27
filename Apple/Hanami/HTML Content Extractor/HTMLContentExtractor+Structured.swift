@@ -34,7 +34,7 @@ public nonisolated extension HTMLContentExtractor {
     ) throws -> [[String]] {
         let rowElements = directRows(of: table).prefix(maxTableRows)
         // Expand colspan/rowspan into a 2D grid so columns stay aligned.
-        var grid: [[String]] = []
+        var grid: [[String?]] = []
         for (rowIndex, row) in rowElements.enumerated() {
             let cells = row.children().array().filter {
                 let tag = $0.tagName().lowercased()
@@ -44,7 +44,7 @@ public nonisolated extension HTMLContentExtractor {
             while grid.count <= rowIndex { grid.append([]) }
             var columnIndex = 0
             for cell in cells {
-                while columnIndex < grid[rowIndex].count && !grid[rowIndex][columnIndex].isEmpty {
+                while columnIndex < grid[rowIndex].count && grid[rowIndex][columnIndex] != nil {
                     columnIndex += 1
                 }
                 guard columnIndex < maxTableColumns else { break }
@@ -59,7 +59,7 @@ public nonisolated extension HTMLContentExtractor {
                     for colOffset in 0..<colspan {
                         let targetCol = columnIndex + colOffset
                         while grid[targetRow].count <= targetCol {
-                            grid[targetRow].append("")
+                            grid[targetRow].append(nil)
                         }
                         grid[targetRow][targetCol] = text
                     }
@@ -67,7 +67,7 @@ public nonisolated extension HTMLContentExtractor {
                 columnIndex += colspan
             }
         }
-        return grid.filter { !$0.allSatisfy(\.isEmpty) }
+        return grid.map { $0.map { $0 ?? "" } }.filter { !$0.allSatisfy(\.isEmpty) }
     }
 
     /// Returns `<tr>` elements that belong directly to this table, skipping
