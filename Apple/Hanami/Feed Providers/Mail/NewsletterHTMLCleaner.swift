@@ -22,9 +22,9 @@ public nonisolated enum NewsletterHTMLCleaner {
 
     private static let unsubscribePhrases: [String] = [
         "unsubscribe", "manage your preferences", "manage preferences", "email preferences",
-        "update your preferences", "opt out", "opt-out", "change your subscription",
+        "update your preferences", "change your subscription",
         "you received this email because", "you are receiving this email because",
-        "you're receiving this because", "sent to ", "powered by substack", "powered by beehiiv",
+        "you're receiving this because", "powered by substack", "powered by beehiiv",
         "powered by convertkit", "powered by mailchimp",
         "配信停止", "配信解除", "購読解除", "メール配信の停止", "メルマガ解除", "配信設定の変更"
     ]
