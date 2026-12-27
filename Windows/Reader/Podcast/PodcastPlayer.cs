@@ -22,6 +22,7 @@ public sealed class PodcastPlayer
     public string? ArtworkUrl { get; private set; }
     public bool IsPlaying { get; private set; }
     public bool IsLoading { get; private set; }
+    public bool PlayWhenReady { get; private set; }
     public double Duration { get; private set; }
     public double Rate { get; private set; } = 1;
     public double CurrentTime => player?.PlaybackSession.Position.TotalSeconds ?? 0;
@@ -62,9 +63,10 @@ public sealed class PodcastPlayer
         ArtworkUrl = artworkUrl;
         Duration = duration;
         IsLoading = true;
+        PlayWhenReady = true;
         pendingSeek = startAt > 0 ? startAt : null;
 
-        var media = new MediaPlayer { AudioCategory = MediaPlayerAudioCategory.Media };
+        var media = new MediaPlayer { AutoPlay = false, AudioCategory = MediaPlayerAudioCategory.Media };
         media.CommandManager.NextBehavior.EnablingRule = MediaCommandEnablingRule.Never;
         media.CommandManager.PreviousBehavior.EnablingRule = MediaCommandEnablingRule.Never;
         var item = new MediaPlaybackItem(MediaSource.CreateFromUri(source));
@@ -86,8 +88,8 @@ public sealed class PodcastPlayer
             if (pendingSeek is { } seek) sender.PlaybackSession.Position = TimeSpan.FromSeconds(seek);
             pendingSeek = null;
             sender.PlaybackSession.PlaybackRate = Rate;
-            sender.Play();
-            IsPlaying = true;
+            if (PlayWhenReady) sender.Play();
+            IsPlaying = PlayWhenReady;
             Changed?.Invoke();
         });
         media.MediaEnded += (sender, _) => OnMain(() =>
@@ -120,6 +122,12 @@ public sealed class PodcastPlayer
     public void TogglePlayPause()
     {
         if (player == null) return;
+        if (IsLoading)
+        {
+            PlayWhenReady = !PlayWhenReady;
+            Changed?.Invoke();
+            return;
+        }
         if (IsPlaying)
         {
             player.Pause();
