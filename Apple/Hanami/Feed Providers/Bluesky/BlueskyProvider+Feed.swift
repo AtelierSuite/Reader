@@ -2,12 +2,11 @@ import Foundation
 
 public extension BlueskyProvider {
 
-    func fetchAuthorFeed(handle: String, pageCount: Int = 1) async -> BlueskyFeedFetchResult {
-        let empty = BlueskyFeedFetchResult(posts: [], displayName: nil, profileImageURL: nil)
+    func fetchAuthorFeed(handle: String, pageCount: Int = 1) async throws -> BlueskyFeedFetchResult {
         guard let did = await Self.resolveDID(forHandle: handle) ?? handle.asDIDIfValid else {
-            return empty
+            throw URLError(.cannotFindHost)
         }
-        let posts = await Self.fetchAuthorFeedPosts(actor: did, pageCount: pageCount)
+        let posts = try await Self.fetchAuthorFeedPosts(actor: did, pageCount: pageCount)
         if let firstAuthor = posts.first {
             return BlueskyFeedFetchResult(
                 posts: posts,
@@ -23,7 +22,7 @@ public extension BlueskyProvider {
         )
     }
 
-    nonisolated static func fetchAuthorFeedPosts(actor: String, pageCount: Int = 1) async -> [ParsedBlueskyPost] {
+    nonisolated static func fetchAuthorFeedPosts(actor: String, pageCount: Int = 1) async throws -> [ParsedBlueskyPost] {
         do {
             return try await fetchPostPages(
                 "app.bsky.feed.getAuthorFeed",
@@ -35,7 +34,7 @@ public extension BlueskyProvider {
             )
         } catch {
             log("BlueskyFeed", "getAuthorFeed failed - \(error.localizedDescription)")
-            return []
+            throw error
         }
     }
 }
