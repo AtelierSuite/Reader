@@ -54,19 +54,26 @@ public extension FeedManager {
     func olderArticles(limit: Int = 200) -> [Article] {
         _ = dataRevision
         let startOfToday = Calendar.current.startOfDay(for: Date())
-        var all = (try? database.allArticlesList(before: startOfToday, limit: limit)) ?? []
         let muted = mutedFeedIDs
-        if !muted.isEmpty {
-            all = all.filter { !muted.contains($0.feedID) }
+        return Self.visibleArticles(limit: limit) { count in
+            (try? database.allArticlesList(before: startOfToday, limit: count)) ?? []
+        } filter: { raw in
+            applyAllRules(raw.filter { !muted.contains($0.feedID) })
         }
-        return applyAllRules(all)
     }
 
     func articles(for feed: Feed, limit: Int? = nil, requireUnread: Bool = false) -> [Article] {
         _ = dataRevision
-        guard requireUnread, let limit else {
-            let all = (try? database.articlesList(forFeedID: feed.id, limit: limit)) ?? []
+        guard let limit else {
+            let all = (try? database.articlesList(forFeedID: feed.id, limit: nil)) ?? []
             return applyRules(all, feedID: feed.id)
+        }
+        if !requireUnread {
+            return Self.visibleArticles(limit: limit) { count in
+                (try? database.articlesList(forFeedID: feed.id, limit: count)) ?? []
+            } filter: { raw in
+                applyRules(raw, feedID: feed.id)
+            }
         }
         // Rules hide some of what the query returns, so it widens until enough is left.
         var fetchLimit = max(limit * 2, 50)

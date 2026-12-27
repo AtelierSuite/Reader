@@ -10,13 +10,15 @@ public extension FeedManager {
         let articles = await Task.detached(priority: .userInitiated) {
             let startOfToday = Calendar.current.startOfDay(for: Date())
             let today = (try? database.allArticlesList(since: startOfToday)) ?? []
-            let older = (try? database.allArticlesList(before: startOfToday, limit: olderLimit)) ?? []
             let rulesByFeed = Self.allFilterRules(database: database)
+            let older = Self.visibleArticles(limit: olderLimit) { count in
+                (try? database.allArticlesList(before: startOfToday, limit: count)) ?? []
+            } filter: { raw in
+                Self.applyAllRules(Self.excludingFeeds(raw, muted: muted), rulesByFeed: rulesByFeed)
+            }
             return Self.applyAllRules(
                 Self.excludingFeeds(today, muted: muted), rulesByFeed: rulesByFeed
-            ) + Self.applyAllRules(
-                Self.excludingFeeds(older, muted: muted), rulesByFeed: rulesByFeed
-            )
+            ) + older
         }.value
         return applyContentOverrides(articles)
     }
@@ -25,8 +27,11 @@ public extension FeedManager {
         let database = database
         let feedID = feed.id
         let articles = await Task.detached(priority: .userInitiated) {
-            let all = (try? database.articlesList(forFeedID: feedID, limit: limit)) ?? []
-            return Self.applyRules(all, feedID: feedID, database: database)
+            Self.visibleArticles(limit: limit) { count in
+                (try? database.articlesList(forFeedID: feedID, limit: count)) ?? []
+            } filter: { raw in
+                Self.applyRules(raw, feedID: feedID, database: database)
+            }
         }.value
         return applyContentOverrides(articles, feedID: feedID)
     }
