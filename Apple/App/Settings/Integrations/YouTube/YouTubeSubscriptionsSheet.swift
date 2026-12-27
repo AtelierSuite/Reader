@@ -37,6 +37,8 @@ struct YouTubeSubscriptionsSheet: View {
             && visibleImportableSubscriptions.allSatisfy { selectedChannelIDs.contains($0.channelID) }
     }
 
+    @State private var importError: String?
+
     var body: some View {
         NavigationStack {
             content
@@ -52,6 +54,12 @@ struct YouTubeSubscriptionsSheet: View {
                     }
                     .disabled(selectedChannelIDs.isEmpty || isLoading)
                 }
+        }
+        .alert(String(localized: "YouTube.ImportSubscriptions.ErrorTitle", table: "Integrations"),
+               isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
+            Button(role: .cancel) {}
+        } message: {
+            Text(importError ?? "")
         }
         .task {
             await loadSubscriptions()
@@ -156,7 +164,11 @@ struct YouTubeSubscriptionsSheet: View {
     private func importSelectedSubscriptions() {
         let chosen = importableSubscriptions.filter { selectedChannelIDs.contains($0.channelID) }
         guard !chosen.isEmpty else { return }
-        try? feedManager.importYouTubeSubscriptions(chosen)
-        dismiss()
+        do {
+            try feedManager.importYouTubeSubscriptions(chosen)
+            dismiss()
+        } catch {
+            importError = error.localizedDescription
+        }
     }
 }
