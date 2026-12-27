@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 import Hanami
 
 struct SingleFeedMediumTextView: View {
@@ -6,7 +7,7 @@ struct SingleFeedMediumTextView: View {
     let entry: SingleFeedEntry
 
     private var articleCount: Int {
-        WidgetDevice.isPhone ? 3 : 2
+        WidgetDevice.pageSize(family: .systemMedium, thumbnails: false, columns: entry.columns)
     }
 
     var body: some View {
@@ -53,7 +54,7 @@ struct SingleFeedLargeTextView: View {
     let entry: SingleFeedEntry
 
     private var articleCount: Int {
-        WidgetDevice.isPhone ? 8 : 7
+        WidgetDevice.pageSize(family: .systemLarge, thumbnails: false, columns: entry.columns)
     }
 
     var body: some View {

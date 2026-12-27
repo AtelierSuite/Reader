@@ -1,11 +1,12 @@
 import SwiftUI
+import WidgetKit
 import Hanami
 
 struct ListWidgetMediumTextView: View {
     let entry: ListWidgetEntry
 
     private var articleCount: Int {
-        WidgetDevice.isPhone ? 3 : 2
+        WidgetDevice.pageSize(family: .systemMedium, thumbnails: false, columns: entry.columns)
     }
 
     var body: some View {
@@ -51,7 +52,7 @@ struct ListWidgetLargeTextView: View {
     let entry: ListWidgetEntry
 
     private var articleCount: Int {
-        WidgetDevice.isPhone ? 8 : 7
+        WidgetDevice.pageSize(family: .systemLarge, thumbnails: false, columns: entry.columns)
     }
 
     var body: some View {

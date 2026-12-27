@@ -84,6 +84,7 @@ struct ListWidgetProvider: AppIntentTimelineProvider {
                     layout: layout,
                     columns: columns,
                     storedPage: storedPage,
+                    pageSize: WidgetDevice.pageSize(family: family, thumbnails: layout == .thumbnails, columns: columns),
                     thumbnailMaxPixelSize: Self.thumbnailMaxPixelSize(for: family)
                 ),
                 defaults: defaults,
@@ -113,7 +114,7 @@ struct ListWidgetProvider: AppIntentTimelineProvider {
             )
         }
 
-        let perPage = params.layout == .text ? 9 : params.columns * params.columns
+        let perPage = params.pageSize
         let totalLimit = perPage * 3
         let dbArticles = try Self.visibleArticles(
             listID: listID, feedIDs: feedIDs, limit: totalLimit, database: database

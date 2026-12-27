@@ -84,6 +84,7 @@ struct SingleFeedProvider: AppIntentTimelineProvider {
                     layout: layout,
                     columns: columns,
                     storedPage: storedPage,
+                    pageSize: WidgetDevice.pageSize(family: family, thumbnails: layout == .thumbnails, columns: columns),
                     thumbnailMaxPixelSize: Self.thumbnailMaxPixelSize(for: family)
                 ),
                 defaults: defaults,
@@ -110,7 +111,7 @@ struct SingleFeedProvider: AppIntentTimelineProvider {
         database: DatabaseManager
     ) async throws -> SingleFeedEntry {
         let feedTitle = (try database.feed(byID: params.feedID))?.title ?? feed.title
-        let perPage = params.layout == .text ? 9 : params.columns * params.columns
+        let perPage = params.pageSize
         let totalLimit = perPage * 3
         let rules = FeedManager.filterRules(forFeedID: params.feedID, database: database)
         let dbArticles = try FeedManager.visibleArticles(
