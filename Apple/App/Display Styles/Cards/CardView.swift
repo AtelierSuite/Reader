@@ -74,6 +74,7 @@ struct CardView: View {
                             Image(uiImage: cardImage)
                                 .resizable()
                                 .scaledToFill()
+                                .blur(radius: article.hasSpoiler ? 20 : 0)
                                 .debugLayout()
                         }
                         .frame(width: geometry.size.width, height: geometry.size.height)

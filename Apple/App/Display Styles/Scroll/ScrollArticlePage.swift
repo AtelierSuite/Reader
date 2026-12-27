@@ -138,6 +138,7 @@ struct ScrollArticlePage: View {
                 Image(uiImage: backgroundImage)
                     .resizable()
                     .scaledToFill()
+                    .blur(radius: article.hasSpoiler ? 20 : 0)
                     .transition(.opacity)
                     .debugLayout()
             }
