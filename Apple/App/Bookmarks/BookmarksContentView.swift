@@ -96,6 +96,7 @@ struct BookmarksContentView: View {
         .alert(String(localized: "Bookmarks.DeleteAllRead", table: "Articles"), isPresented: $showingDeleteReadAlert) {
             Button(String(localized: "Bookmarks.DeleteAllRead.Confirm", table: "Articles"), role: .destructive) {
                 try? DatabaseManager.shared.removeReadBookmarks()
+                feedManager.bumpDataRevision()
                 Task { await reloadBookmarks() }
             }
             Button("Shared.Cancel", role: .cancel) { }

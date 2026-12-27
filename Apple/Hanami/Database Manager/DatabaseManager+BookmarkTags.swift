@@ -101,8 +101,15 @@ public nonisolated extension DatabaseManager {
 
     func bookmarkTagCounts() throws -> [Int64: Int] {
         var counts: [Int64: Int] = [:]
-        for row in try readDatabase.rows(bookmarkTagItems.select(bookmarkTagItemTagID)) {
-            counts[row[bookmarkTagItemTagID], default: 0] += 1
+        let query = """
+            SELECT tag_id, COUNT(*) FROM bookmark_tag_items
+            JOIN articles ON articles.id = bookmark_tag_items.article_id
+            WHERE articles.is_bookmarked = 1 GROUP BY tag_id
+            """
+        for row in try readDatabase.rows(query) {
+            if let tagID = row[0] as? Int64, let count = row[1] as? Int64 {
+                counts[tagID] = Int(count)
+            }
         }
         return counts
     }
