@@ -20,12 +20,13 @@ public extension FeedManager {
         let muted = mutedFeedIDs
         for _ in 0..<maxIterations {
             var all = (try? database.allArticlesList(limit: fetchLimit)) ?? []
+            let rawCount = all.count
             if !muted.isEmpty {
                 all = all.filter { !muted.contains($0.feedID) }
             }
             let pool = applyAllRules(all)
             let unread = pool.filter { !$0.isRead }
-            if unread.count >= limit || pool.count < fetchLimit {
+            if unread.count >= limit || rawCount < fetchLimit {
                 return Array(unread.prefix(limit))
             }
             fetchLimit *= 2
