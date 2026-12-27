@@ -203,12 +203,12 @@ extension YouTubePlayerWebView {
 
         @MainActor
         private func apply(_ event: PlaybackEvent) {
-            isPlayerReady = true
             switch event.kind {
             case .play, .playing:
                 // A slate page can still fire play on its empty video element.
                 guard !isUpcoming else { return }
                 isPlaying = true
+                if !isAd { isPlayerReady = true }
                 applyTimeAndDuration(event)
             case .pause, .buffering, .seek, .time:
                 if event.kind == .pause { isPlaying = false }
@@ -246,13 +246,16 @@ extension YouTubePlayerWebView {
 
         @MainActor
         private func applyCurrentTime(_ event: PlaybackEvent) {
+            guard !isAd else { return }
             if let time = event.currentTime { onTimeUpdate?(time) }
         }
 
         @MainActor
         private func applyDuration(_ event: PlaybackEvent) {
+            guard !isAd else { return }
             if let eventDuration = event.duration, eventDuration > 0 {
                 onDurationUpdate?(eventDuration)
+                isPlayerReady = true
             }
         }
 
@@ -264,7 +267,7 @@ extension YouTubePlayerWebView {
 
         @MainActor
         private func applyMeta(_ event: PlaybackEvent) {
-            if let eventDuration = event.duration, eventDuration > 0 { onDurationUpdate?(eventDuration) }
+            applyDuration(event)
             if let width = event.videoWidth, let height = event.videoHeight,
                width > 0, height > 0 {
                 let ratio = CGFloat(width / height)

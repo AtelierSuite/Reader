@@ -12,9 +12,6 @@ extension YouTubePlayerView {
         if session.isPlaying || session.duration > 0 {
             hasStartedPlaying = true
         }
-        if session.isPlaying || session.duration > 0 || session.webView != nil {
-            isPlayerReady = true
-        }
         if let loadedFeed = feedManager.feed(forArticle: article) {
             feed = loadedFeed
             session.channelTitle = loadedFeed.title
@@ -70,7 +67,7 @@ extension YouTubePlayerView {
     }
 
     func restorePlaybackPositionIfNeeded() {
-        guard let resumePlaybackTime else { return }
+        guard !isAd, isPlayerReady, webView != nil, session.duration > 0, let resumePlaybackTime else { return }
         self.resumePlaybackTime = nil
         seek(to: resumePlaybackTime)
         playbackTimeTracker.lastCheckedTime = resumePlaybackTime
