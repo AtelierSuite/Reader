@@ -79,20 +79,17 @@ public extension XProvider {
         do {
             (data, response) = try await URLSession.shared.data(for: request)
         } catch {
-            log("XProvider", "UserTweets network error (page \(page)): \(error)")
+            log("XProvider", "UserTweets network error (page \(page))")
             return nil
         }
         guard let httpResponse = response as? HTTPURLResponse else { return nil }
         log("XProvider", "UserTweets status (page \(page)): \(httpResponse.statusCode)")
-        if let body = String(data: data, encoding: .utf8) {
-            log("XProvider", "UserTweets response (page \(page)): \(body.prefix(2000))")
-        }
         guard httpResponse.statusCode == 200,
               let parsed = Self.parseTweetsResponse(data: data) else {
             log("XProvider", "Failed to parse UserTweets response (page \(page))")
             return nil
         }
-        log("XProvider", "Parsed \(parsed.tweets.count) tweets from page \(page), cursor: \(parsed.bottomCursor?.prefix(30) ?? "nil")")
+        log("XProvider", "Parsed \(parsed.tweets.count) tweets from page \(page)")
         return parsed
     }
 }

@@ -21,18 +21,13 @@ public extension XProvider {
         knownTweetURLs: Set<String> = []
     ) async -> XProfileFetchResult {
         guard let handle = Self.extractIdentifier(from: profileURL) else {
-            log("XProvider", "Failed to extract handle from URL: \(profileURL)")
             return XProfileFetchResult(tweets: [], profileImageURL: nil, displayName: nil)
         }
-
-        log("XProvider", "Fetching profile for handle: \(handle)")
 
         guard let cookies = await Self.getXCookies(autoRepair: autoRepairQueryIDs) else {
             log("XProvider", "No X session cookies found")
             return XProfileFetchResult(tweets: [], profileImageURL: nil, displayName: nil)
         }
-
-        log("XProvider", "Got cookies - csrf: \(cookies.csrfToken.prefix(5))…")
 
         if let result = await fetchProfileContent(
             handle: handle, cookies: cookies, knownTweetURLs: knownTweetURLs
@@ -112,7 +107,6 @@ public extension XProvider {
         guard let request = buildUserByScreenNameRequest(
             screenName: screenName, cookies: cookies
         ) else { return nil }
-        log("XProvider", "Request headers: \(request.allHTTPHeaderFields ?? [:])")
 
         guard let result = await fetchUserByScreenNameResult(request: request) else { return nil }
 
@@ -154,7 +148,6 @@ public extension XProvider {
             log("XProvider", "Failed to build UserByScreenName URL")
             return nil
         }
-        log("XProvider", "UserByScreenName request URL: \(url)")
         return buildRequest(url: url, cookies: cookies)
     }
 
@@ -164,14 +157,11 @@ public extension XProvider {
         do {
             (data, response) = try await URLSession.shared.data(for: request)
         } catch {
-            log("XProvider", "UserByScreenName network error: \(error)")
+            log("XProvider", "UserByScreenName network error")
             return nil
         }
         guard let httpResponse = response as? HTTPURLResponse else { return nil }
         log("XProvider", "UserByScreenName status: \(httpResponse.statusCode)")
-        if let body = String(data: data, encoding: .utf8) {
-            log("XProvider", "UserByScreenName response: \(body.prefix(1000))")
-        }
         guard httpResponse.statusCode == 200,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let dataObj = json["data"] as? [String: Any],
@@ -258,7 +248,7 @@ public extension XProvider {
         do {
             (data, response) = try await URLSession.shared.data(for: request)
         } catch {
-            log("XProvider", "TweetResultByRestId network error: \(error)")
+            log("XProvider", "TweetResultByRestId network error")
             return nil
         }
 
@@ -331,7 +321,7 @@ public extension XProvider {
         do {
             (data, response) = try await URLSession.shared.data(for: request)
         } catch {
-            log("XProvider", "TweetDetail network error: \(error)")
+            log("XProvider", "TweetDetail network error")
             return nil
         }
 
@@ -339,10 +329,6 @@ public extension XProvider {
               httpResponse.statusCode == 200 else {
             log("XProvider", "TweetDetail bad status: \((response as? HTTPURLResponse)?.statusCode ?? -1)")
             return nil
-        }
-
-        if let json = String(data: data, encoding: .utf8) {
-            log("XProvider", "TweetDetail JSON tweet=\(tweetID): \(json)")
         }
 
         return data

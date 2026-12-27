@@ -286,6 +286,16 @@ final class Bridge {
             }
             try manager.deleteFeed(feed)
             return (nil, nil)
+        case "exportLogs":
+            let logs = LogManager.shared
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            for module in logs.availableModules() {
+                try logs.contents(for: module).write(
+                    to: directory.appendingPathComponent(module + ".log"), atomically: true, encoding: .utf8
+                )
+            }
+            return (["directory": directory.path], nil)
         case "feedDetails":
             let manager = try manager
             return (Editing.feedDetails(try feed(json), in: manager), nil)

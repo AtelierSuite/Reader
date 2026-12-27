@@ -78,17 +78,14 @@ public extension XProvider {
             pageHTML = html
             log("XProvider:QueryIDs", "Fetched x.com HTML (\(html.count) chars)")
         } catch {
-            log("XProvider:QueryIDs", "ERROR fetching x.com: \(error)")
+            log("XProvider:QueryIDs", "ERROR fetching x.com")
             return
         }
 
         guard let bundleURL = extractMainBundleURL(from: pageHTML) else {
             log("XProvider:QueryIDs", "ERROR: Could not find main bundle URL in HTML")
-            log("XProvider:QueryIDs", "HTML preview: \(pageHTML.prefix(2000))")
             return
         }
-
-        log("XProvider:QueryIDs", "Found main bundle: \(bundleURL)")
 
         let bundleText: String
         do {
@@ -100,7 +97,7 @@ public extension XProvider {
             bundleText = text
             log("XProvider:QueryIDs", "Fetched bundle (\(text.count) chars)")
         } catch {
-            log("XProvider:QueryIDs", "ERROR fetching bundle: \(error)")
+            log("XProvider:QueryIDs", "ERROR fetching bundle")
             return
         }
 
@@ -137,19 +134,14 @@ public extension XProvider {
             switch name {
             case "UserByScreenName" where userByScreenNameQueryID == nil:
                 userByScreenNameQueryID = queryID
-                log("XProvider:QueryIDs", "OK: UserByScreenName: \(queryID)")
             case "UserTweets" where userTweetsQueryID == nil:
                 userTweetsQueryID = queryID
-                log("XProvider:QueryIDs", "OK: UserTweets: \(queryID)")
             case "TweetDetail" where tweetDetailQueryID == nil:
                 tweetDetailQueryID = queryID
-                log("XProvider:QueryIDs", "OK: TweetDetail: \(queryID)")
             case "TweetResultByRestId" where tweetResultByRestIdQueryID == nil:
                 tweetResultByRestIdQueryID = queryID
-                log("XProvider:QueryIDs", "OK: TweetResultByRestId: \(queryID)")
             case "UserByRestId" where userByRestIdQueryID == nil:
                 userByRestIdQueryID = queryID
-                log("XProvider:QueryIDs", "OK: UserByRestId: \(queryID)")
             default:
                 break
             }

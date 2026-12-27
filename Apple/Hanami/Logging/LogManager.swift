@@ -114,7 +114,17 @@ public nonisolated final class LogManager: @unchecked Sendable {
         guard let url = fileURL(for: module),
               let data = try? Data(contentsOf: url),
               let text = String(data: data, encoding: .utf8) else { return "" }
-        return text
+        return Self.displayText(text, module: module)
+    }
+
+    static func displayText(_ text: String, module: String) -> String {
+        guard module.hasPrefix("XProvider") else { return text }
+        return text.components(separatedBy: .newlines).filter { line in
+            line.range(
+                of: #"^\[[0-9T:.Z-]+\] (UserByScreenName status|UserTweets status \(page [0-9]+\)|TweetDetail bad status|TweetResultByRestId bad status): -?[0-9]+$"#,
+                options: .regularExpression
+            ) != nil
+        }.joined(separator: "\n")
     }
 
     private func appendData(_ data: Data, to url: URL) {
