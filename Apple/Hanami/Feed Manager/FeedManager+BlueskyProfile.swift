@@ -32,7 +32,7 @@ public extension FeedManager {
         log("BlueskyProfile", "fetching @\(handle) id=\(feed.id)")
 
         let fetcher = BlueskyProvider()
-        let result = try await fetcher.fetchAuthorFeed(
+        let result = try await fetcher.loadAuthorFeed(
             handle: handle,
             pageCount: feed.lastFetched == nil ? BlueskyProvider.firstFetchPageCount : 1
         )

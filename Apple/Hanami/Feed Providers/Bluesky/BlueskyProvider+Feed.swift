@@ -2,11 +2,16 @@ import Foundation
 
 public extension BlueskyProvider {
 
-    func fetchAuthorFeed(handle: String, pageCount: Int = 1) async throws -> BlueskyFeedFetchResult {
+    func fetchAuthorFeed(handle: String, pageCount: Int = 1) async -> BlueskyFeedFetchResult {
+        (try? await loadAuthorFeed(handle: handle, pageCount: pageCount))
+            ?? BlueskyFeedFetchResult(posts: [], displayName: nil, profileImageURL: nil)
+    }
+
+    internal func loadAuthorFeed(handle: String, pageCount: Int) async throws -> BlueskyFeedFetchResult {
         guard let did = await Self.resolveDID(forHandle: handle) ?? handle.asDIDIfValid else {
             throw URLError(.cannotFindHost)
         }
-        let posts = try await Self.fetchAuthorFeedPosts(actor: did, pageCount: pageCount)
+        let posts = try await Self.loadAuthorFeedPosts(actor: did, pageCount: pageCount)
         if let firstAuthor = posts.first {
             return BlueskyFeedFetchResult(
                 posts: posts,
@@ -22,7 +27,11 @@ public extension BlueskyProvider {
         )
     }
 
-    nonisolated static func fetchAuthorFeedPosts(actor: String, pageCount: Int = 1) async throws -> [ParsedBlueskyPost] {
+    nonisolated static func fetchAuthorFeedPosts(actor: String, pageCount: Int = 1) async -> [ParsedBlueskyPost] {
+        (try? await loadAuthorFeedPosts(actor: actor, pageCount: pageCount)) ?? []
+    }
+
+    private nonisolated static func loadAuthorFeedPosts(actor: String, pageCount: Int) async throws -> [ParsedBlueskyPost] {
         do {
             return try await fetchPostPages(
                 "app.bsky.feed.getAuthorFeed",
