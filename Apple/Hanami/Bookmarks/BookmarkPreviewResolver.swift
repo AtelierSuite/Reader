@@ -14,7 +14,8 @@ public nonisolated enum BookmarkPreviewResolver {
             )
             return nil
         }
-        let imageURL = await HTMLMetadataImage.fetchImageURL(for: parsed)
+        let (imageURL, retry) = await HTMLMetadataImage.lookupImage(for: parsed)
+        guard !retry, !Task.isCancelled else { return nil }
         try? DatabaseManager.shared.setBookmarkPreview(
             imageURL: imageURL,
             state: imageURL == nil ? .unavailable : .resolved,
