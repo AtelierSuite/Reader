@@ -171,22 +171,25 @@ struct ActionExtensionView: View {
             return
         }
 
-        for item in extensionItems {
-            guard let attachments = item.attachments else { continue }
-            for provider in attachments {
-                if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
-                   let item = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier),
-                   let url = item as? URL {
-                    await discoverFeeds(from: url)
-                    return
-                }
+        for type in [UTType.url, UTType.plainText] {
+            for item in extensionItems {
+                guard let attachments = item.attachments else { continue }
+                for provider in attachments {
+                    if type == .url, provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
+                       let item = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier),
+                       let url = item as? URL {
+                        await discoverFeeds(from: url)
+                        return
+                    }
 
-                if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
-                   let item = try? await provider.loadItem(forTypeIdentifier: UTType.plainText.identifier),
-                   let text = item as? String,
-                   let url = URL(string: text) {
-                    await discoverFeeds(from: url)
-                    return
+                    if type == .plainText, provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
+                       let item = try? await provider.loadItem(forTypeIdentifier: UTType.plainText.identifier),
+                       let text = item as? String,
+                       let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
+                       ["http", "https"].contains(url.scheme?.lowercased()), url.host != nil {
+                        await discoverFeeds(from: url)
+                        return
+                    }
                 }
             }
         }

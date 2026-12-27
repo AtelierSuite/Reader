@@ -13,6 +13,7 @@ struct BookmarkExtensionView: View {
     @State private var isLoading = true
     @State private var didSave = false
     @State private var isSaving = false
+    @State private var saveError: String?
     @State private var customTitle = ""
     @State private var suggestedTags: [String] = []
     @State private var acceptedTags: Set<String> = []
@@ -33,6 +34,9 @@ struct BookmarkExtensionView: View {
                         .disabled(url == nil || didSave || isSaving)
                     }
                 }
+        }
+        .alert(saveError ?? "", isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })) {
+            Button(role: .cancel) {}
         }
         .task { await load() }
     }
@@ -124,23 +128,26 @@ struct BookmarkExtensionView: View {
 
     private func extractSharedURL() async {
         guard let items = extensionContext?.inputItems as? [NSExtensionItem] else { return }
-        for item in items {
-            if let text = item.attributedContentText?.string, !text.isEmpty {
-                pageTitle = text
-            }
-            for provider in item.attachments ?? [] {
-                if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
-                   let loaded = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier),
-                   let sharedURL = loaded as? URL {
-                    url = sharedURL
-                    return
+        for type in [UTType.url, UTType.plainText] {
+            for item in items {
+                if let text = item.attributedContentText?.string, !text.isEmpty {
+                    pageTitle = text
                 }
-                if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
-                   let loaded = try? await provider.loadItem(forTypeIdentifier: UTType.plainText.identifier),
-                   let text = loaded as? String,
-                   let parsed = URL(string: text) {
-                    url = parsed
-                    return
+                for provider in item.attachments ?? [] {
+                    if type == .url, provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
+                       let loaded = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier),
+                       let sharedURL = loaded as? URL {
+                        url = sharedURL
+                        return
+                    }
+                    if type == .plainText, provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
+                       let loaded = try? await provider.loadItem(forTypeIdentifier: UTType.plainText.identifier),
+                       let text = loaded as? String,
+                       let parsed = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
+                       ["http", "https"].contains(parsed.scheme?.lowercased()), parsed.host != nil {
+                        url = parsed
+                        return
+                    }
                 }
             }
         }
@@ -150,29 +157,32 @@ struct BookmarkExtensionView: View {
         guard let url else { return }
         isSaving = true
         let database = DatabaseManager.shared
-        let articleID = try? database.insertExternalBookmark(
-            url: url.absoluteString,
-            title: displayTitle(for: url),
-            folderID: selectedFolderID
-        )
+        let articleID: Int64
+        do {
+            articleID = try database.insertExternalBookmark(
+                url: url.absoluteString,
+                title: displayTitle(for: url),
+                folderID: selectedFolderID
+            )
+        } catch {
+            isSaving = false
+            saveError = error.localizedDescription
+            return
+        }
         let trimmedTitle = customTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let articleID, !trimmedTitle.isEmpty, trimmedTitle != displayTitle(for: url) {
+        if !trimmedTitle.isEmpty, trimmedTitle != displayTitle(for: url) {
             try? database.setCustomTitle(trimmedTitle, forArticleID: articleID)
         }
-        if let articleID {
-            for tag in suggestedTags where acceptedTags.contains(tag) {
-                try? database.addBookmarkTag(named: tag, toArticleID: articleID, isAutomatic: true)
-            }
+        for tag in suggestedTags where acceptedTags.contains(tag) {
+            try? database.addBookmarkTag(named: tag, toArticleID: articleID, isAutomatic: true)
         }
         didSave = true
         // The extension is the only chance to reach the page while it is still
         // in the share context; the app backfills anything missed here.
-        if let articleID {
-            await BookmarkPreviewResolver.resolvePreview(
-                forArticleID: articleID,
-                url: url.absoluteString
-            )
-        }
+        await BookmarkPreviewResolver.resolvePreview(
+            forArticleID: articleID,
+            url: url.absoluteString
+        )
         complete()
     }
 

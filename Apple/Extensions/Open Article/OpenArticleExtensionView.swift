@@ -110,23 +110,26 @@ struct OpenArticleExtensionView: View {
             status = .noURL
             return
         }
-        for item in extensionItems {
-            guard let attachments = item.attachments else { continue }
-            for provider in attachments {
-                if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
-                   let value = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier),
-                   let url = value as? URL {
-                    sourceURL = url
-                    status = .ready
-                    return
-                }
-                if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
-                   let value = try? await provider.loadItem(forTypeIdentifier: UTType.plainText.identifier),
-                   let text = value as? String,
-                   let url = URL(string: text) {
-                    sourceURL = url
-                    status = .ready
-                    return
+        for type in [UTType.url, UTType.plainText] {
+            for item in extensionItems {
+                guard let attachments = item.attachments else { continue }
+                for provider in attachments {
+                    if type == .url, provider.hasItemConformingToTypeIdentifier(UTType.url.identifier),
+                       let value = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier),
+                       let url = value as? URL {
+                        sourceURL = url
+                        status = .ready
+                        return
+                    }
+                    if type == .plainText, provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
+                       let value = try? await provider.loadItem(forTypeIdentifier: UTType.plainText.identifier),
+                       let text = value as? String,
+                       let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
+                       ["http", "https"].contains(url.scheme?.lowercased()), url.host != nil {
+                        sourceURL = url
+                        status = .ready
+                        return
+                    }
                 }
             }
         }
