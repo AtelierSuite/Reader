@@ -59,6 +59,7 @@ final class TodayWeatherService {
     static let cacheLifetime: TimeInterval = 60 * 60
 
     var weather: TodayWeather?
+    private var refreshPending = false
     var isFetching: Bool = false
     var lastError: String?
     var locationAuthorizationStatus: CLAuthorizationStatus = .notDetermined
@@ -167,12 +168,19 @@ final class TodayWeatherService {
 
     func refresh(force: Bool) async {
         guard !isFetching else {
+            if force { refreshPending = true }
             log("Weather", "refresh skipped: already in flight")
             return
         }
         if !force, isCacheFresh() { return }
         isFetching = true
-        defer { isFetching = false }
+        defer {
+            isFetching = false
+            if refreshPending {
+                refreshPending = false
+                Task { await refresh(force: true) }
+            }
+        }
 
         let fetchStart = Date()
         log("Weather", "fetching from WeatherKit API (force=\(force))")
@@ -188,6 +196,7 @@ final class TodayWeatherService {
             let weatherData = try await weatherService.weather(for: resolved.location)
             let regionName = await resolveRegionName(saved: resolved.regionName, location: resolved.location)
             let snapshot = Self.makeSnapshot(from: weatherData, regionName: regionName)
+            guard !refreshPending else { return }
             self.weather = snapshot
             Self.saveCache(snapshot)
             self.lastError = nil
