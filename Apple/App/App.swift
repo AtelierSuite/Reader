@@ -29,6 +29,26 @@ struct SakuraRSSApp: App {
     private var iCloudBackupInterval: Int = iCloudBackupManager.BackupInterval.everyNight.rawValue
     let iCloudBackupTaskID = "com.tsubuzaki.SakuraRSS.iCloudBackup"
 
+    #if DEBUG && ATELIER_SCREENSHOTS && targetEnvironment(simulator)
+    var body: some Scene {
+        WindowGroup {
+            BrowserView(
+                pendingFeedURL: $pendingFeedURL,
+                pendingArticleID: $pendingArticleID,
+                pendingOpenRequest: $pendingOpenRequest
+            )
+            .environment(\.defaultMinListRowHeight, 10)
+            .environment(feedManager)
+            .environment(todayManager)
+        }
+    }
+
+    init() {
+        ScreenshotLibrary.prepare()
+        AppSuspensionCoordinator.shared.appDidEnterForeground()
+        _feedManager = State(initialValue: FeedManager())
+    }
+    #else
     var body: some Scene {
         WindowGroup {
             MainTabView(
@@ -217,6 +237,8 @@ struct SakuraRSSApp: App {
         ArticleEntity.linkSpotlightItems()
         try? Tips.configure()
     }
+
+    #endif
 
     private func reloadWidgetsIfNeeded() {
         let now = Date()

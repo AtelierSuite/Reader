@@ -6,6 +6,11 @@ import Hanami
 extension AppDelegate {
 
     func application(_ application: NSApplication, open urls: [URL]) {
+        #if DEBUG && ATELIER_SCREENSHOTS
+        guard urls.count == 1, let folder = urls.first,
+              folder.isFileURL, folder.standardizedFileURL == AppGroup.sampleFolder.standardizedFileURL else { return }
+        _ = folder.startAccessingSecurityScopedResource()
+        #else
         for url in urls {
             if url.isFileURL {
                 importWebFeed(at: url)
@@ -15,6 +20,7 @@ extension AppDelegate {
                 frontWindowController().presentAddFeedSheet(for: url.resolvingFeedScheme)
             }
         }
+        #endif
     }
 
     private func openDeepLink(_ url: URL) {

@@ -22,10 +22,29 @@ enum DebugCaptureScene {
         if let size = defaults.string(forKey: "DebugWindowSize").flatMap(parseSize) {
             place(window, size: size)
         }
+        #if ATELIER_SCREENSHOTS
+        let list = controller.splitViewController.detailViewController.contentSplitViewController.contentListViewController
+        let selectedID = defaults.string(forKey: "DebugSelectContent").flatMap(Int64.init)
+        Task { @MainActor in
+            guard let selectedID else { return }
+            for _ in 0..<120 {
+                if !list.articles.isEmpty && list.tableView.numberOfRows == list.articles.count {
+                    list.selectContent(selectedID)
+                    if list.selectedArticle?.id == selectedID {
+                        list.view.layoutSubtreeIfNeeded()
+                        ScreenshotWindow.staged()
+                        return
+                    }
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+        #else
         if let articleID = defaults.string(forKey: "DebugSelectContent").flatMap({ Int64($0) }) {
             controller.splitViewController.detailViewController.contentSplitViewController
                 .contentListViewController.selectContent(articleID)
         }
+        #endif
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         if let path = defaults.string(forKey: "DebugWindowNumberPath") {

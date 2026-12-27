@@ -8,6 +8,9 @@ public final class HTTPSPreferringSession: @unchecked Sendable {
 
     private init() {
         let configuration = URLSessionConfiguration.default
+        #if DEBUG && ATELIER_SCREENSHOTS && (targetEnvironment(simulator) || os(macOS))
+        configuration.protocolClasses = [ScreenshotNetwork.self]
+        #endif
         configuration.timeoutIntervalForResource = 300
         let queue = OperationQueue()
         queue.maxConcurrentOperationCount = 1

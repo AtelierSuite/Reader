@@ -74,10 +74,12 @@ public nonisolated final class DatabaseManager: @unchecked Sendable {
             if !Self.isRunningInAppExtension || !databaseExisted {
                 try createTables()
             }
+            #if !(DEBUG && ATELIER_SCREENSHOTS && (targetEnvironment(simulator) || os(macOS)))
             if !Self.isRunningInAppExtension {
                 runVersionedMigrations()
                 scheduleBackgroundMaintenance()
             }
+            #endif
         } catch {
             fatalError("Database initialization failed: \(error)")
         }
