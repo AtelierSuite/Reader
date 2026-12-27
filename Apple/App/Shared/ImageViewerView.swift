@@ -5,11 +5,19 @@ struct ImageViewerView: View {
 
     let url: URL
     @State private var image: UIImage?
+    @State private var failed = false
 
     var body: some View {
         Group {
             if let image {
                 ZoomableScrollView(image: image)
+            } else if failed {
+                Button {
+                    failed = false
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .accessibilityLabel(String(localized: "YouTube.ImportSubscriptions.Retry", table: "Integrations"))
             } else {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -24,8 +32,10 @@ struct ImageViewerView: View {
                 Spacer()
             }
         }
-        .task {
+        .task(id: failed) {
+            guard !failed else { return }
             image = await CachedAsyncImage<EmptyView>.loadImage(from: url)
+            if !Task.isCancelled { failed = image == nil }
         }
     }
 }
