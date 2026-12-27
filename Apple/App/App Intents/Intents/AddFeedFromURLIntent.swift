@@ -31,12 +31,18 @@ struct AddFeedFromURLIntent: AppIntent {
             return .result(value: false)
         }
 
-        let discovered = await FeedDiscovery.shared.discoverFeeds(fromPageURL: target)
+        let direct = await FeedDiscovery.probeDirectFeed(url: target)
+        let discovered = direct.feeds.isEmpty
+            ? await FeedDiscovery.shared.discoverFeeds(fromPageURL: target) : direct.feeds
         let feedTitle: String
         let feedURL: String
         let siteURL: String
 
         if let candidate = discovered.first {
+            guard !XProvider.isFeedURL(candidate.url) || XProvider.hasSession(),
+                  !InstagramProvider.isFeedURL(candidate.url) || InstagramProvider.hasSession() else {
+                return .result(value: false)
+            }
             if database.feedExists(url: candidate.url) {
                 return .result(value: false)
             }
@@ -47,12 +53,7 @@ struct AddFeedFromURLIntent: AppIntent {
             feedURL = candidate.url
             siteURL = candidate.siteURL
         } else {
-            let host = target.host ?? ""
-            feedTitle = host.isEmpty ? target.absoluteString : host
-            feedURL = target.absoluteString
-            siteURL = host.isEmpty
-                ? target.absoluteString
-                : "\(target.scheme ?? "https")://\(host)"
+            return .result(value: false)
         }
 
         try await requestConfirmation(
@@ -64,6 +65,7 @@ struct AddFeedFromURLIntent: AppIntent {
 
         do {
             try database.insertFeed(title: feedTitle, url: feedURL, siteURL: siteURL)
+            await OpenContent.feedManager?.loadFromDatabaseInBackground()
             return .result(value: true)
         } catch {
             return .result(value: false)

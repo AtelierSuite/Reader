@@ -23,7 +23,7 @@ struct RefreshFeedsIntent: AppIntent {
             ($0.id, $0.lastFetched ?? Date(timeIntervalSince1970: 0))
         })
 
-        let manager = FeedManager()
+        let manager = OpenContent.feedManager ?? FeedManager()
         await manager.refreshAllFeeds()
 
         let afterFeeds = (try? database.allFeeds()) ?? []
