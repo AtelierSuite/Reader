@@ -80,20 +80,17 @@ public extension Iconography {
             let iconURLs = try await FaviconFinder(url: url, configuration: configuration).fetchFaviconURLs()
             guard let bestIconURL = iconURLs.first else {
                 log("Icon", "No icon URLs found for \(domain)")
-                recordFailedLookup(cacheKey)
                 return nil
             }
             log("Icon", "Downloading icon from \(bestIconURL) for \(domain)")
             let icon = try await bestIconURL.download()
             guard let iconImage = icon.image else {
                 log("Icon", "Failed to decode icon image for \(domain)")
-                recordFailedLookup(cacheKey)
                 return nil
             }
             return cache(iconImage.image, cacheKey: cacheKey, filePath: filePath)
         } catch {
             log("Icon", "FaviconFinder failed for \(domain): \(error.localizedDescription)")
-            recordFailedLookup(cacheKey)
             return nil
         }
     }

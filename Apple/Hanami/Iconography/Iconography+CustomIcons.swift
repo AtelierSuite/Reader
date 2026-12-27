@@ -40,6 +40,7 @@ public extension Iconography {
         if let pngData = image.pngData() {
             try? pngData.write(to: filePath)
         }
+        try? FileManager.default.removeItem(at: metricsSidecarURL(for: key))
         attachDerivedMetrics(cacheKey: key, to: image)
     }
 
