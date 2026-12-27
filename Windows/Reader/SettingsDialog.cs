@@ -78,6 +78,9 @@ public sealed class SettingsDialog : ContentDialog
     void Set(string key, JsonNode? value)
     {
         Changed = true;
+        var updated = JsonNode.Parse(values.GetRawText())!.AsObject();
+        updated[key] = value?.DeepClone();
+        values = JsonSerializer.SerializeToElement(updated);
         _ = engine.Call("setDefault", new JsonObject { ["key"] = key, ["value"] = value });
     }
 
