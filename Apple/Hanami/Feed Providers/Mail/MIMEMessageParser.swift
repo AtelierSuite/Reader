@@ -322,6 +322,43 @@ public nonisolated enum MIMEMessageParser {
         return output
     }
 
+    private static func decodeJapanese(_ data: Data, iso2022: Bool) -> String? {
+        let encoding: String.Encoding = iso2022 ? .iso2022JP : .japaneseEUC
+        guard data.contains(iso2022 ? 0x2D : 0xAD) else { return String(data: data, encoding: encoding) }
+        let bytes = Array(data)
+        var doubleByte = !iso2022
+        var start = 0
+        var index = 0
+        var result = ""
+        func decodeChunk(to end: Int) -> String? {
+            var chunk = iso2022 && start > 0 ? Data([0x1B, 0x24, 0x42]) : Data()
+            chunk.append(contentsOf: bytes[start..<end])
+            if iso2022 && end < bytes.count { chunk.append(contentsOf: [0x1B, 0x28, 0x42]) }
+            return String(data: chunk, encoding: encoding)
+        }
+        while index + 1 < bytes.count {
+            if iso2022, bytes[index] == 0x1B, index + 2 < bytes.count {
+                doubleByte = bytes[index + 1] == 0x24 && [0x40, 0x42].contains(bytes[index + 2])
+                index += 3
+                continue
+            }
+            guard doubleByte, iso2022 ? bytes[index] >= 0x21 : bytes[index] >= 0x80 else {
+                index += 1
+                continue
+            }
+            let column = Int(bytes[index + 1]) - (iso2022 ? 0x21 : 0xA1)
+            if bytes[index] == (iso2022 ? 0x2D : 0xAD), (0..<20).contains(column) {
+                guard let prefix = decodeChunk(to: index),
+                      let symbol = UnicodeScalar(0x2460 + column) else { return nil }
+                result += prefix + String(symbol)
+                start = index + 2
+            }
+            index += !iso2022 && bytes[index] == 0x8F ? 3 : 2
+        }
+        guard let suffix = decodeChunk(to: bytes.count) else { return nil }
+        return result + suffix
+    }
+
     public static func decodeString(_ data: Data, charset rawCharset: String) -> String? {
         let charset = rawCharset.trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
@@ -331,7 +368,7 @@ public nonisolated enum MIMEMessageParser {
         case "utf-8", "utf8", "us-ascii", "ascii":
             return String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1)
         case "iso-2022-jp", "csiso2022jp", "iso-2022-jp-1", "iso-2022-jp-2":
-            if let decoded = String(data: data, encoding: .iso2022JP) {
+            if let decoded = decodeJapanese(data, iso2022: true) {
                 return decoded
             }
             return String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1)
@@ -340,7 +377,7 @@ public nonisolated enum MIMEMessageParser {
                 ?? String(data: data, encoding: .utf8)
                 ?? String(data: data, encoding: .isoLatin1)
         case "euc-jp", "eucjp":
-            return String(data: data, encoding: .japaneseEUC)
+            return decodeJapanese(data, iso2022: false)
                 ?? String(data: data, encoding: .utf8)
                 ?? String(data: data, encoding: .isoLatin1)
         case "iso-8859-1", "latin1", "latin-1":
