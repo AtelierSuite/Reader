@@ -64,3 +64,13 @@ private final class HTTPSRedirectDelegate: NSObject, URLSessionTaskDelegate {
         return components?.url
     }
 }
+
+public extension URL {
+    nonisolated var readerHTTPSAddress: URL {
+        guard scheme?.lowercased() == "http",
+              var components = URLComponents(url: self, resolvingAgainstBaseURL: false) else { return self }
+        components.scheme = "https"
+        if components.port == 80 { components.port = nil }
+        return components.url ?? self
+    }
+}

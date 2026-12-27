@@ -30,7 +30,7 @@ struct ReadabilityWebView: UIViewRepresentable {
         webView.customUserAgent = sakuraUserAgent
         webView.overrideUserInterfaceStyle = colorScheme == .dark ? .dark : .light
         context.coordinator.lastReloadTrigger = reloadTrigger
-        webView.load(URLRequest(url: url))
+        webView.load(URLRequest(url: url.readerHTTPSAddress))
         return webView
     }
 
@@ -44,7 +44,7 @@ struct ReadabilityWebView: UIViewRepresentable {
             Task { @MainActor in
                 isLoading = true
             }
-            webView.load(URLRequest(url: url))
+            webView.load(URLRequest(url: url.readerHTTPSAddress))
         }
     }
 }

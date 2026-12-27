@@ -21,7 +21,8 @@ enum WebPageStyle {
 
     func address(for url: URL) -> URL? {
         switch self {
-        case .page, .readerMode: url
+        case .page: url
+        case .readerMode: url.readerHTTPSAddress
         case .clearThisPage: ClearThisPageAddress.url(for: url)
         case .archive: ArchivePhAddress.url(for: url)
         }

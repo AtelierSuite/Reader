@@ -20,6 +20,7 @@ extension ReadabilityWebView {
             decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
         ) {
             guard navigationAction.request.url?.scheme?.lowercased() == "https" else {
+                if navigationAction.targetFrame?.isMainFrame == true { isLoading = false }
                 decisionHandler(.cancel)
                 return
             }
