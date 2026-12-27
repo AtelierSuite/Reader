@@ -20,9 +20,19 @@ public nonisolated extension HTMLContentExtractor {
             $0.tagName().lowercased() == "div"
         }
         if directDivs.count > 1 {
-            let lines = try directDivs.map { try $0.text() }
-            let text = lines.joined(separator: "\n")
-            let decoded = decodeCodeEntities(text)
+            let lines = directDivs.map { line in
+                var pending = Array(line.getChildNodes().reversed())
+                var text = ""
+                while let node = pending.popLast() {
+                    if let part = node as? TextNode {
+                        text += part.getWholeText()
+                    } else {
+                        pending.append(contentsOf: node.getChildNodes().reversed())
+                    }
+                }
+                return text
+            }
+            let decoded = lines.joined(separator: "\n")
                 .trimmingCharacters(in: CharacterSet(charactersIn: "\n"))
             return ArticleMarker.escape(decoded)
         }
