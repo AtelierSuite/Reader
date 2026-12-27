@@ -253,4 +253,33 @@ check(FeedProviderRegistry.commentsProvider(for: zennArticle, in: japaneseFeed)?
 check(FeedProviderRegistry.commentsProvider(for: japaneseArticle, in: japaneseFeed)?.providerID == HatenaBookmarkCommentsProvider.providerID)
 UserDefaults.standard.removeObject(forKey: HatenaBookmarkCommentsProvider.showCommentsEverywhereKey)
 
+let feedXML = """
+    <feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+    <entry><title>Caf&amp;eacute;</title><link href="https://example.org/item"/>
+    <source><title>Source</title><link href="https://example.org/other"/></source>
+    <summary>Summary</summary><media:description>Caption</media:description>
+    <media:content medium="video" type="video/mp4" url="https://example.org/movie.mp4"/>
+    </entry></feed>
+    """
+let parsedEntry = RSSParser().parse(data: Data(feedXML.utf8))?.articles.first
+check(parsedEntry?.title == "Café")
+check(parsedEntry?.url == "https://example.org/item")
+check(parsedEntry?.summary == "Summary")
+check(parsedEntry?.imageURL == nil)
+let datedFeed = """
+    <rss><channel><item><title>Sample</title><link>https://example.org/item</link>
+    <pubDate>02 Jan 2026 10:00:00 GMT</pubDate></item></channel></rss>
+    """
+check(RSSParser().parse(data: Data(datedFeed.utf8))?.articles.first?.publishedDate != nil)
+let responsive = #"<img srcset="https://example.org/a.jpg 400w, https://example.org/fit,wide/b.jpg 800w">"#
+check(RSSParser().extractImageFromHTML(responsive) == "https://example.org/fit,wide/b.jpg")
+check(GoogleTakeoutCSVParser.parseRows(from: "title,id\r\n\"A,B\",1\r\n") == [["title", "id"], ["A,B", "1"]])
+check(TimedTextCueParser.cues(from: "WEBVTT\r\n\r\n00:00:00.000 --> 00:00:01.000\r\nHello\r\n").first?.text == "Hello")
+check(!BlueskyModeration.matches("art", in: "start a party"))
+check(BlueskyModeration.matches("art", in: "art!"))
+check(BlueskyModeration.matches("映画", in: "映画館"))
+check(BookmarkAutoTagger.suggestedTags(title: "Linux studios", url: "").isEmpty)
+check(BookmarkAutoTagger.suggestedTags(title: "iOS", url: "").contains("Apple"))
+check(URL(string: "http://example.org:80/reader?a=b")!.readerHTTPSAddress.absoluteString == "https://example.org/reader?a=b")
+
 print("Feed dialect checks passed")

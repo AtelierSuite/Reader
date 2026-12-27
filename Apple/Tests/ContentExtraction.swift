@@ -88,4 +88,16 @@ let smallStack = Thread {
 smallStack.stackSize = 512 * 1024
 smallStack.start()
 check(trailFinished.wait(timeout: .now() + 60) == .success)
+let codeLines = try SwiftSoup.parse("<pre><code><div>first</div><div><span>    second</span></div></code></pre>")
+try check(HTMLContentExtractor.codeContent(of: codeLines.select("pre").first()!) == "first\n    second")
+let wrapped = try SwiftSoup.parse("<p>First\nsecond<br>\nthird</p>")
+let wrappedText = try HTMLContentExtractor.extractTextByWalkingDOM(from: wrapped.select("p").first()!, baseURL: nil)
+check(wrappedText.text == "First second\nthird")
+check(HTMLContentExtractor.youTubeVideoID(fromEmbedURL: "https://www.youtube.com/embed/videoseries?list=sample") == nil)
+check(!NoiseData.selectors.isEmpty && !NoiseData.classPatterns.isEmpty)
+check(ContentBlock.plainText(from: "A{{SUP}}2{{/SUP}}B{{SUB}}3{{/SUB}}") == "A2B3")
+let longText = String(repeating: "日本語", count: 4100)
+let chunks = MainActor.assumeIsolated { BatchSummarizer.packBatches([longText], charLimit: 6000) }
+check(chunks.allSatisfy { $0.count <= 6000 } && chunks.joined() == longText)
+
 print("Content extraction checks passed")

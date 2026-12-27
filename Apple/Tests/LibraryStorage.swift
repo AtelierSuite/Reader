@@ -97,8 +97,6 @@ executeFixture("ALTER TABLE unavailable_folders RENAME TO bookmark_folders", at:
 try check(database.article(byID: brokenArticleID)?.isBookmarked == true)
 try check(database.bookmarkFolderID(forArticleID: brokenArticleID) == brokenFolderID)
 
-print("Library storage checks passed")
-
 try database.updateLastAccessed(articleID: keptArticleID)
 executeFixture("CREATE TRIGGER refuse_clear BEFORE DELETE ON reading_events BEGIN SELECT RAISE(ABORT, 'test'); END", at: location)
 do {
@@ -126,3 +124,23 @@ check(edited.editedURL(" https://example.org/changed ") == "https://example.org/
 for input in ["https://example.org/記事.xml", "https://例え.テスト/rss"] {
     check(edited.editedURL(input) == input)
 }
+
+try database.setCustomTitle("Travel paperwork", forArticleID: keptArticleID)
+try check(database.searchArticles(query: "paperwork").contains { $0.id == keptArticleID })
+let undatedID = try database.insertArticles(
+    feedID: holderID, articles: [.init(title: "Undated", url: "https://example.org/undated", data: .init())]
+)[0]
+try database.addBookmarkTag(named: "Trip", toArticleID: keptArticleID)
+try database.addBookmarkTag(named: "Trip", toArticleID: undatedID)
+let tripID = try database.bookmarkTagID(named: "Trip")!
+try check(database.bookmarkTagCounts()[tripID] == 1)
+try database.deleteArticles(olderThan: Date())
+try check(database.article(byID: undatedID) != nil)
+let suite = "ReaderTests." + UUID().uuidString
+let defaults = UserDefaults(suiteName: suite)!
+defer { defaults.removePersistentDomain(forName: suite) }
+check(iCloudBackupManager.BackupInterval.configured(in: defaults) == .everyNight)
+defaults.set(0, forKey: "iCloudBackup.Interval")
+check(iCloudBackupManager.BackupInterval.configured(in: defaults) == .off)
+
+print("Library storage checks passed")
