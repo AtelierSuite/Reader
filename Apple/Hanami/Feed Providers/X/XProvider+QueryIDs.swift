@@ -31,11 +31,8 @@ public extension XProvider {
 
         if userByScreenNameQueryID == nil || userTweetsQueryID == nil
             || tweetDetailQueryID == nil || tweetResultByRestIdQueryID == nil {
-            log("XProvider:QueryIDs", "WARNING: Not all query IDs extracted. "
-                + "UserByScreenName=\(userByScreenNameQueryID ?? "nil"), "
-                + "UserTweets=\(userTweetsQueryID ?? "nil"), "
-                + "TweetDetail=\(tweetDetailQueryID ?? "nil"), "
-                + "TweetResultByRestId=\(tweetResultByRestIdQueryID ?? "nil")")
+            queryIDsFetched = false
+            log("XProvider:QueryIDs", "Incomplete query IDs")
         } else {
             log("XProvider:QueryIDs", "All query IDs extracted successfully")
             storeQueryIDs()

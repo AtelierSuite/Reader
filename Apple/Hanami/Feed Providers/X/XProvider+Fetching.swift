@@ -76,9 +76,12 @@ public extension XProvider {
         let jar = HTTPCookieStorage.shared
         let xCookies = (jar.cookies ?? []).filter {
             let domain = $0.domain.lowercased()
-            return domain.contains("x.com") || domain.contains("twitter.com")
+            return domain == "x.com" || domain.hasSuffix(".x.com")
         }
-        guard !xCookies.isEmpty else { return }
+        guard let saved = cookieStore.load(),
+              let auth = saved.first(where: { $0.name == "auth_token" }),
+              xCookies.contains(where: { $0.name == "auth_token" && $0.value == auth.value }),
+              xCookies.contains(where: { $0.name == "ct0" && !$0.value.isEmpty }) else { return }
         cookieStore.save(xCookies)
     }
 

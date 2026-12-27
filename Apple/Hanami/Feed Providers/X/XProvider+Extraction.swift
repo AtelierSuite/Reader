@@ -189,7 +189,6 @@ public extension XProvider {
         guard let legacy = actualResult["legacy"] as? [String: Any] else { return nil }
         if legacy["retweeted_status_result"] != nil { return nil }
 
-        let fullText = legacy["full_text"] as? String ?? ""
         let idStr = legacy["id_str"] as? String ?? ""
         let createdAt = legacy["created_at"] as? String ?? ""
 
@@ -202,7 +201,7 @@ public extension XProvider {
         let publishedDate = dateFormatter.date(from: createdAt)
         let tweetURL = "https://x.com/\(authorHandle)/status/\(idStr)"
 
-        let cleanText = sanitizeTweetText(fullText: fullText, legacy: legacy)
+        let cleanText = bestTweetText(legacy: legacy, actualResult: actualResult)
         let video = parseTweetVideo(from: legacy)
 
         return ParsedTweet(
@@ -247,26 +246,6 @@ public extension XProvider {
         return media?
             .filter { ($0["type"] as? String) == "photo" }
             .compactMap { $0["media_url_https"] as? String } ?? []
-    }
-
-    private static func sanitizeTweetText(fullText: String, legacy: [String: Any]) -> String {
-        var cleanText = fullText
-        let entities = legacy["entities"] as? [String: Any]
-        if let urlEntities = entities?["urls"] as? [[String: Any]] {
-            for urlEntity in urlEntities {
-                guard let shortURL = urlEntity["url"] as? String,
-                      let expandedURL = urlEntity["expanded_url"] as? String
-                else { continue }
-                cleanText = cleanText.replacingOccurrences(of: shortURL, with: expandedURL)
-            }
-        }
-        // Strip trailing t.co media links that have no expanded form.
-        cleanText = cleanText.replacingOccurrences(
-            of: "\\s*https://t\\.co/\\S+$",
-            with: "",
-            options: .regularExpression
-        )
-        return XProvider.decodeHTMLEntities(cleanText)
     }
 
     // MARK: - URL Building
