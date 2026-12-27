@@ -47,7 +47,7 @@ public extension ContentResolver {
         mergeMetadata(extraction.metadata)
         result.paywalled = extraction.paywalled
         result.text = extraction.text
-        if !extraction.paywalled, let text = extraction.text, !text.isEmpty {
+        if !Task.isCancelled, !extraction.paywalled, let text = extraction.text, !text.isEmpty {
             persistCachedContent(text)
         }
     }
