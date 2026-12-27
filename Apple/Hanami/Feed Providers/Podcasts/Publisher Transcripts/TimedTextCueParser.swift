@@ -18,7 +18,7 @@ nonisolated enum TimedTextCueParser {
             currentLines = []
         }
 
-        for line in text.components(separatedBy: .newlines) {
+        for line in text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: .newlines) {
             let trimmedLine = line.trimmingCharacters(in: .whitespaces)
             if let timing = timing(from: trimmedLine) {
                 finishCue()
