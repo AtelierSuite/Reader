@@ -9,18 +9,7 @@ struct AudioBlockView: View {
 
     let url: URL
 
-    @State private var player: AVPlayer?
-    @State private var isPlaying = false
-    @State private var pausedDisplayTime: TimeInterval?
-    @State private var duration: TimeInterval = 0
-    @State private var statusObserver: AnyCancellable?
-    @State private var endObserver: AnyCancellable?
-
-    private func currentTime() -> TimeInterval {
-        guard let player else { return 0 }
-        let seconds = player.currentTime().seconds
-        return seconds.isFinite ? seconds : 0
-    }
+    @State private var playback = InlineAudioPlayback()
 
     var body: some View {
         controls
@@ -29,22 +18,21 @@ struct AudioBlockView: View {
             .background(.thinMaterial)
             .clipShape(.rect(cornerRadius: 12))
             .articleMediaWidthCap()
-            .onAppear(perform: setupPlayer)
-            .onDisappear(perform: teardownPlayer)
+            .onAppear { playback.prepare(url) }
     }
 
     @ViewBuilder
     private var controls: some View {
         HStack(spacing: 12) {
-            Button(action: togglePlayPause) {
-                Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+            Button(action: playback.togglePlayPause) {
+                Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
                     .font(.callout)
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
 
             Button {
-                seek(by: -10)
+                playback.seek(by: -10)
             } label: {
                 Image(systemName: "gobackward.10")
                     .font(.callout)
@@ -52,14 +40,14 @@ struct AudioBlockView: View {
             .buttonStyle(.plain)
 
             Button {
-                seek(by: 10)
+                playback.seek(by: 10)
             } label: {
                 Image(systemName: "goforward.10")
                     .font(.callout)
             }
             .buttonStyle(.plain)
 
-            if isPlaying {
+            if playback.isPlaying {
                 TimelineView(.periodic(from: .now, by: 1.0)) { _ in
                     timeLabelText
                 }
@@ -80,8 +68,8 @@ struct AudioBlockView: View {
     }
 
     private var timeLabel: String {
-        let current = Int(max(0, pausedDisplayTime ?? currentTime()))
-        let total = Int(max(0, duration))
+        let current = Int(max(0, playback.pausedDisplayTime ?? playback.currentTime()))
+        let total = Int(max(0, playback.duration))
         return "\(formatTime(current)) / \(formatTime(total))"
     }
 
@@ -91,40 +79,51 @@ struct AudioBlockView: View {
         return String(format: "%d:%02d", minutes, remaining)
     }
 
-    private func setupPlayer() {
+}
+
+@MainActor @Observable
+private final class InlineAudioPlayback {
+    var player: AVPlayer?
+    var isPlaying = false
+    var pausedDisplayTime: TimeInterval?
+    var duration: TimeInterval = 0
+    var statusObserver: AnyCancellable?
+    var endObserver: AnyCancellable?
+
+    func currentTime() -> TimeInterval {
+        guard let player else { return 0 }
+        let seconds = player.currentTime().seconds
+        return seconds.isFinite ? seconds : 0
+    }
+
+    isolated deinit {
+        player?.pause()
+        if isPlaying { releaseAudioSession() }
+    }
+
+    func prepare(_ url: URL) {
+        guard player == nil else { return }
         let player = AVPlayer(url: url)
         self.player = player
 
         statusObserver = player.publisher(for: \.currentItem?.duration)
             .receive(on: DispatchQueue.main)
-            .sink { newDuration in
+            .sink { [weak self] newDuration in
                 if let newDuration, newDuration.isNumeric {
-                    duration = newDuration.seconds
+                    self?.duration = newDuration.seconds
                 }
             }
 
         endObserver = NotificationCenter.default
             .publisher(for: AVPlayerItem.didPlayToEndTimeNotification, object: player.currentItem)
             .receive(on: DispatchQueue.main)
-            .sink { _ in
-                isPlaying = false
-                pausedDisplayTime = 0
-                player.seek(to: .zero)
-                releaseAudioSession()
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.isPlaying = false
+                self.pausedDisplayTime = 0
+                self.player?.seek(to: .zero)
+                self.releaseAudioSession()
             }
-    }
-
-    private func teardownPlayer() {
-        statusObserver?.cancel()
-        statusObserver = nil
-        endObserver?.cancel()
-        endObserver = nil
-        player?.pause()
-        player = nil
-        if isPlaying {
-            releaseAudioSession()
-        }
-        isPlaying = false
     }
 
     /// Left alone while the podcast or video player is using the session.
@@ -133,7 +132,7 @@ struct AudioBlockView: View {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
-    private func togglePlayPause() {
+    func togglePlayPause() {
         guard let player else { return }
         if isPlaying {
             player.pause()
@@ -148,7 +147,7 @@ struct AudioBlockView: View {
         isPlaying.toggle()
     }
 
-    private func seek(by delta: TimeInterval) {
+    func seek(by delta: TimeInterval) {
         guard let player else { return }
         let target = max(0, min(duration, currentTime() + delta))
         player.seek(to: CMTime(seconds: target, preferredTimescale: 600))
