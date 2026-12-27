@@ -34,7 +34,7 @@ public sealed class EditFeedDialog : ContentDialog
         {
             tabs.Items.Add(new SelectorBarItem { Text = Loc.T("Feeds", $"FeedEditSheet.Tab.{key}"), Tag = tab, IsSelected = tab == initialTab });
         }
-        tabs.SelectionChanged += (_, _) => Show();
+        tabs.SelectionChanged += async (_, _) => await Reload();
         var stack = new StackPanel { Spacing = 10, Width = 560 };
         stack.Children.Add(tabs);
         stack.Children.Add(body);
@@ -42,10 +42,14 @@ public sealed class EditFeedDialog : ContentDialog
         Loaded += async (_, _) => await Reload();
     }
 
+    int reloadVersion;
+
     async Task Reload()
     {
+        var version = ++reloadVersion;
+        body.Content = null;
         var result = await engine.Call("feedDetails", new JsonObject { ["id"] = feedId });
-        if (!result.Ok) return;
+        if (!result.Ok || version != reloadVersion) return;
         details = result.Result.Clone();
         Show();
     }

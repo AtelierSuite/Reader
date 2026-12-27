@@ -399,7 +399,7 @@ final class Bridge {
     }
 
     private func feed(_ json: [String: Any]) throws -> Feed {
-        guard let id = Self.int64(json["id"] ?? json["feedID"]), let feed = try manager.feedsByID[id] else {
+        guard let id = Self.int64(json["id"] ?? json["feedID"]), let feed = try manager.database.feed(byID: id) else {
             throw BridgeError.missing("id")
         }
         return feed
