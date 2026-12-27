@@ -129,7 +129,7 @@ public nonisolated extension DatabaseManager {
     func uploadedStatusSyncIDs(
         olderThan date: Date, includeBookmarks: Bool, keeping: Set<Int64> = []
     ) throws -> [String] {
-        let dateClause = articlePublishedDate < date.timeIntervalSince1970 || articlePublishedDate == nil
+        let dateClause = articlePublishedDate < date.timeIntervalSince1970
         var query = articles.filter(dateClause && articleStatusSyncID != nil)
         if !includeBookmarks {
             query = query.filter(articleIsBookmarked == false)
