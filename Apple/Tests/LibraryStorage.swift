@@ -117,3 +117,9 @@ executeFixture("""
         WHERE first_opened_at IS NOT NULL OR last_accessed IS NOT NULL OR open_count <> 0;
     """, at: location)
 try check(database.article(byID: keptArticleID)?.isBookmarked == true)
+
+let edited = try database.feed(byID: holderID)!
+for input in ["", "  ", "https://", "invalid", "file:///tmp/sample"] {
+    check(edited.editedURL(input) == edited.url)
+}
+check(edited.editedURL(" https://example.org/changed ") == "https://example.org/changed")

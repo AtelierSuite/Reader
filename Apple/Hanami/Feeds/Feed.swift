@@ -69,6 +69,15 @@ public nonisolated struct Feed: Identifiable, Hashable, Sendable {
         Feed.isProviderSchemeURL(url)
     }
 
+    public func editedURL(_ input: String) -> String {
+        let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !hasProviderSchemeURL, !PetalRecipe.isPetalFeedURL(url),
+              let address = URL(string: value, encodingInvalidCharacters: false),
+              ["http", "https"].contains(address.scheme?.lowercased()),
+              let host = address.host, !host.isEmpty else { return url }
+        return isSubstackFeed ? SubstackAuth.wrap(value) : value
+    }
+
     public static func isProviderSchemeURL(_ url: String) -> Bool {
         XProvider.isFeedURL(url) || InstagramProvider.isFeedURL(url)
             || YouTubePlaylistProvider.isFeedURL(url) || AppStoreProvider.isFeedURL(url)

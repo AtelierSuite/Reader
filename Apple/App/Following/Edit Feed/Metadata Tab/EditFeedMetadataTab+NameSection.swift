@@ -31,7 +31,7 @@ extension EditFeedMetadataTab {
                     .frame(maxWidth: .infinity)
                     .urlTextInput()
                     .labelsHidden()
-                    .onSubmit { commitNameAndIcon() }
+                    .onSubmit { commitURL() }
             } header: {
                 Text(String(localized: "FeedEdit.URL", table: "Feeds"))
             }

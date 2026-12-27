@@ -32,6 +32,7 @@ struct EditFeedMetadataTab: View {
             }
         }
         .onAppear { initializeStateIfNeeded() }
+        .onDisappear { commitURL() }
         .task(id: feedID) {
             let icon = await loadCurrentIcon()
             currentIcon = icon
@@ -115,7 +116,7 @@ struct EditFeedMetadataTab: View {
         guard hasInitialized, let feed else { return }
         let trimmedName = name.trimmingCharacters(in: .whitespaces)
         let effectiveName = trimmedName.isEmpty ? feed.title : trimmedName
-        let effectiveURL = computedURLToSave(for: feed)
+        let effectiveURL = feed.url
         let finalIconURL = computeFinalIconURL(for: feed)
 
         guard effectiveName != feed.title
@@ -132,21 +133,22 @@ struct EditFeedMetadataTab: View {
             }
             await MainActor.run {
                 feedManager.updateFeedDetails(
-                    feed, title: effectiveName, url: effectiveURL,
+                    feed, title: effectiveName, url: self.feed?.url ?? effectiveURL,
                     customIconURL: finalIconURL
                 )
             }
         }
     }
 
-    private func computedURLToSave(for feed: Feed) -> String {
-        if feed.hasProviderSchemeURL {
-            return feed.url
-        } else if feed.isSubstackFeed {
-            return SubstackAuth.wrap(url)
-        } else {
-            return url
+    func commitURL() {
+        guard hasInitialized, let feed, url != feed.fetchURL else { return }
+        let address = feed.editedURL(url)
+        guard address != feed.url else {
+            url = feed.fetchURL
+            return
         }
+        feedManager.updateFeedDetails(feed, title: feed.title, url: address, customIconURL: feed.customIconURL)
+        self.feed?.url = address
     }
 
     private func computeFinalIconURL(for feed: Feed) -> String? {
