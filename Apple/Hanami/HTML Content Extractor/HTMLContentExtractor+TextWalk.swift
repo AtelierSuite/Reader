@@ -43,7 +43,9 @@ nonisolated extension HTMLContentExtractor {
 
         private mutating func walkNode(_ node: Node, depth: Int) {
             if let textNode = node as? TextNode {
-                appendNormalizedText(textNode.getWholeText())
+                let raw = textNode.getWholeText()
+                let paragraph = (textNode.parent() as? Element)?.tagName() == "p"
+                appendNormalizedText(paragraph ? raw.replacingOccurrences(of: "\n", with: " ") : raw)
                 return
             }
             guard let childElement = node as? Element else { return }
@@ -297,7 +299,7 @@ nonisolated extension HTMLContentExtractor {
                     output.append("\n")
                     lastWasSpace = false
                 } else if character == " " || character == "\t" || character == "\r" {
-                    if !lastWasSpace {
+                    if !lastWasSpace && consecutiveBreaks == 0 {
                         output.append(" ")
                         lastWasSpace = true
                     }
