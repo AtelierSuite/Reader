@@ -123,3 +123,6 @@ for input in ["", "  ", "https://", "invalid", "file:///tmp/sample"] {
     check(edited.editedURL(input) == edited.url)
 }
 check(edited.editedURL(" https://example.org/changed ") == "https://example.org/changed")
+for input in ["https://example.org/記事.xml", "https://例え.テスト/rss"] {
+    check(edited.editedURL(input) == input)
+}

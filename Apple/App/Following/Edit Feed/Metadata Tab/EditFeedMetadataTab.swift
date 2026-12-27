@@ -112,11 +112,11 @@ struct EditFeedMetadataTab: View {
         feedManager.updateFeedDescription(feed, description: feedDescription)
     }
 
-    func commitNameAndIcon() {
+    func commitNameAndIcon(includeAddress: Bool = false) {
         guard hasInitialized, let feed else { return }
         let trimmedName = name.trimmingCharacters(in: .whitespaces)
         let effectiveName = trimmedName.isEmpty ? feed.title : trimmedName
-        let effectiveURL = feed.url
+        let effectiveURL = includeAddress ? feed.editedURL(url) : feed.url
         let finalIconURL = computeFinalIconURL(for: feed)
 
         guard effectiveName != feed.title
@@ -124,31 +124,28 @@ struct EditFeedMetadataTab: View {
                 || finalIconURL != feed.customIconURL
                 || customIconImage != nil else { return }
 
-        Task {
-            if let customIconImage, !useDefaultIcon {
+        feedManager.updateFeedDetails(feed, title: effectiveName, url: effectiveURL, customIconURL: finalIconURL)
+        self.feed?.title = effectiveName
+        self.feed?.url = effectiveURL
+        self.feed?.customIconURL = finalIconURL
+        if let customIconImage, !useDefaultIcon {
+            Task {
                 await Iconography.shared.setCustomIcon(customIconImage, feedID: feed.id)
-            } else if (useDefaultIcon || hasFetchedServiceIcon && finalIconURL == nil)
-                && feed.customIconURL != nil && feed.customIconURL != "none" {
-                await Iconography.shared.removeCustomIcon(feedID: feed.id)
+                feedManager.notifyIconChange()
             }
-            await MainActor.run {
-                feedManager.updateFeedDetails(
-                    feed, title: effectiveName, url: self.feed?.url ?? effectiveURL,
-                    customIconURL: finalIconURL
-                )
+        } else if (useDefaultIcon || hasFetchedServiceIcon && finalIconURL == nil)
+            && feed.customIconURL != nil && feed.customIconURL != "none" {
+            Task {
+                await Iconography.shared.removeCustomIcon(feedID: feed.id)
+                feedManager.notifyIconChange()
             }
         }
     }
 
     func commitURL() {
-        guard hasInitialized, let feed, url != feed.fetchURL else { return }
-        let address = feed.editedURL(url)
-        guard address != feed.url else {
-            url = feed.fetchURL
-            return
-        }
-        feedManager.updateFeedDetails(feed, title: feed.title, url: address, customIconURL: feed.customIconURL)
-        self.feed?.url = address
+        guard hasInitialized, let feed, !feed.hasProviderSchemeURL, url != feed.fetchURL else { return }
+        commitNameAndIcon(includeAddress: true)
+        url = self.feed?.fetchURL ?? feed.fetchURL
     }
 
     private func computeFinalIconURL(for feed: Feed) -> String? {
