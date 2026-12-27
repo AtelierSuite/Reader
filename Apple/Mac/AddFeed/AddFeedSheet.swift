@@ -7,6 +7,7 @@ struct AddFeedSheet: View {
     @SheetDismiss private var dismiss
     @State var session: FeedDiscoverySession
     @State private var input = ""
+    @State private var pendingLogin: DiscoveredFeed?
     @State private var isGeneratingWebFeed = false
     @AppStorage("Labs.PetalRecipes") private var webFeedsEnabled = false
 
@@ -45,6 +46,20 @@ struct AddFeedSheet: View {
         }
         .padding(20)
         .frame(width: 520)
+        .sheet(item: $pendingLogin) { feed in
+            Group {
+                if XProvider.isFeedURL(feed.url) {
+                    XLoginView()
+                } else {
+                    InstagramLoginView()
+                }
+            }
+            .onDisappear {
+                if session.canAdd(feed) {
+                    Task { await session.add(feed, to: feedManager) }
+                }
+            }
+        }
         .onEscape { dismiss() }
         .sheet(isPresented: $isGeneratingWebFeed) {
             PetalBuilderView(mode: .create(initialURL: BrowserAddressInput.normalizedURLString(from: input) ?? input))
@@ -89,9 +104,13 @@ struct AddFeedSheet: View {
                             feed: feed,
                             isSubscribed: session.addedURLs.contains(feed.url) || subscribedURLs.contains(feed.url),
                             isAdding: session.addingURLs.contains(feed.url),
-                            canAdd: session.canAdd(feed)
+                            canAdd: true
                         ) {
-                            Task { await session.add(feed, to: feedManager) }
+                            if session.canAdd(feed) {
+                                Task { await session.add(feed, to: feedManager) }
+                            } else {
+                                pendingLogin = feed
+                            }
                         }
                     }
                 }

@@ -21,6 +21,7 @@ final class FeedDiscoverySession {
     }
 
     func search(_ input: String) async {
+        gateMessage = nil
         guard let normalized = BrowserAddressInput.normalizedURLString(from: input) else {
             errorMessage = String(localized: "AddFeed.InvalidURL", table: "Feeds")
             discoveredFeeds = []
@@ -81,7 +82,7 @@ final class FeedDiscoverySession {
             _ = try await feedManager.addFeedFetchingMetadata(url: feed.url, title: feed.title, siteURL: feed.siteURL)
             addedURLs.insert(feed.url)
         } catch {
-            errorMessage = error.localizedDescription
+            gateMessage = error.localizedDescription
         }
     }
 }
