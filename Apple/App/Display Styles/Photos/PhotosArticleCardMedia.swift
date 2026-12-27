@@ -73,14 +73,17 @@ struct PhotosArticleCardMedia: View {
                 PageDotsView(count: urls.count, current: currentPage)
                     .padding(.bottom, 8)
             }
-            .task {
+            .task(id: currentPage) {
+                guard urls.indices.contains(currentPage) else { return }
+                photoImage = nil
                 let loaded = await CachedAsyncImage<EmptyView>.loadImage(
-                    from: urls[0], maxPixelSize: maxPixelSize
+                    from: urls[currentPage], maxPixelSize: maxPixelSize
                 )
+                guard !Task.isCancelled else { return }
                 if photoImage !== loaded {
                     photoImage = loaded
                 }
-                if let loaded, loaded.size.height > 0 {
+                if currentPage == 0, let loaded, loaded.size.height > 0 {
                     let ratio = loaded.size.width / loaded.size.height
                     if imageAspectRatio != ratio {
                         imageAspectRatio = ratio
