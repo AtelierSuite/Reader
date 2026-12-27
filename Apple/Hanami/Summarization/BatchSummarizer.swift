@@ -62,7 +62,20 @@ public enum BatchSummarizer {
         var current: [String] = []
         var currentLength = 0
 
-        for desc in descriptions {
+        guard charLimit > 0 else { return [] }
+        for description in descriptions {
+            var remainder = description[...]
+            while let end = remainder.index(remainder.startIndex, offsetBy: charLimit, limitedBy: remainder.endIndex) {
+                if !current.isEmpty {
+                    batches.append(current.joined(separator: "\n\n"))
+                    current.removeAll()
+                    currentLength = 0
+                }
+                batches.append(String(remainder[..<end]))
+                remainder = remainder[end...]
+            }
+            guard !remainder.isEmpty else { continue }
+            let desc = String(remainder)
             let added = currentLength == 0 ? desc.count : desc.count + 2
             if !current.isEmpty && currentLength + added > charLimit {
                 batches.append(current.joined(separator: "\n\n"))
