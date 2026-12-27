@@ -66,8 +66,7 @@ extension SakuraRSSApp {
     /// Submits a `BGProcessingTaskRequest` for the iCloud backup; requires
     /// network + external power so it runs overnight on Wi-Fi.
     nonisolated func scheduleiCloudBackup() {
-        let intervalRaw = UserDefaults.standard.integer(forKey: "iCloudBackup.Interval")
-        let interval = iCloudBackupManager.BackupInterval(rawValue: intervalRaw) ?? .everyNight
+        let interval = iCloudBackupManager.BackupInterval.configured()
         guard interval != .off else {
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: iCloudBackupTaskID)
             return
