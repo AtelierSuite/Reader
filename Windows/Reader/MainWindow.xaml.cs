@@ -23,6 +23,7 @@ public sealed partial class MainWindow : Window
     string location = "today";
     string pageTitle = "";
     ContentItem? openItem;
+    bool restoringSelection;
     bool unreadOnly;
     bool? pageHidesRead;
     HashSet<long>? shownIds;
@@ -63,7 +64,7 @@ public sealed partial class MainWindow : Window
         ContentList.ItemsSource = contentItems;
         ContentList.SelectionChanged += (_, _) =>
         {
-            if (ContentList.SelectedItem is ContentItem item) _ = Open(item);
+            if (!restoringSelection && ContentList.SelectedItem is ContentItem item) _ = Open(item);
         };
         ContentList.ContextRequested += OnContentContextRequested;
         ContentGrid.ItemsSource = contentItems;
@@ -72,8 +73,9 @@ public sealed partial class MainWindow : Window
             if (ContentGrid.SelectedItem is ContentItem item) OpenFromGrid(item);
         };
         ContentGrid.ContextRequested += OnContentContextRequested;
-        ContentGrid.SizeChanged += (_, _) => LayOutTiles();
-        ContentGrid.Loaded += (_, _) => LayOutTiles();
+        ContentGrid.SizeChanged += (_, _) => { LayOutTiles(); HookScrolling(); };
+        ContentGrid.Loaded += (_, _) => { LayOutTiles(); HookScrolling(); };
+        ContentList.Loaded += (_, _) => HookScrolling();
         SearchBox.PlaceholderText = Loc.T("Search", "Tab.Search");
         SearchBox.QuerySubmitted += (_, e) => Search(e.QueryText);
         Sidebar.ContextRequested += OnSidebarContextRequested;
@@ -487,6 +489,7 @@ public sealed partial class MainWindow : Window
     void Navigate(SidebarItem item)
     {
         if (item.Location == location && contentItems.Count > 0) return;
+        if (ReaderBackButton.Visibility == Visibility.Visible) CloseGridReader();
         location = item.Location;
         pageTitle = item.Title;
         PageTitle.Text = item.Title;
@@ -497,6 +500,7 @@ public sealed partial class MainWindow : Window
     {
         query = query.Trim();
         if (query.Length == 0) return;
+        if (ReaderBackButton.Visibility == Visibility.Visible) CloseGridReader();
         location = $"search:{query}";
         pageTitle = query;
         PageTitle.Text = query;
@@ -572,8 +576,17 @@ public sealed partial class MainWindow : Window
             foreach (var item in items) contentItems.Add(item);
             if (selectedId is { } id && contentItems.FirstOrDefault(item => item.Id == id) is { } selected)
             {
-                ContentList.SelectedItem = selected;
-                openItem = selected;
+                restoringSelection = true;
+                try
+                {
+                    ContentList.SelectedItem = selected;
+                    openItem = selected;
+                    UpdateReaderToolbar();
+                }
+                finally
+                {
+                    restoringSelection = false;
+                }
             }
         }
         EmptyState.Visibility = contentItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -1258,8 +1271,17 @@ public sealed partial class MainWindow : Window
 
     void SelectAndNavigate(string target)
     {
-        SelectLocation(target);
+        if (ReaderBackButton.Visibility == Visibility.Visible) CloseGridReader();
         location = target;
+        Sidebar.SelectedItem = null;
+        pageTitle = Loc.T("Browser", target switch
+        {
+            "allContent" => "Location.AllContent",
+            "bookmarks" => "Location.Bookmarks",
+            _ => "StartPage.Title",
+        });
+        PageTitle.Text = pageTitle;
+        SelectLocation(target);
         _ = LoadContent();
     }
 
