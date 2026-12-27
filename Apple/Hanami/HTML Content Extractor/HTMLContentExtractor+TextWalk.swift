@@ -184,7 +184,7 @@ nonisolated extension HTMLContentExtractor {
 
         private mutating func appendAnchor(_ anchor: Element, depth: Int) {
             let children = anchor.children()
-            if children.size() == 1, let onlyChild = children.first() {
+            if children.size() == 1, anchor.ownText().isEmpty, let onlyChild = children.first() {
                 let childTag = onlyChild.tagName().lowercased()
                 if childTag == "img" || childTag == "amp-img" || childTag == "picture" {
                     guard let rawSource = HTMLContentExtractor.bestImageURL(from: onlyChild),
