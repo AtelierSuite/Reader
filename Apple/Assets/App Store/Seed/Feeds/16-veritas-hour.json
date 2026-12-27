@@ -2,8 +2,8 @@
   "key": "veritas-hour",
   "kind": "podcast",
   "title": {"en": "The Veritas Hour", "ja": "ヴェリタス・アワー"},
-  "url": "https://veritas.millennium.kivotos/podcast.rss",
-  "site": "https://veritas.millennium.kivotos",
+  "url": "https://veritas-hour.kivotos.example/feed",
+  "site": "https://veritas-hour.kivotos.example",
   "hue": 138,
   "icon": {"style": "solid", "background": "#050807", "foreground": "#3DFF8A", "text": ">_", "font": "mono"},
   "articles": [

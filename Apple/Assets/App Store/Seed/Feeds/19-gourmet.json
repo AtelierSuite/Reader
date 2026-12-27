@@ -1,8 +1,8 @@
 {
   "key": "gourmet",
   "title": {"en": "Gourmet Research Society", "ja": "美食研究会"},
-  "url": "https://gourmet.gehenna.kivotos/feed",
-  "site": "https://gourmet.gehenna.kivotos",
+  "url": "https://gourmet.kivotos.example/feed",
+  "site": "https://gourmet.kivotos.example",
   "hue": 8,
   "icon": {"style": "solid", "background": "#FFF4E0", "foreground": "#C2410C", "text": "食", "font": "kanji", "fill": 0.56},
   "articles": [

@@ -2,8 +2,8 @@
   "key": "after-hours",
   "kind": "podcast",
   "title": {"en": "Kivotos After Hours", "ja": "キヴォトス・アフターアワーズ"},
-  "url": "https://podcasts.kronos.kivotos/after-hours.rss",
-  "site": "https://podcasts.kronos.kivotos/after-hours",
+  "url": "https://after-hours.kivotos.example/feed",
+  "site": "https://after-hours.kivotos.example",
   "hue": 262,
   "icon": {"style": "rings", "background": "#1B1033", "foreground": "#A78BFA"},
   "articles": [

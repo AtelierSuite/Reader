@@ -2,8 +2,8 @@
   "key": "schale-social",
   "kind": "fediverse",
   "title": {"en": "Schale", "ja": "シャーレ"},
-  "url": "https://kivotos.social/@schale.rss",
-  "site": "https://kivotos.social/@schale",
+  "url": "https://schale-social.kivotos.example/feed",
+  "site": "https://schale-social.kivotos.example",
   "hue": 196,
   "articles": [
     {

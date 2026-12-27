@@ -2,8 +2,8 @@
   "key": "momoi-midori",
   "kind": "video",
   "title": {"en": "Momoi & Midori Plays", "ja": "モモイとミドリのゲーム実況"},
-  "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCkivotosMomoiMidori0",
-  "site": "https://www.youtube.com/channel/UCkivotosMomoiMidori0",
+  "url": "https://momoi-midori.kivotos.example/feed",
+  "site": "https://momoi-midori.kivotos.example",
   "hue": 300,
   "articles": [
     {

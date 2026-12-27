@@ -1,8 +1,8 @@
 {
   "key": "tech-board",
   "title": {"en": "Millennium Tech Board", "ja": "ミレニアム技術掲示板"},
-  "url": "https://board.millennium.kivotos/rss",
-  "site": "https://board.millennium.kivotos",
+  "url": "https://tech-board.kivotos.example/feed",
+  "site": "https://tech-board.kivotos.example",
   "hue": 22,
   "icon": {"style": "solid", "background": "#FF6A13", "foreground": "#FFFFFF", "text": "M", "font": "sans", "fill": 0.56},
   "articles": [

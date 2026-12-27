@@ -2,8 +2,8 @@
   "key": "network-status",
   "kind": "status",
   "title": {"en": "Millennium Network Status", "ja": "ミレニアム ネットワーク稼働状況"},
-  "url": "https://status.millennium.kivotos/history.rss",
-  "site": "https://status.millennium.kivotos",
+  "url": "https://network-status.kivotos.example/feed",
+  "site": "https://network-status.kivotos.example",
   "hue": 158,
   "icon": {"style": "rings", "background": "#0F1F1A", "foreground": "#34D399"},
   "articles": [

@@ -1,55 +1,41 @@
 #!/bin/zsh
-# Captures fresh App Store screenshots from dedicated simulators into Raw/<device>/<lang>/.
-#
-#   ./capture.sh                      every device and language
-#   ./capture.sh --devices iPhone     only the iPhone
-#   ./capture.sh --languages en       only English
-#   ./capture.sh --skip-build         reuse the last build
-#
-# Each simulator is created on first run and filled with the sample library in Seed/, so
-# nothing is fetched and every run shows the same content. A copy of each language's seeded
-# database is kept in Databases/. Run ./compose.sh afterwards to lay the captures out.
 set -euo pipefail
-
-assets_dir=${0:A:h}
-repo_dir=${assets_dir:h:h}
-source "$assets_dir/Capture/simulator.sh"
-source "$assets_dir/Capture/content.sh"
-source "$assets_dir/Capture/scenes.sh"
-
-devices=(iPhone iPad)
-languages=(en ja)
-skip_build=false
-while (( $# > 0 )); do
-    case $1 in
-        --devices) devices=(${(s:,:)2}); shift 2 ;;
-        --languages) languages=(${(s:,:)2}); shift 2 ;;
-        --skip-build) skip_build=true; shift ;;
-        *) print -u2 "unknown option: $1"; exit 64 ;;
-    esac
-done
-
-build_dir=${TMPDIR:-/tmp}/sakura-capture-build
-app_path=$build_dir/Build/Products/Release-iphonesimulator/Reader.app
-if ! $skip_build || [[ ! -d $app_path ]]; then
-    step "Building Sakura"
-    xcodebuild -project "$repo_dir/SakuraRSS.xcodeproj" -scheme Sakura -configuration Release \
-        -destination 'generic/platform=iOS Simulator' -derivedDataPath "$build_dir" \
-        build > "$build_dir.log" 2>&1 || { print -u2 "build failed, see $build_dir.log"; exit 1; }
+HERE=${0:A:h}
+export DEVICE=${DEVICE:-iPhone}
+if [[ ${1:-} == --help ]]; then
+    echo "DEVICE=iPhone UDID=<simulator> AGENT_DEVICE=<bound command> ./capture.sh [en] [ja]"
+    echo "Use SKIP_BUILD=1 to reuse a prepared app or ONLY=01-example,02-example to retake specific shots."
+    "$HERE/compose.swift" --list
+    exit 0
 fi
-
-for device in $devices; do
-    udid=$(capture_simulator "$device")
-    for language in $languages; do
-        step "$device ($language)"
-        boot_in_language "$udid" "$language"
-        install_app "$udid" "$app_path"
-        seed_library "$udid" "$language"
-        save_library "$udid" "$language"
-        [[ $device == iPad ]] && set_orientation "$udid" landscape
-        capture_scenes "$udid" "$device" "$language" "$assets_dir/Raw/$device/$language"
-    done
-    xcrun simctl shutdown "$udid" 2>/dev/null || true
+[[ $DEVICE == iPhone || $DEVICE == iPad ]] || { echo "Use DEVICE=iPhone or DEVICE=iPad" >&2; exit 2; }
+slot=${(U)DEVICE}_UDID
+export UDID=${UDID:-${(P)slot:-}}
+[[ -n $UDID && -x ${AGENT_DEVICE:-} ]] || { echo "Set UDID and AGENT_DEVICE to the pair from device_open" >&2; exit 2; }
+export SCREENSHOT_ROOT=${SCREENSHOT_ROOT:-$HERE}
+export SCREENSHOT_IDS=$("$HERE/compose.swift" --list "$DEVICE" | cut -f2 | paste -sd, -)
+[[ -n $SCREENSHOT_IDS ]] || exit 1
+export DERIVED_DATA=${DERIVED_DATA:-/tmp/ReaderScreenshotsDD}
+languages=("$@")
+(( $# )) || languages=(en ja)
+for lang in $languages; do
+    [[ $lang == en || $lang == ja ]] || { echo "Use en or ja" >&2; exit 2; }
 done
-
-step "Done. Run ./compose.sh to lay out the screenshots."
+if [[ ${SKIP_BUILD:-0} == 1 ]]; then
+    "$HERE/prepare.sh" install
+else
+    "$HERE/prepare.sh" prepare
+fi
+DEVELOPER="$(xcode-select -p)/Platforms/MacOSX.platform/Developer"
+for lang in $languages; do
+    export SCREENSHOT_LANGUAGE=$lang
+    export SCREENSHOT_DIR="$SCREENSHOT_ROOT/Raw/$DEVICE/$lang"
+    export SCREENSHOT_RUN=$(uuidgen)
+    container=$(xcrun simctl get_app_container "$UDID" com.tsubuzaki.AtelierScreenshots.Reader data)
+    [[ -n $container && $container == */Containers/Data/Application/* ]] || exit 1
+    export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(date +%s)}
+    PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/Seed/seed.py" --language "$lang" --container "$container/Library/Caches/$SCREENSHOT_RUN"
+    DYLD_FRAMEWORK_PATH="$DEVELOPER/Library/Frameworks" DYLD_LIBRARY_PATH="$DEVELOPER/usr/lib" \
+        xcrun swift -F "$DEVELOPER/Library/Frameworks" -I "$DEVELOPER/usr/lib" -L "$DEVELOPER/usr/lib" \
+        -lXCTestSwiftSupport "$HERE/Capture/AppStoreScreenshots.swift"
+done

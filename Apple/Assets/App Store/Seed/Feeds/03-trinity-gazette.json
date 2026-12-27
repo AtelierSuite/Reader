@@ -1,8 +1,8 @@
 {
   "key": "trinity-gazette",
   "title": {"en": "Trinity Gazette", "ja": "トリニティ・ガゼット"},
-  "url": "https://gazette.trinity.kivotos/feed",
-  "site": "https://gazette.trinity.kivotos",
+  "url": "https://trinity-gazette.kivotos.example/feed",
+  "site": "https://trinity-gazette.kivotos.example",
   "hue": 44,
   "articles": [
     {

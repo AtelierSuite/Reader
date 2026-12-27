@@ -1,8 +1,8 @@
 {
   "key": "abydos-log",
   "title": {"en": "Abydos Revival Log", "ja": "アビドス復興日誌"},
-  "url": "https://abydos.kivotos/revival/feed",
-  "site": "https://abydos.kivotos",
+  "url": "https://abydos-log.kivotos.example/feed",
+  "site": "https://abydos-log.kivotos.example",
   "hue": 32,
   "icon": {"style": "glyph", "glyph": "dunes", "background": "#2A6FB8", "foreground": "#E8B86A", "accent": "#FFE7A3"},
   "articles": [

@@ -1,0 +1,128 @@
+[
+  {
+    "slug": "ep-109",
+    "age": 30600,
+    "duration": 1520,
+    "author": "Kronos School of Journalism",
+    "title": {
+      "en": "109: Mapping the midnight tram",
+      "ja": "第109回：深夜の路面電車を地図に"
+    },
+    "summary": {
+      "en": "The transit club fills in a gap between the station and the night market.",
+      "ja": "交通研究部が駅から夜市までの空白を埋めます。"
+    }
+  },
+  {
+    "slug": "ep-108",
+    "age": 40700,
+    "duration": 1610,
+    "author": "Kronos School of Journalism",
+    "title": {
+      "en": "108: A rooftop garden for two",
+      "ja": "第108回：屋上の小さな菜園"
+    },
+    "summary": {
+      "en": "Two students start a rooftop garden with a watering can and a packet of seeds.",
+      "ja": "じょうろと種を手に、二人の生徒が屋上で菜園を始めました。"
+    }
+  },
+  {
+    "slug": "ep-107",
+    "age": 50800,
+    "duration": 1700,
+    "author": "Kronos School of Journalism",
+    "title": {
+      "en": "107: The bakery relay",
+      "ja": "第107回：パン屋のリレー"
+    },
+    "summary": {
+      "en": "Which club can get a loaf to the other side of campus while it is still warm?",
+      "ja": "焼きたてのパンを温かいまま校舎の反対側まで運べる部活は？"
+    }
+  },
+  {
+    "slug": "ep-106",
+    "age": 60900,
+    "duration": 1790,
+    "author": "Kronos School of Journalism",
+    "title": {
+      "en": "106: Tuning the school bells",
+      "ja": "第106回：チャイムの音合わせ"
+    },
+    "summary": {
+      "en": "We join the music club for a morning in the clock tower.",
+      "ja": "音楽部と一緒に時計塔で朝のひとときを過ごします。"
+    }
+  },
+  {
+    "slug": "ep-105",
+    "age": 71000,
+    "duration": 1880,
+    "author": "Kronos School of Journalism",
+    "title": {
+      "en": "105: A telescope on a budget",
+      "ja": "第105回：予算内で望遠鏡を作る"
+    },
+    "summary": {
+      "en": "The astronomy club turns an old lens and a paper tube into a view of the moon.",
+      "ja": "天文部が古いレンズと紙筒で月を眺めます。"
+    }
+  },
+  {
+    "slug": "ep-104",
+    "age": 81100,
+    "duration": 1970,
+    "author": "Kronos School of Journalism",
+    "title": {
+      "en": "104: The day the library moved",
+      "ja": "第104回：図書館がお引っ越し"
+    },
+    "summary": {
+      "en": "A chain of volunteers carries the last books across the courtyard.",
+      "ja": "中庭に並んだボランティアが最後の本を手渡しで運びます。"
+    }
+  },
+  {
+    "slug": "ep-103",
+    "age": 91200,
+    "duration": 2060,
+    "author": "Kronos School of Journalism",
+    "title": {
+      "en": "103: A lunchbox exchange",
+      "ja": "第103回：お弁当を交換しよう"
+    },
+    "summary": {
+      "en": "Clubs on opposite sides of town trade lunch and tell us what they learned.",
+      "ja": "街の両端にある部活がお弁当を交換し、発見を語ります。"
+    }
+  },
+  {
+    "slug": "ep-102",
+    "age": 101300,
+    "duration": 2150,
+    "author": "Kronos School of Journalism",
+    "title": {
+      "en": "102: First light at the pool",
+      "ja": "第102回：朝一番のプール"
+    },
+    "summary": {
+      "en": "Meet the relay team before the first school bell.",
+      "ja": "始業のチャイムが鳴る前にリレーチームを訪ねます。"
+    }
+  },
+  {
+    "slug": "ep-101",
+    "age": 111400,
+    "duration": 2240,
+    "author": "Kronos School of Journalism",
+    "title": {
+      "en": "101: Testing the festival lanterns",
+      "ja": "第101回：文化祭の提灯を試す"
+    },
+    "summary": {
+      "en": "The art club has one evening to hang a hundred lanterns.",
+      "ja": "美術部が一晩で百個の提灯を飾ります。"
+    }
+  }
+]

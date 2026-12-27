@@ -2,14 +2,13 @@
   "key": "trinity-sweets",
   "kind": "video",
   "title": {"en": "Trinity After-School Sweets", "ja": "トリニティ放課後スイーツ"},
-  "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCkivotosTrinitySweets",
-  "site": "https://www.youtube.com/channel/UCkivotosTrinitySweets",
+  "url": "https://trinity-sweets.kivotos.example/feed",
+  "site": "https://trinity-sweets.kivotos.example",
   "hue": 14,
   "icon": {"style": "solid", "background": "#FFE3EC", "foreground": "#C2416B", "text": "S", "font": "serif", "fill": 0.6},
   "articles": [
     {
       "slug": "chestnut-tart",
-      "youtube": {"id": "aqz-KE-bpKQ", "credit": "Big Buck Bunny (c) 2008 Blender Foundation, www.bigbuckbunny.org, CC BY 3.0"},
       "age": 110,
       "author": "Trinity After-School Sweets",
       "title": {
