@@ -62,7 +62,8 @@ public nonisolated enum NoiseData {
     }
 
     private static func decodeResource<T: Decodable>(_ name: String) -> T? {
-        guard let url = Bundle.main.url(forResource: name, withExtension: "json"),
+        guard let url = Bundle(for: RSSParser.self).url(forResource: name, withExtension: "json")
+                ?? Bundle.main.url(forResource: name, withExtension: "json"),
               let data = try? Data(contentsOf: url) else {
             return nil
         }
