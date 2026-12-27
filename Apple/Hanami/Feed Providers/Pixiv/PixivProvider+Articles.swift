@@ -27,11 +27,12 @@ nonisolated extension PixivProvider {
         )
     }
 
-    static func articleItem(for novel: PixivNovel) async -> ArticleInsertItem {
+    static func articleItem(for novel: PixivNovel) async -> ArticleInsertItem? {
         let captionHTML = novel.captionHTML.map(unwrappingJumpLinks) ?? ""
         var content = captionHTML.isEmpty ? nil : "<p>\(captionHTML)</p>"
         var coverURL = novel.coverURL
-        if let detail = try? await fetchNovelDetail(novel.id), let text = detail.content {
+        guard let detail = try? await fetchNovelDetail(novel.id), let text = detail.content else { return nil }
+        if !text.isEmpty {
             let references = PixivNovelMarkup.pixivImageReferences(in: text)
             let markup = PixivNovelMarkup(
                 illustImageURLs: await fetchInsertedIllustURLs(novelID: novel.id, references: references),

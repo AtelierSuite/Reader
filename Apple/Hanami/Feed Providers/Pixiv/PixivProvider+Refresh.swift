@@ -84,7 +84,7 @@ extension PixivProvider: WebFeedProvider {
         }
         var items: [ArticleInsertItem] = []
         for novel in newNovels {
-            items.append(await articleItem(for: novel))
+            if let item = await articleItem(for: novel) { items.append(item) }
         }
         return items
     }
