@@ -97,6 +97,7 @@ extension ArticleDetailView: ArticleActions {
             }
             Button {
                 withAnimation(.smooth.speed(2.0)) {
+                    if !hasTranslatedFullText { showingTranslation = false }
                     showingSummary = false
                 }
             } label: {
@@ -115,6 +116,7 @@ extension ArticleDetailView: ArticleActions {
         } else if showingSummary {
             Button {
                 withAnimation(.smooth.speed(2.0)) {
+                    if !hasTranslatedFullText { showingTranslation = false }
                     showingSummary = false
                 }
             } label: {
