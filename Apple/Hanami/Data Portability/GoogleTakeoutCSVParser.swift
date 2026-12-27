@@ -96,7 +96,7 @@ public nonisolated enum GoogleTakeoutCSVParser {
                     endField()
                 case "\r":
                     break
-                case "\n":
+                case "\n", "\r\n":
                     endRow()
                 default:
                     currentField.append(character)
