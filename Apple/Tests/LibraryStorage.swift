@@ -98,3 +98,22 @@ try check(database.article(byID: brokenArticleID)?.isBookmarked == true)
 try check(database.bookmarkFolderID(forArticleID: brokenArticleID) == brokenFolderID)
 
 print("Library storage checks passed")
+
+try database.updateLastAccessed(articleID: keptArticleID)
+executeFixture("CREATE TRIGGER refuse_clear BEFORE DELETE ON reading_events BEGIN SELECT RAISE(ABORT, 'test'); END", at: location)
+do {
+    try database.clearAccessHistory()
+    preconditionFailure()
+} catch {
+    try check(database.recentlyAccessedArticles().first?.id == keptArticleID)
+}
+executeFixture("DROP TRIGGER refuse_clear", at: location)
+try database.clearAccessHistory()
+try check(database.recentlyAccessedArticles().isEmpty)
+executeFixture("""
+    CREATE TEMP TABLE history_check (total INTEGER CHECK(total = 0));
+    INSERT INTO history_check SELECT COUNT(*) FROM reading_events;
+    INSERT INTO history_check SELECT COUNT(*) FROM articles
+        WHERE first_opened_at IS NOT NULL OR last_accessed IS NOT NULL OR open_count <> 0;
+    """, at: location)
+try check(database.article(byID: keptArticleID)?.isBookmarked == true)
