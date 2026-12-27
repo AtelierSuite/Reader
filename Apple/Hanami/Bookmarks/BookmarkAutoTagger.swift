@@ -22,7 +22,9 @@ public nonisolated enum BookmarkAutoTagger {
         }
         let haystack = "\(title) \(url)".lowercased()
         for (tag, keywords) in topicKeywords.sorted(by: { $0.key < $1.key })
-        where keywords.contains(where: haystack.contains) {
+        where keywords.contains(where: { keyword in
+            haystack.range(of: #"\b"# + NSRegularExpression.escapedPattern(for: keyword) + #"\b"#, options: .regularExpression) != nil
+        }) {
             suggestions.append(tag)
         }
         return Array(suggestions.prefix(limit))
