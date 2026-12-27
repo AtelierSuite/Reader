@@ -27,6 +27,7 @@ final class AudioPlayer {
     var currentEpisodeTitle: String?
     var currentFeedTitle: String?
     var currentArtworkURL: String?
+    var artworkGeneration = UUID()
     var cachedArtwork: MPMediaItemArtwork?
 
     var playbackRate: Float = 1.0
@@ -99,7 +100,18 @@ final class AudioPlayer {
         loadArtwork(from: artworkURL ?? feedIconURL)
 
         let playerItem = AVPlayerItem(url: url)
-        player = AVPlayer(playerItem: playerItem)
+        let activePlayer = AVPlayer(playerItem: playerItem)
+        player = activePlayer
+        activePlayer.publisher(for: \.timeControlStatus)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self, weak activePlayer] _ in
+                guard let self, let activePlayer, self.player === activePlayer, !self.isLoading else { return }
+                let playing = activePlayer.timeControlStatus != .paused
+                guard self.isPlaying != playing else { return }
+                self.isPlaying = playing
+                self.postNowPlayingUpdate()
+            }
+            .store(in: &cancellables)
 
         playerItem.publisher(for: \.status)
             .filter { $0 == .readyToPlay || $0 == .failed }
@@ -204,6 +216,7 @@ final class AudioPlayer {
         currentEpisodeTitle = nil
         currentFeedTitle = nil
         currentArtworkURL = nil
+        artworkGeneration = UUID()
         cachedArtwork = nil
         cancellables.removeAll()
         clearNowPlayingInfo()
