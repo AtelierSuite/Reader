@@ -32,7 +32,7 @@ extension PetalElementPickerWebView {
         if (id) return '#' + cssEscape(id);
         var cls = null;
         el.classList.forEach(function (c) {
-          if (!cls && c.indexOf('petal-') !== 0) cls = c;
+          if (!cls && c.indexOf('petal-') !== 0 && /^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(c)) cls = c;
         });
         return cls ? tag + '.' + cls : tag;
       }
