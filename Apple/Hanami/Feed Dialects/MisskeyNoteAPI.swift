@@ -156,7 +156,7 @@ nonisolated enum MisskeyNoteAPI {
         if let author = article.author, author.contains(":") {
             resolved.author = MisskeyEmojiStore.resolveInlineMarkup(author, emojis: serverEmojis)
         }
-        if let rawHTML = article.descriptionHTML, rawHTML.contains(":") {
+        if let rawHTML = article.content ?? article.descriptionHTML, rawHTML.contains(":") {
             let resolvedHTML = MisskeyEmojiStore.resolveHTML(rawHTML, emojis: serverEmojis)
             resolved.content = resolvedHTML.isEmpty ? nil : resolvedHTML
             let plainText = FeedDialectText.plainText(fromHTML: rawHTML)
