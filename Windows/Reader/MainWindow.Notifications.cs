@@ -38,7 +38,22 @@ public sealed partial class MainWindow
         };
     }
 
-    public void HandleActivation(AppActivationArguments arguments)
+    static string SubscriptionPath(string arguments)
+    {
+        var path = arguments.Trim();
+        if (Environment.ProcessPath is { } executable)
+        {
+            foreach (var prefix in new[] { $"\"{executable}\" ", executable + " " })
+            {
+                if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                path = path[prefix.Length..].TrimStart();
+                break;
+            }
+        }
+        return path.Trim('"');
+    }
+
+    public async void HandleActivation(AppActivationArguments arguments)
     {
         if (arguments.Kind == ExtendedActivationKind.AppNotification && arguments.Data is AppNotificationActivatedEventArgs notification)
         {
@@ -47,6 +62,25 @@ public sealed partial class MainWindow
         else
         {
             ShowFromTray();
+            var path = arguments.Data switch
+            {
+                Windows.ApplicationModel.Activation.IFileActivatedEventArgs files =>
+                    files.Files.FirstOrDefault()?.Path,
+                Windows.ApplicationModel.Activation.ILaunchActivatedEventArgs launch =>
+                    SubscriptionPath(launch.Arguments),
+                _ => null,
+            };
+            if (path == null || !File.Exists(path)) return;
+            var extension = Path.GetExtension(path).ToLowerInvariant();
+            if (extension is not (".opml" or ".xml")) return;
+            try
+            {
+                await ImportOPML(path);
+            }
+            catch (Exception error)
+            {
+                await ShowMessage(error.Message);
+            }
         }
     }
 

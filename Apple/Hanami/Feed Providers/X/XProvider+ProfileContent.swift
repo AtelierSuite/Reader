@@ -10,8 +10,6 @@ extension XProvider {
             handle: handle, cachedUserInfo: cachedUserInfo, cookies: cookies
         ) else { return nil }
 
-        log("XProvider", "User info - id: \(userInfo.id), name: \(userInfo.displayName ?? "nil"), cached: \(cachedUserInfo != nil)")
-
         guard let tweets = await fetchTweets(
             userId: userInfo.id, cookies: cookies, knownTweetURLs: knownTweetURLs
         ) else {
@@ -37,7 +35,6 @@ extension XProvider {
     ) async -> UserInfo? {
         if let cachedUserInfo { return cachedUserInfo }
         guard let userInfo = await fetchUserInfo(screenName: handle, cookies: cookies) else {
-            log("XProvider", "Failed to fetch user info for \(handle)")
             return nil
         }
         LocalDatabaseManager.shared.cacheXUser(

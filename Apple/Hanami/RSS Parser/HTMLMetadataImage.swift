@@ -28,6 +28,10 @@ public nonisolated enum HTMLMetadataImage {
         for articleURL: URL,
         timeout: TimeInterval = 5
     ) async -> String? {
+        await lookupImage(for: articleURL, timeout: timeout).image
+    }
+
+    static func lookupImage(for articleURL: URL, timeout: TimeInterval = 5) async -> (image: String?, retry: Bool) {
         await fetchLimiter.run {
             await fetchImageURLWithoutLimit(for: articleURL, timeout: timeout)
         }
@@ -36,12 +40,12 @@ public nonisolated enum HTMLMetadataImage {
     private static func fetchImageURLWithoutLimit(
         for articleURL: URL,
         timeout: TimeInterval
-    ) async -> String? {
+    ) async -> (image: String?, retry: Bool) {
         guard let scheme = articleURL.scheme?.lowercased(),
               scheme == "http" || scheme == "https" else {
-            return nil
+            return (nil, false)
         }
-        guard isLikelyHTMLURL(articleURL) else { return nil }
+        guard isLikelyHTMLURL(articleURL) else { return (nil, false) }
 
         var request = URLRequest(url: articleURL, timeoutInterval: timeout)
         request.setValue(sakuraUserAgent, forHTTPHeaderField: "User-Agent")
@@ -52,23 +56,23 @@ public nonisolated enum HTMLMetadataImage {
             let (bytes, response) = try await HTTPSPreferringSession.shared.bytes(for: request)
             defer { bytes.task.cancel() }
             if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-                return nil
+                return (nil, true)
             }
             let slice = try await readHead(from: bytes)
             #else
             let (data, response) = try await HTTPSPreferringSession.shared.data(for: request)
             if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-                return nil
+                return (nil, true)
             }
             let slice = data.prefix(maxBytes)
             #endif
             guard let html = String(data: slice, encoding: .utf8)
                     ?? String(data: slice, encoding: .isoLatin1) else {
-                return nil
+                return (nil, true)
             }
-            return extractImageURL(from: html, baseURL: response.url ?? articleURL)
+            return (extractImageURL(from: html, baseURL: response.url ?? articleURL), false)
         } catch {
-            return nil
+            return (nil, true)
         }
     }
 

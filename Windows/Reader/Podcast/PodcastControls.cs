@@ -154,7 +154,7 @@ public sealed class PodcastPlaybackControls : StackPanel
         var current = isCurrentEpisode();
         back.IsEnabled = forward.IsEnabled = current;
         // Play's glyph sits right of centre in the font, so it moves back a little inside the circle.
-        var playing = current && (player.IsPlaying || player.IsLoading);
+        var playing = current && (player.IsPlaying || (player.IsLoading && player.PlayWhenReady));
         playGlyph.Glyph = playing ? "" : "";
         playGlyph.Margin = new Thickness(playing ? 0 : playGlyph.FontSize * 0.12, 0, 0, 0);
         speed.Content = PodcastPlayer.SpeedLabel(player.Rate);

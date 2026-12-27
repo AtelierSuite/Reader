@@ -22,9 +22,8 @@ struct LogModuleView: View {
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                if let fileURL = LogManager.shared.fileURL(for: module),
-                   FileManager.default.fileExists(atPath: fileURL.path) {
-                    ShareLink(item: fileURL) {
+                if !contents.isEmpty {
+                    ShareLink(item: contents) {
                         Image(systemName: "square.and.arrow.up")
                     }
                 }

@@ -1,4 +1,5 @@
 import Foundation
+import Hanami
 
 /// The settings the background schedules read, compared so a schedule is only
 /// rebuilt when one of them changes, not on every unrelated defaults write.
@@ -17,7 +18,7 @@ struct SchedulingSettings: Equatable {
             refreshInterval: defaults.integer(forKey: "BackgroundRefresh.Interval"),
             isAutomaticCleanupEnabled: defaults.bool(forKey: "Cleanup.Automatic.Enabled"),
             cleanupCutoff: defaults.string(forKey: "Cleanup.Automatic.Cutoff"),
-            backupInterval: defaults.integer(forKey: "iCloudBackup.Interval")
+            backupInterval: iCloudBackupManager.BackupInterval.configured(in: defaults).rawValue
         )
     }
 }

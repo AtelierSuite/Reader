@@ -10,6 +10,13 @@ extension YouTubePlayerScripts {
         var lastAdSig = '';
         var lastIsAd = null;
         function send(payload) {
+            if (payload.event !== 'ad' && ('currentTime' in payload || 'duration' in payload)) {
+                sendAd(false);
+                if (lastIsAd) {
+                    delete payload.currentTime;
+                    delete payload.duration;
+                }
+            }
             try {
                 window.webkit.messageHandlers.\(playbackMessageHandlerName)
                     .postMessage(payload);
@@ -18,6 +25,7 @@ extension YouTubePlayerScripts {
         // Re-emits current state. Used by the native side after re-attaching the
         // message handler to a WebView whose initial events already fired.
         window.__ytPrimePlayback = function() {
+            sendAd(true);
             var videos = document.querySelectorAll('video');
             for (var i = 0; i < videos.length; i++) {
                 var v = videos[i];
@@ -34,7 +42,6 @@ extension YouTubePlayerScripts {
                     duration: isFinite(v.duration) ? v.duration : 0
                 });
             }
-            sendAd(true);
         };
         function snapshotAd() {
             var p = document.querySelector('.html5-video-player');
@@ -110,6 +117,7 @@ extension YouTubePlayerScripts {
             // One event a second is enough for the seek bar. Near a segment the
             // native side wants skipped, quarter seconds keep the skip on time.
             add(video, 'timeupdate', function() {
+                if (snapshotAd().isAd) return;
                 var time = video.currentTime;
                 var resolution = timeResolution(time);
                 var bucket = Math.floor(time * resolution) / resolution;
@@ -124,6 +132,7 @@ extension YouTubePlayerScripts {
                 rate: video.playbackRate });
         }
         function scan() {
+            sendAd(false);
             document.querySelectorAll('video').forEach(attachVideo);
         }
         window.__yt.onMutation(scan);

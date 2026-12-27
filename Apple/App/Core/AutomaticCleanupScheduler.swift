@@ -87,11 +87,11 @@ nonisolated enum AutomaticCleanupScheduler {
         let (manager, openArticleIDs) = await MainActor.run {
             (OpenContent.feedManager ?? FeedManager(), OpenContent.articleIDs())
         }
-        await manager.deleteArticlesAndVacuum(
+        let succeeded = await manager.deleteArticlesAndVacuum(
             olderThan: cutoffDate,
             includeBookmarks: includeBookmarks,
             keeping: openArticleIDs
         )
-        return !isCancelled()
+        return succeeded && !isCancelled()
     }
 }

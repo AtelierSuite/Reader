@@ -43,7 +43,9 @@ nonisolated extension HTMLContentExtractor {
 
         private mutating func walkNode(_ node: Node, depth: Int) {
             if let textNode = node as? TextNode {
-                appendNormalizedText(textNode.getWholeText())
+                let raw = textNode.getWholeText()
+                let paragraph = (textNode.parent() as? Element)?.tagName() == "p"
+                appendNormalizedText(paragraph ? raw.replacingOccurrences(of: "\n", with: " ") : raw)
                 return
             }
             guard let childElement = node as? Element else { return }
@@ -184,7 +186,7 @@ nonisolated extension HTMLContentExtractor {
 
         private mutating func appendAnchor(_ anchor: Element, depth: Int) {
             let children = anchor.children()
-            if children.size() == 1, let onlyChild = children.first() {
+            if children.size() == 1, anchor.ownText().isEmpty, let onlyChild = children.first() {
                 let childTag = onlyChild.tagName().lowercased()
                 if childTag == "img" || childTag == "amp-img" || childTag == "picture" {
                     guard let rawSource = HTMLContentExtractor.bestImageURL(from: onlyChild),
@@ -297,7 +299,7 @@ nonisolated extension HTMLContentExtractor {
                     output.append("\n")
                     lastWasSpace = false
                 } else if character == " " || character == "\t" || character == "\r" {
-                    if !lastWasSpace {
+                    if !lastWasSpace && consecutiveBreaks == 0 {
                         output.append(" ")
                         lastWasSpace = true
                     }

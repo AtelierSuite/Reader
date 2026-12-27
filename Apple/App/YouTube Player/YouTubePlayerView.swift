@@ -213,6 +213,9 @@ struct YouTubePlayerView: View {
                 onTimeChange: { newTime in checkSponsorSegments(at: newTime) }
             )
         }
+        .onChange(of: session.duration) { _, _ in
+            restorePlaybackPositionIfNeeded()
+        }
         .onChange(of: isPlayerReady) { _, ready in
             if ready {
                 restorePlaybackPositionIfNeeded()
@@ -230,6 +233,7 @@ struct YouTubePlayerView: View {
             // exist once the ad finishes. The ad may have consumed the one-shot
             // before real content loaded, so allow forcing the original again.
             if wasAd && !nowAd {
+                restorePlaybackPositionIfNeeded()
                 didForceOriginalAudio = false
                 forceOriginalAudio()
             }
@@ -243,7 +247,10 @@ struct YouTubePlayerView: View {
         .onChange(of: webView) { _, newWebView in
             // A player rebuilt around the session's webview, from the mini
             // player or an evicted tab, starts out not knowing PiP is up.
-            if newWebView != nil { resyncPiPState() }
+            if newWebView != nil {
+                restorePlaybackPositionIfNeeded()
+                resyncPiPState()
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .youTubePlayerDidStartPlaying)) { notification in
             guard let otherID = notification.object as? UUID, otherID != playerID else { return }

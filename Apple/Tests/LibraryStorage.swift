@@ -97,4 +97,53 @@ executeFixture("ALTER TABLE unavailable_folders RENAME TO bookmark_folders", at:
 try check(database.article(byID: brokenArticleID)?.isBookmarked == true)
 try check(database.bookmarkFolderID(forArticleID: brokenArticleID) == brokenFolderID)
 
+try database.updateLastAccessed(articleID: keptArticleID)
+executeFixture(
+    "CREATE TRIGGER refuse_clear BEFORE DELETE ON reading_events BEGIN SELECT RAISE(ABORT, 'test'); END",
+    at: location
+)
+do {
+    try database.clearAccessHistory()
+    preconditionFailure()
+} catch {
+    try check(database.recentlyAccessedArticles().first?.id == keptArticleID)
+}
+executeFixture("DROP TRIGGER refuse_clear", at: location)
+try database.clearAccessHistory()
+try check(database.recentlyAccessedArticles().isEmpty)
+executeFixture("""
+    CREATE TEMP TABLE history_check (total INTEGER CHECK(total = 0));
+    INSERT INTO history_check SELECT COUNT(*) FROM reading_events;
+    INSERT INTO history_check SELECT COUNT(*) FROM articles
+        WHERE first_opened_at IS NOT NULL OR last_accessed IS NOT NULL OR open_count <> 0;
+    """, at: location)
+try check(database.article(byID: keptArticleID)?.isBookmarked == true)
+
+let edited = try database.feed(byID: holderID)!
+for input in ["", "  ", "https://", "invalid", "file:///tmp/sample"] {
+    check(edited.editedURL(input) == edited.url)
+}
+check(edited.editedURL(" https://example.org/changed ") == "https://example.org/changed")
+for input in ["https://example.org/記事.xml", "https://例え.テスト/rss"] {
+    check(edited.editedURL(input) == input)
+}
+
+try database.setCustomTitle("Travel paperwork", forArticleID: keptArticleID)
+try check(database.searchArticles(query: "paperwork").contains { $0.id == keptArticleID })
+let undatedID = try database.insertArticles(
+    feedID: holderID, articles: [.init(title: "Undated", url: "https://example.org/undated", data: .init())]
+)[0]
+try database.addBookmarkTag(named: "Trip", toArticleID: keptArticleID)
+try database.addBookmarkTag(named: "Trip", toArticleID: undatedID)
+let tripID = try database.bookmarkTagID(named: "Trip")!
+try check(database.bookmarkTagCounts()[tripID] == 1)
+try database.deleteArticles(olderThan: Date())
+try check(database.article(byID: undatedID) != nil)
+let suite = "ReaderTests." + UUID().uuidString
+let defaults = UserDefaults(suiteName: suite)!
+defer { defaults.removePersistentDomain(forName: suite) }
+check(iCloudBackupManager.BackupInterval.configured(in: defaults) == .everyNight)
+defaults.set(0, forKey: "iCloudBackup.Interval")
+check(iCloudBackupManager.BackupInterval.configured(in: defaults) == .off)
+
 print("Library storage checks passed")

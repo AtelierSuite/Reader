@@ -16,6 +16,11 @@ public nonisolated final class iCloudBackupManager: @unchecked Sendable {
         case every6Hours = 21600
         case off = 0
 
+        public static func configured(in defaults: UserDefaults = .standard) -> Self {
+            guard let value = defaults.object(forKey: "iCloudBackup.Interval") as? Int else { return .everyNight }
+            return Self(rawValue: value) ?? .everyNight
+        }
+
         public var id: Int { rawValue }
     }
 
@@ -79,8 +84,7 @@ public nonisolated final class iCloudBackupManager: @unchecked Sendable {
     /// Runs a backup if the user's chosen interval has elapsed (allows 10% slack for timing drift).
     @concurrent
     public func backupIfScheduled() async {
-        let intervalRaw = UserDefaults.standard.integer(forKey: "iCloudBackup.Interval")
-        let interval = BackupInterval(rawValue: intervalRaw) ?? .everyNight
+        let interval = iCloudBackupManager.BackupInterval.configured()
         guard interval != .off else { return }
         guard isICloudAvailable() else { return }
 

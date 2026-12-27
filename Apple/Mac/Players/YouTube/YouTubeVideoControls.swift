@@ -61,7 +61,8 @@ struct YouTubeVideoControls: View {
     }
 
     private func seek(by offset: TimeInterval) {
-        let target = min(max(session.currentTime + offset, 0), max(session.duration, 0))
+        let position = max(session.currentTime + offset, 0)
+        let target = session.duration > 0 ? min(position, session.duration) : position
         YouTubePlaybackCommands.seek(webView, to: target)
     }
 }

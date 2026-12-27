@@ -15,7 +15,7 @@ public sealed partial class MainWindow
     int loadedCount;
     DateTimeOffset loadedSince = DateTimeOffset.MinValue;
     int firstVisibleIndex;
-    bool scrollHooked;
+    readonly HashSet<ScrollViewer> hookedViewers = new();
 
     bool Doomscrolling => Setting("Articles.DoomscrollingMode", false);
 
@@ -101,12 +101,10 @@ public sealed partial class MainWindow
 
     void HookScrolling()
     {
-        if (scrollHooked) return;
         foreach (ListViewBase list in new ListViewBase[] { ContentList, ContentGrid })
         {
-            if (FindScrollViewer(list) is not { } viewer) continue;
+            if (FindScrollViewer(list) is not { } viewer || !hookedViewers.Add(viewer)) continue;
             viewer.ViewChanged += (_, _) => OnListScrolled(list);
-            scrollHooked = true;
         }
     }
 

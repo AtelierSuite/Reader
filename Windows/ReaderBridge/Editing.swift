@@ -54,10 +54,7 @@ enum Editing {
         if json["title"] != nil || json["url"] != nil || json["iconURL"] != nil || json["defaultIcon"] != nil {
             let title = (json["title"] as? String).map { $0.trimmingCharacters(in: .whitespaces) }
                 .flatMap { $0.isEmpty ? nil : $0 } ?? feed.title
-            var url = feed.url
-            if let entered = json["url"] as? String, !feed.hasProviderSchemeURL, !entered.isEmpty {
-                url = feed.isSubstackFeed ? SubstackAuth.wrap(entered) : entered
-            }
+            let url = (json["url"] as? String).map { feed.editedURL($0) } ?? feed.url
             var iconURL = feed.customIconURL
             if let useDefault = json["defaultIcon"] as? Bool, useDefault {
                 iconURL = "none"

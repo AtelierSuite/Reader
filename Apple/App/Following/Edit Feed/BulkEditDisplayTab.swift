@@ -44,14 +44,15 @@ struct BulkEditDisplayTab: View {
                         table: "Feeds"
                     ))
                 }
-                .disabled(feedIDs.isEmpty)
+                .disabled(feedIDs.isEmpty || !displayEnabled)
             }
         }
     }
 
     private func applyToAll() {
+        guard displayEnabled else { return }
         for feedID in feedIDs {
-            feedManager.setDisplayStyle(displayEnabled ? selectedStyle.rawValue : nil, forPageKey: String(feedID))
+            feedManager.setDisplayStyle(selectedStyle.rawValue, forPageKey: String(feedID))
         }
         onApplied()
     }

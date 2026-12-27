@@ -195,8 +195,8 @@ public nonisolated extension HTMLContentExtractor {
     private static func metadataFromMetaIndex(_ metaIndex: MetaTagIndex) -> ArticleMetadata {
         var result = ArticleMetadata()
 
-        if let author = metaIndex.byProperty["article:author"]
-            ?? metaIndex.byName["author"] {
+        if let author = [metaIndex.byProperty["article:author"], metaIndex.byName["author"]]
+            .compactMap({ $0 }).first(where: { URL(string: $0)?.host == nil }) {
             result.author = author
         }
 

@@ -48,7 +48,10 @@ public nonisolated extension DatabaseManager {
     }
 
     func clearAccessHistory() throws {
-        try database.run(articles.update(articleLastAccessed <- nil))
+        try database.transaction {
+            try database.run("UPDATE articles SET last_accessed = NULL, first_opened_at = NULL, open_count = 0")
+            try database.run("DELETE FROM reading_events")
+        }
     }
 
     /// Per-feed count of articles the user has explicitly opened since the

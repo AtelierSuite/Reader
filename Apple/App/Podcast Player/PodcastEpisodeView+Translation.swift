@@ -76,8 +76,10 @@ extension PodcastEpisodeView {
             let source = article.summary ?? ""
             guard !source.isEmpty else { return }
             do {
-                let response = try await session.translate(source)
-                translatedText = response.targetText
+                let response = try await ContentBlock.translateArticleContent(
+                    title: nil, markerText: source, session: session
+                )
+                translatedText = response.text
                 translationController.recordCompletedLanguages(
                     source: response.sourceLanguage,
                     target: response.targetLanguage
@@ -85,7 +87,7 @@ extension PodcastEpisodeView {
                 showingTranslation = true
                 try? DatabaseManager.shared.cacheArticleTranslation(
                     title: article.title,
-                    text: response.targetText,
+                    text: response.text,
                     sourceLanguage: translationController.sourceLanguage?.minimalIdentifier,
                     targetLanguage: translationController.targetLanguage?.minimalIdentifier,
                     for: article.id

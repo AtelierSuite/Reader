@@ -37,6 +37,10 @@ public extension ContentBlock {
         .replacingOccurrences(
             of: #"\{\{MATH\}\}.+?\{\{/MATH\}\}"#, with: "", options: .regularExpression
         )
+        .replacingOccurrences(of: "{{SUP}}", with: "")
+        .replacingOccurrences(of: "{{/SUP}}", with: "")
+        .replacingOccurrences(of: "{{SUB}}", with: "")
+        .replacingOccurrences(of: "{{/SUB}}", with: "")
         .replacingOccurrences(of: "{{CODE}}", with: "")
         .replacingOccurrences(of: "{{/CODE}}", with: "")
         .replacingOccurrences(of: "\u{2060}", with: "")

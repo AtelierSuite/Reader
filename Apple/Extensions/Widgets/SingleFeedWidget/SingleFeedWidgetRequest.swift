@@ -22,5 +22,6 @@ struct SingleFeedLoadParams {
     let layout: SingleFeedWidgetLayout
     let columns: Int
     let storedPage: Int
+    let pageSize: Int
     let thumbnailMaxPixelSize: CGFloat
 }

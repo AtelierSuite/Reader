@@ -92,7 +92,7 @@ struct YouTubePlayerWebView {
 
     private func reuseExistingWebViewIfMatching(coordinator: Coordinator) -> WKWebView? {
         guard let existing = session.webView,
-              session.currentArticle?.url == urlString else {
+              session.webViewArticleURL == urlString else {
             return nil
         }
         existing.removeFromSuperview()

@@ -30,7 +30,9 @@ struct BookmarkTagRenameSheet: View {
                     feedManager.renameBookmarkTag(tag, to: trimmedName)
                     dismiss()
                 }
-                .disabled(trimmedName.isEmpty)
+                .disabled(trimmedName.isEmpty || feedManager.allBookmarkTags().contains {
+                    $0.id != tag.id && BookmarkTag.normalized($0.name) == BookmarkTag.normalized(trimmedName)
+                })
             }
             .onAppear {
                 name = tag.name

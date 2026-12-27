@@ -90,23 +90,31 @@ public nonisolated extension RSSParser {
         return value.isEmpty ? nil : value
     }
 
-    /// Only width descriptors rank candidates; a set without them keeps the `src` the feed chose.
-    private func largestSourceSetURL(_ value: String) -> String? {
-        let candidates = value.split(separator: ",").compactMap { entry -> (url: String, width: Int)? in
-            let parts = entry.split(whereSeparator: { $0.isWhitespace })
-            guard parts.count == 2, parts[1].hasSuffix("w"), let width = Int(parts[1].dropLast()) else {
-                return nil
+    private func sourceSetCandidates(_ value: String) -> [(url: String, width: Int)] {
+        var remaining = value[...]
+        var candidates: [(String, Int)] = []
+        while !remaining.isEmpty {
+            remaining = remaining.drop(while: { $0.isWhitespace || $0 == "," })
+            let token = remaining.prefix(while: { !$0.isWhitespace })
+            guard !token.isEmpty else { break }
+            remaining = remaining.dropFirst(token.count)
+            if token.last == "," {
+                candidates.append((String(token.dropLast()), 0))
+                continue
             }
-            return (String(parts[0]), width)
+            let descriptor = remaining.prefix(while: { $0 != "," })
+            remaining = remaining.dropFirst(descriptor.count)
+            let size = descriptor.trimmingCharacters(in: .whitespacesAndNewlines)
+            candidates.append((String(token), size.last == "w" ? Int(size.dropLast()) ?? 0 : 0))
         }
-        return candidates.max { $0.width < $1.width }?.url
+        return candidates
+    }
+
+    private func largestSourceSetURL(_ value: String) -> String? {
+        sourceSetCandidates(value).filter { $0.width > 0 }.max { $0.width < $1.width }?.url
     }
 
     private func firstSourceSetURL(_ value: String) -> String? {
-        guard let firstEntry = value.split(separator: ",").first,
-              let url = firstEntry.split(whereSeparator: { $0.isWhitespace }).first else {
-            return nil
-        }
-        return String(url)
+        sourceSetCandidates(value).first?.url
     }
 }

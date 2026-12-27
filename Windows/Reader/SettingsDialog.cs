@@ -78,6 +78,9 @@ public sealed class SettingsDialog : ContentDialog
     void Set(string key, JsonNode? value)
     {
         Changed = true;
+        var updated = JsonNode.Parse(values.GetRawText())!.AsObject();
+        updated[key] = value?.DeepClone();
+        values = JsonSerializer.SerializeToElement(updated);
         _ = engine.Call("setDefault", new JsonObject { ["key"] = key, ["value"] = value });
     }
 
@@ -389,9 +392,9 @@ public sealed class SettingsDialog : ContentDialog
         var logs = new Button { Content = S("Section.Logs") + "…" };
         logs.Click += async (_, _) =>
         {
-            var result = await engine.Call("init");
-            var storage = result.Ok ? Json.String(result.Result, "storage") : null;
-            if (storage != null) _ = Windows.System.Launcher.LaunchFolderPathAsync(Path.Combine(storage, "Logs"));
+            var result = await engine.Call("exportLogs");
+            var directory = result.Ok ? Json.String(result.Result, "directory") : null;
+            if (directory != null) await Windows.System.Launcher.LaunchFolderPathAsync(directory);
         };
         page.Children.Add(Forms.Section(S("Section.Logs"), [logs], D("Logs.Footer")));
         return page;

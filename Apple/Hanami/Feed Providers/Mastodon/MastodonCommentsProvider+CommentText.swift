@@ -27,7 +27,6 @@ public nonisolated extension MastodonCommentsProvider {
 
     private static func decodeBasicEntities(_ text: String) -> String {
         let entityMap: [(String, String)] = [
-            ("&amp;", "&"),
             ("&lt;", "<"),
             ("&gt;", ">"),
             ("&quot;", "\""),
@@ -36,7 +35,8 @@ public nonisolated extension MastodonCommentsProvider {
             ("&#39;", "'"),
             ("&#x2F;", "/"),
             ("&#47;", "/"),
-            ("&nbsp;", " ")
+            ("&nbsp;", " "),
+            ("&amp;", "&")
         ]
         var result = text
         for (entity, replacement) in entityMap {

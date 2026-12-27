@@ -163,6 +163,7 @@ struct CardsStyleView: View {
                 .filter { (includeRead || !$0.isRead) && !existing.contains($0.id) }
                 .map(\.id)
             deckOrderIDs?.append(contentsOf: appended)
+            if remainingCardCount == 0 { onLoadMore?() }
         }
         .onChange(of: remainingCardCount, initial: true) { _, remaining in
             if remaining < Self.prefetchCards { onLoadMore?() }

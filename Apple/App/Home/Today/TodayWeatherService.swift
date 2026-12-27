@@ -59,6 +59,7 @@ final class TodayWeatherService {
     static let cacheLifetime: TimeInterval = 60 * 60
 
     var weather: TodayWeather?
+    private var refreshPending = false
     var isFetching: Bool = false
     var lastError: String?
     var locationAuthorizationStatus: CLAuthorizationStatus = .notDetermined
@@ -148,31 +149,25 @@ final class TodayWeatherService {
             log("Weather", "weather is turned off; skipping fetch")
             return
         }
-        if let weather {
-            let age = Int(Date().timeIntervalSince(weather.fetchedAt))
-            if age < Int(Self.cacheLifetime) {
-                log("Weather",
-                    "cache hit (refreshIfNeeded): region=\(weather.regionName) "
-                    + "temp=\(Int(weather.temperatureCelsius.rounded()))°C "
-                    + "age=\(age)s/\(Int(Self.cacheLifetime))s, skipping fetch")
-                return
-            }
-            log("Weather", "cache stale (age=\(age)s ≥ \(Int(Self.cacheLifetime))s); refreshing from API")
-        } else {
-            log("Weather", "no cache; fetching from API (refreshIfNeeded)")
-        }
         await refresh(force: false)
         #endif
     }
 
     func refresh(force: Bool) async {
         guard !isFetching else {
+            if force { refreshPending = true }
             log("Weather", "refresh skipped: already in flight")
             return
         }
         if !force, isCacheFresh() { return }
         isFetching = true
-        defer { isFetching = false }
+        defer {
+            isFetching = false
+            if refreshPending {
+                refreshPending = false
+                Task { await refresh(force: true) }
+            }
+        }
 
         let fetchStart = Date()
         log("Weather", "fetching from WeatherKit API (force=\(force))")
@@ -188,6 +183,7 @@ final class TodayWeatherService {
             let weatherData = try await weatherService.weather(for: resolved.location)
             let regionName = await resolveRegionName(saved: resolved.regionName, location: resolved.location)
             let snapshot = Self.makeSnapshot(from: weatherData, regionName: regionName)
+            guard !refreshPending else { return }
             self.weather = snapshot
             Self.saveCache(snapshot)
             self.lastError = nil

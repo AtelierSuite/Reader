@@ -220,6 +220,7 @@ public final class FeedManager {
     }
 
     public func loadFromDatabase() {
+        flushDebouncedReads()
         let settledGeneration = waitForArticleStateWrites()
         do {
             let snapshot = try Self.readLibrary(database)
@@ -268,6 +269,8 @@ public final class FeedManager {
 
     public func loadFromDatabaseInBackground(animated: Bool = false) async {
         let dbm = database
+        flushDebouncedReads()
+        let settledReads = pendingReadIDs
         let settledGeneration = await articleStateWritesFinished()
         do {
             let (loadedFeeds, loadedArticles, loadedUnreadCounts, loadedReelsCounts,
@@ -288,10 +291,7 @@ public final class FeedManager {
                     self.listFeedIDs = loadedListFeedIDs
                     self.bookmarkFolders = loadedBookmarkFolders
                     self.applyLoadedPageHidesReadContent(loadedPageHidesReadContent)
-                    self.pendingReadIDs.removeAll()
-                    self.unflushedReadIDs.removeAll()
-                    self.pendingReadDecrements.removeAll()
-                    self.pendingReadReelsDecrements.removeAll()
+                    self.pendingReadIDs.subtract(settledReads.subtracting(self.unflushedReadIDs))
                     self.pruneStagedChanges(
                         loadedArticleIDs: Set(loadedArticles.map(\.id)),
                         settledGeneration: settledGeneration

@@ -32,8 +32,7 @@ public nonisolated extension PetalEngine {
                !(200...299).contains(httpResponse.statusCode) {
                 return nil
             }
-            return String(data: data, encoding: .utf8)
-                ?? String(data: data, encoding: .isoLatin1)
+            return HTMLDataDecoder.decode(data, response: response)
         } catch {
             return nil
         }

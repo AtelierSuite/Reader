@@ -5,6 +5,10 @@ public nonisolated extension RSSParser {
     // MARK: - Date Parsing
 
     private static let zonedDateFormats = [
+        "dd MMM yyyy HH:mm:ss Z",
+        "dd MMM yyyy HH:mm:ss zzz",
+        "dd MMM yyyy HH:mm Z",
+        "dd MMM yyyy HH:mm zzz",
         "EEE, dd MMM yyyy HH:mm:ss Z",
         "EEE, dd MMM yyyy HH:mm:ss zzz",
         "EEE, dd MMM yyyy HH:mm Z",

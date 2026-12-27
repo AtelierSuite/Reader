@@ -9,16 +9,15 @@ public extension FeedManager {
         fetch: (Int) throws -> [Article],
         filter: ([Article]) -> [Article]
     ) rethrows -> [Article] {
-        var fetchLimit = max(limit * 4, 100)
-        let maxIterations = 5
-        for _ in 0..<maxIterations {
+        guard limit > 0 else { return [] }
+        var fetchLimit = limit
+        while true {
             let raw = try fetch(fetchLimit)
             let visible = filter(raw)
-            if visible.count >= limit || raw.count < fetchLimit {
+            if visible.count >= limit || raw.count < fetchLimit || fetchLimit > Int.max / 2 || Task.isCancelled {
                 return Array(visible.prefix(limit))
             }
             fetchLimit *= 2
         }
-        return Array(filter(try fetch(fetchLimit)).prefix(limit))
     }
 }

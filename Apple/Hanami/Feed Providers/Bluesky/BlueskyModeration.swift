@@ -81,6 +81,16 @@ nonisolated enum BlueskyModeration {
         }
     }
 
+    static func matches(_ needle: String, in text: String) -> Bool {
+        guard !needle.isEmpty else { return false }
+        let unsegmentedScripts = #"[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}]"#
+        if needle.count == 1 || needle.range(of: unsegmentedScripts, options: .regularExpression) != nil {
+            return text.contains(needle)
+        }
+        let pattern = #"(?<![\p{L}\p{N}])"# + NSRegularExpression.escapedPattern(for: needle) + #"(?![\p{L}\p{N}])"#
+        return text.range(of: pattern, options: .regularExpression) != nil
+    }
+
     private static func matchesMutedWord(
         record: [String: Any]?,
         preferences: BlueskyModerationPreferences
@@ -95,7 +105,7 @@ nonisolated enum BlueskyModeration {
 
         for mutedWord in activeWords {
             let needle = mutedWord.value.lowercased()
-            if mutedWord.targets.contains("content"), !text.isEmpty, text.contains(needle) {
+            if mutedWord.targets.contains("content"), !text.isEmpty, matches(needle, in: text) {
                 return true
             }
             if mutedWord.targets.contains("tag"), tags.contains(needle) {

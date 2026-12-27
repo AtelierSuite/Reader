@@ -14,7 +14,8 @@ extension PixelfedProvider: ProfileFeedProvider {
     public nonisolated static func isProfileURL(_ url: URL) -> Bool {
         guard isPixelfedHost(url.host) else { return false }
         let components = url.pathComponents.filter { $0 != "/" }
-        guard let first = components.first, !first.isEmpty,
+        guard components.count == 1, let first = components.first, !first.isEmpty,
+              !["p", "explore", "discover", "login", "register", "settings", "i", "about"].contains(first.lowercased()),
               !first.hasPrefix("@") else { return false }
         return true
     }

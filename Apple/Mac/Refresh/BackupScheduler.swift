@@ -10,8 +10,7 @@ final class BackupScheduler {
     func schedule() {
         scheduler?.invalidate()
         scheduler = nil
-        let intervalRaw = UserDefaults.standard.integer(forKey: "iCloudBackup.Interval")
-        let interval = iCloudBackupManager.BackupInterval(rawValue: intervalRaw) ?? .everyNight
+        let interval = iCloudBackupManager.BackupInterval.configured()
         guard CloudKitEntitlement.isAvailable, interval != .off else { return }
         let scheduler = NSBackgroundActivityScheduler(identifier: "com.tsubuzaki.SakuraRSS.iCloudBackup")
         scheduler.repeats = true

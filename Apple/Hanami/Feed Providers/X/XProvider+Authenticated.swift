@@ -3,7 +3,8 @@ import Foundation
 public extension XProvider {
 
     nonisolated static func cookieDomainMatches(_ domain: String) -> Bool {
-        domain.contains("x.com") || domain.contains("twitter.com")
+        let host = domain.lowercased()
+        return host == "x.com" || host.hasSuffix(".x.com") || host == "twitter.com" || host.hasSuffix(".twitter.com")
     }
 
     nonisolated static var sessionCookieNames: Set<String>? { ["auth_token", "ct0"] }

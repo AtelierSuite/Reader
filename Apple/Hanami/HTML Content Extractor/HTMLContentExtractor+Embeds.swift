@@ -92,7 +92,7 @@ public nonisolated extension HTMLContentExtractor {
         let parts = url.path.split(separator: "/")
         guard let last = parts.last else { return nil }
         let id = String(last).trimmingCharacters(in: .whitespaces)
-        return id.isEmpty ? nil : id
+        return id.isEmpty || ["videoseries", "live_stream"].contains(id) ? nil : id
     }
 
     /// Extracts a YouTube video ID from a watch, shorts, or youtu.be URL.
@@ -255,13 +255,7 @@ public nonisolated extension HTMLContentExtractor {
         let wrapperTags: Set<String> = ["figure", "div", "aside", "p", "span"]
         var current: Element = element
         while let parent = current.parent(), wrapperTags.contains(parent.tagName().lowercased()) {
-            let siblings = parent.children().filter { $0 !== current }
-            let siblingHasText = siblings.contains { element in
-                let text = ((try? element.text()) ?? "")
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                return !text.isEmpty
-            }
-            if siblingHasText { break }
+            guard parent.children().size() == 1 else { break }
             let ownText = parent.ownText()
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             if !ownText.isEmpty { break }

@@ -30,7 +30,7 @@ extension PodcastEpisodeView {
                 // Full transcripts exceed the context window; batch-summarize then combine.
                 let charLimit = 6000
                 let sentences = source
-                    .split(whereSeparator: { ".!?".contains($0) })
+                    .split(whereSeparator: { ".!?。！？".contains($0) })
                     .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
                     .filter { !$0.isEmpty }
                 let batches = BatchSummarizer.packBatches(sentences, charLimit: charLimit)

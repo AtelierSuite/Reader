@@ -32,7 +32,7 @@ public extension FeedManager {
         log("BlueskyProfile", "fetching @\(handle) id=\(feed.id)")
 
         let fetcher = BlueskyProvider()
-        let result = await fetcher.fetchAuthorFeed(
+        let result = try await fetcher.loadAuthorFeed(
             handle: handle,
             pageCount: feed.lastFetched == nil ? BlueskyProvider.firstFetchPageCount : 1
         )
@@ -47,9 +47,9 @@ public extension FeedManager {
         let database = database
         let feedID = feed.id
         try await Task.detached {
-            let insertedIDs = (try? database.insertArticles(
+            let insertedIDs = try database.insertArticles(
                 feedID: feedID, articles: postTuples
-            )) ?? []
+            )
             log("BlueskyProfile", "inserted id=\(feedID) new=\(insertedIDs.count)/\(postTuples.count)")
             await FeedManager.runPostInsertPipeline(
                 insertedIDs: insertedIDs,

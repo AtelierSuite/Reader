@@ -3,6 +3,7 @@ import Hanami
 
 struct TodayGreetingView: View {
 
+    @Environment(\.scenePhase) private var scenePhase
     @Bindable var weatherService: TodayWeatherService = .shared
     @AppStorage("Onboarding.Completed") private var onboardingCompleted: Bool = false
     @AppStorage(TodayWeatherService.enabledKey) private var isWeatherEnabled: Bool = true
@@ -37,6 +38,9 @@ struct TodayGreetingView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { applyClockState() }
+        }
         .onAppear {
             applyClockState()
             weatherService.refreshAuthorizationStatus()

@@ -42,7 +42,7 @@ enum IconLookup {
 
     static func cached(feed: Feed) -> String?? {
         guard let stored = (UserDefaults.standard.dictionary(forKey: storeKey) as? [String: String])?[key(for: feed)] else { return .none }
-        return .some(stored.isEmpty ? nil : stored)
+        return stored.isEmpty ? .none : .some(stored)
     }
 
     static func resolve(feed: Feed) async -> String? {
@@ -55,7 +55,7 @@ enum IconLookup {
             found = await find(iconDomain: FeedIconAlternateDomains.iconDomain(for: feed.domain))
         }
         var stored = UserDefaults.standard.dictionary(forKey: storeKey) as? [String: String] ?? [:]
-        stored[key] = found?.absoluteString ?? ""
+        stored[key] = found?.absoluteString
         UserDefaults.standard.set(stored, forKey: storeKey)
         log("Icon", "\(key): \(found?.absoluteString ?? "no icon")")
         return found?.absoluteString

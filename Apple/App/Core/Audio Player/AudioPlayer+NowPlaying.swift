@@ -37,12 +37,14 @@ extension AudioPlayer {
 
     func loadArtwork(from urlString: String?) {
         guard let urlString, let url = URL(string: urlString) else { return }
+        let generation = artworkGeneration
         URLSession.shared.dataTask(with: URLRequest.sakuraImage(url: url)) { [weak self] data, _, _ in
             guard let data, let image = PlatformImage(data: data), let cgImage = image.cgImage else { return }
             let safeImage = PlatformImage(cgImage: cgImage)
             let size = safeImage.size
             let artwork = MPMediaItemArtwork(boundsSize: size) { _ in safeImage }
             DispatchQueue.main.async {
+                guard self?.artworkGeneration == generation else { return }
                 self?.cachedArtwork = artwork
                 self?.postNowPlayingUpdate()
             }

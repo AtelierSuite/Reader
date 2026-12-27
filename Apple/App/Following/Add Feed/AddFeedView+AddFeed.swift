@@ -4,17 +4,11 @@ import Hanami
 extension AddFeedView {
 
     func addFeed(_ discovered: DiscoveredFeed) {
-        guard !XProvider.isFeedURL(discovered.url) || XProvider.isEnabled else {
-            return
-        }
-        guard !InstagramProvider.isFeedURL(discovered.url) || InstagramProvider.isEnabled else {
-            return
-        }
         if FeedProviderRegistry.adultSite(forFeedURL: discovered.url) != nil {
             Task { await addAdultContentFeed(discovered) }
             return
         }
-        if XProvider.isFeedURL(discovered.url) && !feedManager.hasXFeeds {
+        if XProvider.isFeedURL(discovered.url) {
             pendingXFeed = discovered
             Task {
                 let hasSession = XProvider.hasSession()
@@ -26,8 +20,7 @@ extension AddFeedView {
             }
             return
         }
-        if InstagramProvider.isFeedURL(discovered.url)
-            && !feedManager.hasInstagramFeeds {
+        if InstagramProvider.isFeedURL(discovered.url) {
             pendingInstagramFeed = discovered
             Task {
                 let hasSession = InstagramProvider.hasSession()

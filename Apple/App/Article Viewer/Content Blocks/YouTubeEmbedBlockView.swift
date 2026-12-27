@@ -7,6 +7,7 @@ struct YouTubeEmbedBlockView: View {
 
     let videoID: String
 
+    @State private var session = YouTubePlayerSession()
     @State private var isPlaying = false
     @State private var currentTime: TimeInterval = 0
     @State private var duration: TimeInterval = 0
@@ -27,7 +28,7 @@ struct YouTubeEmbedBlockView: View {
         VStack(spacing: 0) {
             YouTubePlayerWebView(
                 urlString: embedURL,
-                session: .shared,
+                session: session,
                 autoplay: false,
                 isPlaying: $isPlaying,
                 webView: $webView,

@@ -290,6 +290,7 @@ public nonisolated extension DatabaseManager {
         let transcriptMatches = (try? articleIDs(withTranscriptMatching: pattern, limit: limit)) ?? []
         let filtered = base
             .filter(articleTitle.like(pattern) ||
+                    articleCustomTitle.like(pattern) ||
                     articleAuthor.like(pattern) ||
                     articleSummary.like(pattern) ||
                     transcriptMatches.contains(articleID))

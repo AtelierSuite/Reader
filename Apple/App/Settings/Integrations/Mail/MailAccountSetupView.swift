@@ -139,8 +139,12 @@ struct MailAccountSetupView: View {
                     .disabled(!canSubmit)
                 }
             }
-            .onChange(of: email) { _, newEmail in
+            .onChange(of: email) { previousEmail, newEmail in
                 errorMessage = nil
+                if let previous = MailProviderPreset.detect(forEmail: previousEmail), host == previous.imapHost {
+                    host = ""
+                    portText = "993"
+                }
                 if let preset = MailProviderPreset.detect(forEmail: newEmail), !preset.isUnsupportedMicrosoft {
                     host = preset.imapHost
                     portText = String(preset.imapPort)

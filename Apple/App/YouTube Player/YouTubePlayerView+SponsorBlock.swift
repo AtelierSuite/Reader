@@ -41,9 +41,9 @@ extension YouTubePlayerView {
             let passedStartSinceLastCheck = previousTime < segment.startTime
                 && time >= segment.startTime
             guard isInsideSegment || passedStartSinceLastCheck else { continue }
-            skippedSegmentIDs.insert(segment.id)
             let resumeTime = segment.endTime + 0.1
-            guard resumeTime > time else { return }
+            guard resumeTime > time else { continue }
+            skippedSegmentIDs.insert(segment.id)
             seek(to: resumeTime)
             playbackTimeTracker.lastCheckedTime = resumeTime
             showSkippedMessage(for: segment)

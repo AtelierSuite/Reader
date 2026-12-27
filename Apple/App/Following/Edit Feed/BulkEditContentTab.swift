@@ -65,7 +65,7 @@ struct BulkEditContentTab: View {
                         table: "Feeds"
                     ))
                 }
-                .disabled(feedIDs.isEmpty)
+                .disabled(feedIDs.isEmpty || (!viewerEnabled && !overridesEnabled))
             }
         }
     }
@@ -132,11 +132,6 @@ struct BulkEditContentTab: View {
                     articleSource == .automatic ? nil : articleSource.rawValue,
                     forKey: FeedSyncedSettings.articleSourceKey(feedID: feedID), feedID: feedID
                 )
-            } else {
-                feedManager.setFeedSetting(nil, forKey: FeedSyncedSettings.openModeKey(feedID: feedID), feedID: feedID)
-                feedManager.setFeedSetting(
-                    nil, forKey: FeedSyncedSettings.articleSourceKey(feedID: feedID), feedID: feedID
-                )
             }
 
             if overridesEnabled {
@@ -148,8 +143,6 @@ struct BulkEditContentTab: View {
                     authorField: authorField
                 )
                 feedManager.setContentOverride(override, forFeedID: feedID)
-            } else {
-                feedManager.setContentOverride(nil, forFeedID: feedID)
             }
         }
         onApplied()

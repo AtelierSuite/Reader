@@ -83,7 +83,7 @@ extension ArticleDetailView {
                 }
             }
 
-            if canTranslateInBrowser || canSummarizeInBrowser {
+            if showingSummary || canTranslateInBrowser || canSummarizeInBrowser {
                 Divider()
                 if canTranslateInBrowser {
                     Button(translateLabel, systemImage: "translate") {
@@ -91,7 +91,15 @@ extension ArticleDetailView {
                     }
                     .disabled(isTranslating)
                 }
-                if canSummarizeInBrowser {
+                if showingSummary {
+                    Button(
+                        String(localized: "Article.ShowOriginal", table: "Articles"),
+                        systemImage: "arrow.uturn.backward"
+                    ) {
+                        showingSummary = false
+                        showingTranslation = false
+                    }
+                } else if canSummarizeInBrowser {
                     Button(summarizeLabel, systemImage: "text.line.3.summary") {
                         handleToolbarSummarizeTap()
                     }
@@ -99,6 +107,11 @@ extension ArticleDetailView {
                 }
             }
 
+            if includesArXivAction {
+                Button(String(localized: "ArXiv.ViewPDF", table: "Integrations"), systemImage: "doc.richtext") {
+                    performOpenArXivPDF()
+                }
+            }
             if includesOpenLinkAction {
                 Divider()
                 if includesOpenInAppAction {

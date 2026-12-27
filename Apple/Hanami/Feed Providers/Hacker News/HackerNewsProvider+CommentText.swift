@@ -35,7 +35,6 @@ public nonisolated extension HackerNewsProvider {
     }
 
     private static let entityMap: [(String, String)] = [
-        ("&amp;", "&"),
         ("&lt;", "<"),
         ("&gt;", ">"),
         ("&quot;", "\""),
@@ -44,7 +43,8 @@ public nonisolated extension HackerNewsProvider {
         ("&#39;", "'"),
         ("&#x2F;", "/"),
         ("&#47;", "/"),
-        ("&nbsp;", " ")
+        ("&nbsp;", " "),
+        ("&amp;", "&")
     ]
 
     private static func decodeBasicEntities(_ text: String) -> String {

@@ -60,6 +60,9 @@ struct ScrollStyleView: View {
                     .scrollTargetBehavior(.paging)
                     .scrollPosition(id: $currentID, anchor: .center)
                     .scrollDisabled(expandedArticleID != nil)
+                    .onChange(of: articles.count, initial: true) { _, _ in
+                        if pagedArticles.isEmpty { onLoadMore?() }
+                    }
                     .onChange(of: currentID) { oldValue, newValue in
                         if shouldMarkReadOnSwipe,
                            case .article(let articleID) = oldValue,

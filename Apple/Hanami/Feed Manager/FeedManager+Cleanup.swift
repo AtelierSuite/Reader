@@ -3,9 +3,10 @@ import Foundation
 public extension FeedManager {
 
     /// `keeping` is content still open somewhere, which is never cleaned up.
+    @discardableResult
     func deleteArticlesAndVacuum(
         olderThan date: Date?, includeBookmarks: Bool = false, keeping: Set<Int64> = []
-    ) async {
+    ) async -> Bool {
         let cutoff = date ?? Date()
         let database = database
         guard let deletedStatusSyncIDs = await Self.performCleanupAndVacuum(
@@ -13,11 +14,13 @@ public extension FeedManager {
             olderThan: date,
             includeBookmarks: includeBookmarks,
             keeping: keeping
-        ) else { return }
+        ) else { return false }
         UserDefaults.standard.set(cutoff.timeIntervalSince1970, forKey: "Content.CutoffDate")
         CloudSyncEngine.shared.noteItemStatusesDeleted(syncIDs: deletedStatusSyncIDs)
         SpotlightIndexer.removeAllArticles()
         await loadFromDatabaseInBackground()
+        reindexAllArticlesInSpotlight()
+        return true
     }
 
     @concurrent

@@ -59,12 +59,18 @@ struct WebPageWebView: NSViewRepresentable {
 
         /// Reading services only ever load over HTTPS, as on iOS.
         func webView(
-            _: WKWebView,
+            _ webView: WKWebView,
             decidePolicyFor navigationAction: WKNavigationAction,
             decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void
         ) {
             let scheme = navigationAction.request.url?.scheme?.lowercased()
             let isAllowed = style == .page ? scheme == "https" || scheme == "http" : scheme == "https"
+            if isAllowed, navigationAction.targetFrame == nil {
+                decisionHandler(.cancel)
+                webView.load(navigationAction.request)
+                return
+            }
+            if !isAllowed, navigationAction.targetFrame?.isMainFrame == true { isLoading = false }
             decisionHandler(isAllowed ? .allow : .cancel)
         }
 

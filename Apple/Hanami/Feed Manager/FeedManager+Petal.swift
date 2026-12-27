@@ -30,6 +30,7 @@ public extension FeedManager {
         let feed = try database.feed(byURL: recipe.feedURL)
 
         if let feed, let iconData, let image = PlatformImage(data: iconData) {
+            updateFeedDetails(feed, title: feed.title, url: feed.url, customIconURL: "photo")
             Task {
                 await Iconography.shared.setCustomIcon(image, feedID: feed.id)
                 await MainActor.run { self.notifyIconChange() }

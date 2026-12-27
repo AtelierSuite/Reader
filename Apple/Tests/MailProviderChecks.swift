@@ -198,4 +198,14 @@ for hiddenText in ["Outlook only", "Hidden", "pixel.gif", "<!--"] {
 }
 check(cleanedHTML("<div style='font-size:0'><img src='https://cdn.example/hero.jpg' width='600'></div>").contains("hero.jpg"))
 
+let circledNumbers = Data([0x1B, 0x24, 0x42, 0x2D, 0x21, 0x2D, 0x22, 0x1B, 0x28, 0x42])
+check(MIMEMessageParser.decodeString(circledNumbers, charset: "ISO-2022-JP") == "①②")
+check(MIMEMessageParser.decodeString(Data([0xAD, 0xA1]), charset: "EUC-JP") == "①")
+check(MIMEMessageParser.decodeEncodedWords("=?ISO-2022-JP?B?\(circledNumbers.base64EncodedString())?=") == "①②")
+let newsletterBody = NewsletterHTMLCleaner.clean(
+    html: "<p>The proposal was sent to the board.</p><p>Participants can opt out of the study.</p>",
+    loadsRemoteImages: false, unwrapsTrackingLinks: false
+)
+check(newsletterBody.html.contains("the board") && newsletterBody.html.contains("the study"))
+
 print("Mail provider checks passed")

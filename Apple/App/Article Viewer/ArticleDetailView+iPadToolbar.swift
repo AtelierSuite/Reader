@@ -62,6 +62,7 @@ extension ArticleDetailView {
             if showingSummary {
                 Button {
                     withAnimation(.smooth.speed(2.0)) {
+                        if !hasTranslatedFullText { showingTranslation = false }
                         showingSummary = false
                     }
                 } label: {

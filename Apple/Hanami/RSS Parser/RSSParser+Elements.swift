@@ -67,6 +67,7 @@ nonisolated extension RSSParser {
         currentTitle = ""
         currentLink = ""
         currentDescription = ""
+        mediaDescription = ""
         currentAuthor = ""
         currentContent = ""
         currentDateStrings = [:]
@@ -118,7 +119,9 @@ nonisolated extension RSSParser {
             return
         }
 
-        if attributes["medium"] == "image" {
+        let medium = attributes["medium"]?.lowercased()
+        guard medium != "video", medium != "audio", !type.hasPrefix("video/") else { return }
+        if medium == "image" {
             addMediaImage(url)
         } else if elementName == "media:content", currentImageURL.isEmpty {
             currentImageURL = url
@@ -162,8 +165,9 @@ nonisolated extension RSSParser {
     private func appendItemCharacters(_ string: String, for elementName: String) {
         switch elementName {
         case "title": currentTitle += string
-        case "link": if !isAtom { currentLink += string }
-        case "description", "summary", "subtitle", "media:description": currentDescription += string
+        case "link" where !isAtom: currentLink += string
+        case "description", "summary", "subtitle": currentDescription += string
+        case "media:description": mediaDescription += string
         case "dc:creator", "author", "name": currentAuthor += string
         case "content:encoded", "content": currentContent += string
         // Kept separate per element; feeds like PubMed provide several date elements per item
