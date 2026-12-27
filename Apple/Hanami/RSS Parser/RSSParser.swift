@@ -5,6 +5,7 @@ public nonisolated final class RSSParser: NSObject, XMLParserDelegate, @unchecke
     var currentTitle = ""
     var currentLink = ""
     var currentDescription = ""
+    var mediaDescription = ""
     var currentAuthor = ""
     var currentContent = ""
     var currentDateStrings: [String: String] = [:]
@@ -73,6 +74,7 @@ public nonisolated final class RSSParser: NSObject, XMLParserDelegate, @unchecke
         isInsideImage = false
         isAtom = false
         hasITunesNamespace = false
+        captureStack.removeAll()
         elementDepth = 0
     }
 
@@ -86,6 +88,7 @@ public nonisolated final class RSSParser: NSObject, XMLParserDelegate, @unchecke
         attributes attributeDict: [String: String] = [:]
     ) {
         elementDepth += 1
+        guard captureStack.last?.elementName != "source" else { return }
         handleStartElement(elementName, attributes: attributeDict)
         if let frame = captureStack.last, frame.isXHTML {
             appendCharacters(
@@ -121,6 +124,10 @@ public nonisolated final class RSSParser: NSObject, XMLParserDelegate, @unchecke
         qualifiedName _: String?
     ) {
         if let frame = captureStack.last {
+            if frame.elementName == "source", frame.depth < elementDepth {
+                elementDepth -= 1
+                return
+            }
             if frame.depth == elementDepth, frame.elementName == elementName {
                 captureStack.removeLast()
             } else if frame.isXHTML {
@@ -140,6 +147,7 @@ public nonisolated final class RSSParser: NSObject, XMLParserDelegate, @unchecke
     }
 
     private func finishCurrentItem() {
+        if currentDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { currentDescription = mediaDescription }
         let trimmedAuthor = currentAuthor.trimmingCharacters(in: .whitespacesAndNewlines)
         var trimmedContent = currentContent.trimmingCharacters(in: .whitespacesAndNewlines)
         if currentContentIsPlainText, !trimmedContent.contains("<") {
