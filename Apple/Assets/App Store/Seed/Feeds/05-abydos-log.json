@@ -1,6 +1,6 @@
 {
   "key": "abydos-log",
-  "title": {"en": "Abydos Revival Log", "ja": "アビドス復興日誌"},
+  "title": {"en": "Abydos Log", "ja": "アビドス復興日誌"},
   "url": "https://abydos-log.kivotos.example/feed",
   "site": "https://abydos-log.kivotos.example",
   "hue": 32,

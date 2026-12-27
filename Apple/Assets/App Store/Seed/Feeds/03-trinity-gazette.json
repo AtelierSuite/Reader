@@ -1,6 +1,6 @@
 {
   "key": "trinity-gazette",
-  "title": {"en": "Trinity Gazette", "ja": "トリニティ・ガゼット"},
+  "title": {"en": "Trinity Post", "ja": "トリニティ通信"},
   "url": "https://trinity-gazette.kivotos.example/feed",
   "site": "https://trinity-gazette.kivotos.example",
   "hue": 44,

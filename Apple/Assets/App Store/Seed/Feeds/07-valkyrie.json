@@ -1,6 +1,6 @@
 {
   "key": "valkyrie",
-  "title": {"en": "Valkyrie Police Bulletin", "ja": "ヴァルキューレ警察だより"},
+  "title": {"en": "Valkyrie Post", "ja": "警察だより"},
   "url": "https://valkyrie.kivotos.example/feed",
   "site": "https://valkyrie.kivotos.example",
   "hue": 228,

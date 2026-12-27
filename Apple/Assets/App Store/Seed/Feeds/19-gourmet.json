@@ -1,6 +1,6 @@
 {
   "key": "gourmet",
-  "title": {"en": "Gourmet Research Society", "ja": "美食研究会"},
+  "title": {"en": "Food Club", "ja": "美食研究会"},
   "url": "https://gourmet.kivotos.example/feed",
   "site": "https://gourmet.kivotos.example",
   "hue": 8,

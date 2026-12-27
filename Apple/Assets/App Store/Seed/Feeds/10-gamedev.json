@@ -1,6 +1,6 @@
 {
   "key": "gamedev",
-  "title": {"en": "Game Development Dept. Devlog", "ja": "ゲーム開発部 開発日誌"},
+  "title": {"en": "Game Lab", "ja": "ゲーム開発日誌"},
   "url": "https://gamedev.kivotos.example/feed",
   "site": "https://gamedev.kivotos.example",
   "hue": 276,

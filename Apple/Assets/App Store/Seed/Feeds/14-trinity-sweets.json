@@ -1,7 +1,7 @@
 {
   "key": "trinity-sweets",
   "kind": "video",
-  "title": {"en": "Trinity After-School Sweets", "ja": "トリニティ放課後スイーツ"},
+  "title": {"en": "Sweets Club", "ja": "放課後スイーツ"},
   "url": "https://trinity-sweets.kivotos.example/feed",
   "site": "https://trinity-sweets.kivotos.example",
   "hue": 14,

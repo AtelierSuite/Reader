@@ -1,6 +1,6 @@
 {
   "key": "hyakkiyako",
-  "title": {"en": "Hyakkiyako Seasonal Journal", "ja": "百鬼夜行歳時記"},
+  "title": {"en": "Season Log", "ja": "百鬼夜行歳時記"},
   "url": "https://hyakkiyako.kivotos.example/feed",
   "site": "https://hyakkiyako.kivotos.example",
   "hue": 326,

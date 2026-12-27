@@ -1,7 +1,7 @@
 {
   "key": "network-status",
   "kind": "status",
-  "title": {"en": "Millennium Network Status", "ja": "ミレニアム ネットワーク稼働状況"},
+  "title": {"en": "Lab Status", "ja": "学内通信状況"},
   "url": "https://network-status.kivotos.example/feed",
   "site": "https://network-status.kivotos.example",
   "hue": 158,

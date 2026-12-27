@@ -1,7 +1,7 @@
 {
   "key": "after-hours",
   "kind": "podcast",
-  "title": {"en": "Kivotos After Hours", "ja": "キヴォトス・アフターアワーズ"},
+  "title": {"en": "After Hours", "ja": "放課後ラジオ"},
   "url": "https://after-hours.kivotos.example/feed",
   "site": "https://after-hours.kivotos.example",
   "hue": 262,

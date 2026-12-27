@@ -1,7 +1,7 @@
 {
   "key": "veritas-hour",
   "kind": "podcast",
-  "title": {"en": "The Veritas Hour", "ja": "ヴェリタス・アワー"},
+  "title": {"en": "Veritas Live", "ja": "ヴェリタス放送"},
   "url": "https://veritas-hour.kivotos.example/feed",
   "site": "https://veritas-hour.kivotos.example",
   "hue": 138,
