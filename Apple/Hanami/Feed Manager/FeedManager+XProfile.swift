@@ -43,6 +43,8 @@ public extension FeedManager {
             autoRepairQueryIDs: !contentOnly,
             knownTweetURLs: knownTweetURLs
         )
+        try Task.checkCancellation()
+        guard !result.failed else { throw URLError(.badServerResponse) }
         log("XProfile", "fetched @\(handle) tweets=\(result.tweets.count) displayName=\(result.displayName ?? "nil")")
 
         let tweetTuples = Self.makeXArticleItems(from: result.tweets)

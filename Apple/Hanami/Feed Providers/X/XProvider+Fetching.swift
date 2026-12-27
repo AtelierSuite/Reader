@@ -21,12 +21,12 @@ public extension XProvider {
         knownTweetURLs: Set<String> = []
     ) async -> XProfileFetchResult {
         guard let handle = Self.extractIdentifier(from: profileURL) else {
-            return XProfileFetchResult(tweets: [], profileImageURL: nil, displayName: nil)
+            return XProfileFetchResult(tweets: [], profileImageURL: nil, displayName: nil, failed: true)
         }
 
         guard let cookies = await Self.getXCookies(autoRepair: autoRepairQueryIDs) else {
             log("XProvider", "No X session cookies found")
-            return XProfileFetchResult(tweets: [], profileImageURL: nil, displayName: nil)
+            return XProfileFetchResult(tweets: [], profileImageURL: nil, displayName: nil, failed: true)
         }
 
         if let result = await fetchProfileContent(
@@ -39,7 +39,7 @@ public extension XProvider {
               let result = await fetchProfileContent(
                   handle: handle, cookies: cookies, knownTweetURLs: knownTweetURLs
               ) else {
-            return XProfileFetchResult(tweets: [], profileImageURL: nil, displayName: nil)
+            return XProfileFetchResult(tweets: [], profileImageURL: nil, displayName: nil, failed: true)
         }
         return result
     }
@@ -79,10 +79,10 @@ public extension XProvider {
             return domain == "x.com" || domain.hasSuffix(".x.com")
         }
         guard let saved = cookieStore.load(),
-              let auth = saved.first(where: { $0.name == "auth_token" }),
+              let auth = saved.first(where: { $0.name == "auth_token" }), !auth.value.isEmpty,
               xCookies.contains(where: { $0.name == "auth_token" && $0.value == auth.value }),
-              xCookies.contains(where: { $0.name == "ct0" && !$0.value.isEmpty }) else { return }
-        cookieStore.save(xCookies)
+              let csrf = xCookies.first(where: { $0.name == "ct0" && !$0.value.isEmpty }) else { return }
+        cookieStore.save(saved.filter { $0.name != "ct0" } + [csrf])
     }
 
     // MARK: - Request Building

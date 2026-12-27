@@ -47,10 +47,7 @@ public extension XProvider {
         #else
         let allCookies = cookieStore.load() ?? []
         #endif
-        return allCookies.filter {
-            let domain = $0.domain.lowercased()
-            return domain.contains("x.com") || domain.contains("twitter.com")
-        }
+        return allCookies.filter { cookieDomainMatches($0.domain) }
     }
 
     // MARK: - Bundle Parsing
