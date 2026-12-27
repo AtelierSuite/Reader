@@ -102,16 +102,7 @@ final class AudioPlayer {
         let playerItem = AVPlayerItem(url: url)
         let activePlayer = AVPlayer(playerItem: playerItem)
         player = activePlayer
-        activePlayer.publisher(for: \.timeControlStatus)
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self, weak activePlayer] _ in
-                guard let self, let activePlayer, self.player === activePlayer, !self.isLoading else { return }
-                let playing = activePlayer.timeControlStatus != .paused
-                guard self.isPlaying != playing else { return }
-                self.isPlaying = playing
-                self.postNowPlayingUpdate()
-            }
-            .store(in: &cancellables)
+        observePlaybackStatus(of: activePlayer)
 
         playerItem.publisher(for: \.status)
             .filter { $0 == .readyToPlay || $0 == .failed }
@@ -137,6 +128,19 @@ final class AudioPlayer {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 self?.handlePlaybackEnded()
+            }
+            .store(in: &cancellables)
+    }
+
+    private func observePlaybackStatus(of activePlayer: AVPlayer) {
+        activePlayer.publisher(for: \.timeControlStatus)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self, weak activePlayer] _ in
+                guard let self, let activePlayer, self.player === activePlayer, !self.isLoading else { return }
+                let playing = activePlayer.timeControlStatus != .paused
+                guard self.isPlaying != playing else { return }
+                self.isPlaying = playing
+                self.postNowPlayingUpdate()
             }
             .store(in: &cancellables)
     }

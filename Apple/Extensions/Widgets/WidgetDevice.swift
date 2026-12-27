@@ -3,7 +3,7 @@ import WidgetKit
 
 enum WidgetDevice {
 
-    static func pageSize(family: WidgetFamily, thumbnails: Bool, columns: Int) -> Int {
+    static func pageSize(for family: WidgetFamily, thumbnails: Bool, columns: Int) -> Int {
         switch family {
         case .systemMedium: thumbnails ? columns : (isPhone ? 3 : 2)
         case .systemLarge: thumbnails ? columns * columns : (isPhone ? 8 : 7)

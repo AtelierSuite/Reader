@@ -84,7 +84,7 @@ struct ListWidgetProvider: AppIntentTimelineProvider {
                     layout: layout,
                     columns: columns,
                     storedPage: storedPage,
-                    pageSize: WidgetDevice.pageSize(family: family, thumbnails: layout == .thumbnails, columns: columns),
+                    pageSize: WidgetDevice.pageSize(for: family, thumbnails: layout == .thumbnails, columns: columns),
                     thumbnailMaxPixelSize: Self.thumbnailMaxPixelSize(for: family)
                 ),
                 defaults: defaults,

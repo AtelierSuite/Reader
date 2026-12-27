@@ -83,7 +83,8 @@ nonisolated enum BlueskyModeration {
 
     static func matches(_ needle: String, in text: String) -> Bool {
         guard !needle.isEmpty else { return false }
-        if needle.count == 1 || needle.range(of: #"[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}]"#, options: .regularExpression) != nil {
+        let unsegmentedScripts = #"[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}]"#
+        if needle.count == 1 || needle.range(of: unsegmentedScripts, options: .regularExpression) != nil {
             return text.contains(needle)
         }
         let pattern = #"(?<![\p{L}\p{N}])"# + NSRegularExpression.escapedPattern(for: needle) + #"(?![\p{L}\p{N}])"#

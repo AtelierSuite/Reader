@@ -149,19 +149,6 @@ final class TodayWeatherService {
             log("Weather", "weather is turned off; skipping fetch")
             return
         }
-        if let weather {
-            let age = Int(Date().timeIntervalSince(weather.fetchedAt))
-            if age < Int(Self.cacheLifetime) {
-                log("Weather",
-                    "cache hit (refreshIfNeeded): region=\(weather.regionName) "
-                    + "temp=\(Int(weather.temperatureCelsius.rounded()))°C "
-                    + "age=\(age)s/\(Int(Self.cacheLifetime))s, skipping fetch")
-                return
-            }
-            log("Weather", "cache stale (age=\(age)s ≥ \(Int(Self.cacheLifetime))s); refreshing from API")
-        } else {
-            log("Weather", "no cache; fetching from API (refreshIfNeeded)")
-        }
         await refresh(force: false)
         #endif
     }

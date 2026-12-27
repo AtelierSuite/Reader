@@ -11,7 +11,8 @@ struct PodcastDownloadControl: View {
     @State private var isConfirmingDelete = false
 
     var body: some View {
-        if let progress = downloadManager.activeDownloads[article.id], progress.state != .completed, progress.state != .failed {
+        if let progress = downloadManager.activeDownloads[article.id],
+           progress.state != .completed, progress.state != .failed {
             HStack(spacing: 8) {
                 ProgressView(value: progress.progress)
                     .frame(width: 100)

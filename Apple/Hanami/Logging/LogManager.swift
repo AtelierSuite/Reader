@@ -119,11 +119,10 @@ public nonisolated final class LogManager: @unchecked Sendable {
 
     static func displayText(_ text: String, module: String) -> String {
         guard module.hasPrefix("XProvider") else { return text }
+        let statusLine = #"^\[[0-9T:.Z-]+\] (UserByScreenName status|UserTweets status \(page [0-9]+\)"#
+            + #"|TweetDetail bad status|TweetResultByRestId bad status): -?[0-9]+$"#
         return text.components(separatedBy: .newlines).filter { line in
-            line.range(
-                of: #"^\[[0-9T:.Z-]+\] (UserByScreenName status|UserTweets status \(page [0-9]+\)|TweetDetail bad status|TweetResultByRestId bad status): -?[0-9]+$"#,
-                options: .regularExpression
-            ) != nil
+            line.range(of: statusLine, options: .regularExpression) != nil
         }.joined(separator: "\n")
     }
 

@@ -98,7 +98,10 @@ try check(database.article(byID: brokenArticleID)?.isBookmarked == true)
 try check(database.bookmarkFolderID(forArticleID: brokenArticleID) == brokenFolderID)
 
 try database.updateLastAccessed(articleID: keptArticleID)
-executeFixture("CREATE TRIGGER refuse_clear BEFORE DELETE ON reading_events BEGIN SELECT RAISE(ABORT, 'test'); END", at: location)
+executeFixture(
+    "CREATE TRIGGER refuse_clear BEFORE DELETE ON reading_events BEGIN SELECT RAISE(ABORT, 'test'); END",
+    at: location
+)
 do {
     try database.clearAccessHistory()
     preconditionFailure()

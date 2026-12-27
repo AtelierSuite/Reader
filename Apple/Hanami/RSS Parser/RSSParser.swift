@@ -147,7 +147,9 @@ public nonisolated final class RSSParser: NSObject, XMLParserDelegate, @unchecke
     }
 
     private func finishCurrentItem() {
-        if currentDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { currentDescription = mediaDescription }
+        if currentDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            currentDescription = mediaDescription
+        }
         let trimmedAuthor = currentAuthor.trimmingCharacters(in: .whitespacesAndNewlines)
         var trimmedContent = currentContent.trimmingCharacters(in: .whitespacesAndNewlines)
         if currentContentIsPlainText, !trimmedContent.contains("<") {

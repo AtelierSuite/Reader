@@ -23,7 +23,8 @@ public extension FeedDiscovery {
         if let podcastFeed = await PodcastLinkResolver.discoveredFeed(for: url) {
             return FeedDiscoveryResult(feeds: [podcastFeed])
         }
-        for provider in FeedProviderRegistry.all where provider.isEnabled || provider == XProvider.self || provider == InstagramProvider.self {
+        for provider in FeedProviderRegistry.all
+        where provider.isEnabled || provider == XProvider.self || provider == InstagramProvider.self {
             if let profile = provider as? any ProfileFeedProvider.Type,
                profile.isProfileURL(url),
                let discovered = await profile.discoveredFeed(forProfileURL: url) {

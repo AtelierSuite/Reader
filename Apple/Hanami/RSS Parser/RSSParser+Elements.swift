@@ -165,7 +165,7 @@ nonisolated extension RSSParser {
     private func appendItemCharacters(_ string: String, for elementName: String) {
         switch elementName {
         case "title": currentTitle += string
-        case "link": if !isAtom { currentLink += string }
+        case "link" where !isAtom: currentLink += string
         case "description", "summary", "subtitle": currentDescription += string
         case "media:description": mediaDescription += string
         case "dc:creator", "author", "name": currentAuthor += string

@@ -31,7 +31,9 @@ public extension BlueskyProvider {
         (try? await loadAuthorFeedPosts(actor: actor, pageCount: pageCount)) ?? []
     }
 
-    private nonisolated static func loadAuthorFeedPosts(actor: String, pageCount: Int) async throws -> [ParsedBlueskyPost] {
+    private nonisolated static func loadAuthorFeedPosts(
+        actor: String, pageCount: Int
+    ) async throws -> [ParsedBlueskyPost] {
         do {
             return try await fetchPostPages(
                 "app.bsky.feed.getAuthorFeed",

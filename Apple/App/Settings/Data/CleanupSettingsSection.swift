@@ -150,7 +150,9 @@ struct CleanupSettingsSection: View {
         ScreenWakeCoordinator.shared.hold(.cleanup)
         #endif
         Task {
-            let succeeded = await feedManager.deleteArticlesAndVacuum(olderThan: cutoffDate, keeping: OpenContent.articleIDs())
+            let succeeded = await feedManager.deleteArticlesAndVacuum(
+                olderThan: cutoffDate, keeping: OpenContent.articleIDs()
+            )
             #if !os(macOS)
             ScreenWakeCoordinator.shared.release(.cleanup)
             #endif

@@ -76,7 +76,9 @@ extension PodcastEpisodeView {
             let source = article.summary ?? ""
             guard !source.isEmpty else { return }
             do {
-                let response = try await ContentBlock.translateArticleContent(title: nil, markerText: source, session: session)
+                let response = try await ContentBlock.translateArticleContent(
+                    title: nil, markerText: source, session: session
+                )
                 translatedText = response.text
                 translationController.recordCompletedLanguages(
                     source: response.sourceLanguage,

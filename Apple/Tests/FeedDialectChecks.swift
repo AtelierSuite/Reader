@@ -280,6 +280,7 @@ check(BlueskyModeration.matches("art", in: "art!"))
 check(BlueskyModeration.matches("映画", in: "映画館"))
 check(BookmarkAutoTagger.suggestedTags(title: "Linux studios", url: "").isEmpty)
 check(BookmarkAutoTagger.suggestedTags(title: "iOS", url: "").contains("Apple"))
-check(URL(string: "http://example.org:80/reader?a=b")!.readerHTTPSAddress.absoluteString == "https://example.org/reader?a=b")
+let insecureAddress = URL(string: "http://example.org:80/reader?a=b")!
+check(insecureAddress.readerHTTPSAddress.absoluteString == "https://example.org/reader?a=b")
 
 print("Feed dialect checks passed")

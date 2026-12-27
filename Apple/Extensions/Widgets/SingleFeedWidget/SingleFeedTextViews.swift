@@ -7,7 +7,7 @@ struct SingleFeedMediumTextView: View {
     let entry: SingleFeedEntry
 
     private var articleCount: Int {
-        WidgetDevice.pageSize(family: .systemMedium, thumbnails: false, columns: entry.columns)
+        WidgetDevice.pageSize(for: .systemMedium, thumbnails: false, columns: entry.columns)
     }
 
     var body: some View {
@@ -54,7 +54,7 @@ struct SingleFeedLargeTextView: View {
     let entry: SingleFeedEntry
 
     private var articleCount: Int {
-        WidgetDevice.pageSize(family: .systemLarge, thumbnails: false, columns: entry.columns)
+        WidgetDevice.pageSize(for: .systemLarge, thumbnails: false, columns: entry.columns)
     }
 
     var body: some View {

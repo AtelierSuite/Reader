@@ -92,7 +92,10 @@ extension ArticleDetailView {
                     .disabled(isTranslating)
                 }
                 if showingSummary {
-                    Button(String(localized: "Article.ShowOriginal", table: "Articles"), systemImage: "arrow.uturn.backward") {
+                    Button(
+                        String(localized: "Article.ShowOriginal", table: "Articles"),
+                        systemImage: "arrow.uturn.backward"
+                    ) {
                         showingSummary = false
                         showingTranslation = false
                     }
