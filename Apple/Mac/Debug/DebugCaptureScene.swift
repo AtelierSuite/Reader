@@ -16,6 +16,11 @@ enum DebugCaptureScene {
            let location = BrowserLocation(persistenceToken: token) {
             controller.navigate(to: location)
         }
+        #if ATELIER_SCREENSHOTS
+        if defaults.bool(forKey: "DebugShowSidebar") {
+            controller.splitViewController.splitViewItems.first?.isCollapsed = false
+        }
+        #endif
         if defaults.bool(forKey: "DebugCollapseSidebar") {
             controller.splitViewController.splitViewItems.first?.isCollapsed = true
         }

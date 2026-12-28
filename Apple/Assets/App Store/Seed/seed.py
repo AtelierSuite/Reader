@@ -33,6 +33,7 @@ class Seeder:
             show = next(feed for feed in self.feeds if feed["key"] == "after-hours")
             show["articles"].extend(json.loads((SEED_DIR / "Episodes.json").read_text()))
         self.now = int(os.getenv("SOURCE_DATE_EPOCH", "1779266460"))
+        self.collection_ids = {}
         self.feed_ids = {}
         self.article_ids = {}
 
@@ -52,10 +53,11 @@ class Seeder:
 
     def seed(self):
         for order, (icon, name) in enumerate(self.library["bookmarkFolders"].items()):
-            self.database.execute(
+            folder = self.database.execute(
                 "INSERT INTO bookmark_folders (icon, name, sort_order) VALUES (?, ?, ?)",
                 (icon, self.text(name), order),
             )
+            self.collection_ids[f"bookmarkFolder:{icon}"] = folder.lastrowid
         for feed in self.feeds:
             self.insert_feed(feed)
         self.insert_lists()
@@ -155,6 +157,7 @@ class Seeder:
             cursor = self.database.execute(
                 "INSERT INTO lists (name, sort_order) VALUES (?, ?)", (self.text(sample_list["name"]), order)
             )
+            self.collection_ids["list:" + sample_list["name"]["en"]] = cursor.lastrowid
             self.database.executemany(
                 "INSERT INTO list_feeds (list_id, feed_id) VALUES (?, ?)",
                 [(cursor.lastrowid, self.feed_ids[key]) for key in sample_list["feeds"]],
@@ -187,6 +190,7 @@ class Seeder:
     def write_ids(self, path):
         lines = [f"{key}\t{feed_id}" for key, feed_id in self.feed_ids.items()]
         lines += [f"article:{slug}\t{article_id}" for slug, article_id in self.article_ids.items()]
+        lines += [f"{key}\t{identifier}" for key, identifier in self.collection_ids.items()]
         with path.open("x") as output:
             output.write("\n".join(lines) + "\n")
 

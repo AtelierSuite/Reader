@@ -1,6 +1,10 @@
 # Reader screenshots
 
-Run these commands from this directory. The Swift composer lists the shot IDs and both localized headlines in display order.
+Each device has eight scenes in English and Japanese. The mobile images fill the canvas edge to edge. The composer adds no text or device frame.
+
+iPhone uses 1242 × 2688 pixels. To export at the original 1206 × 2622 resolution, run `./compose.swift "iPhone 6.3"`. iPad uses 2064 × 2752 pixels. Mac uses a native window and any attached sheet, centered on a 2880 × 1800 gradient in the app’s accent color.
+
+Run these commands from this directory. The list shows the device, shot ID and both scene names in display order. The names are for review only.
 
 ```sh
 ./compose.swift --list
@@ -27,7 +31,7 @@ DEVICE=iPad SKIP_BUILD=1 ./capture.sh en ja
 
 Use SCREENSHOT_ROOT to direct raw captures and exports to a separate directory. Without it, Raw and the device folders here are used. Keep the same root for capture, composition and verification. Set ONLY to a comma-separated list of IDs for retakes. Use SKIP_BUILD=1 only with a current build. DERIVED_DATA must be outside the project.
 
-Verification checks the exact ID sets in English and Japanese, distinct captures, one-line headlines, glyph bounds, canvas size, RGB opacity and the complete rendered output. Review the images together for content, localization and unexpected UI before using them.
+The Swift verifier checks scene counts, matching IDs in both languages, distinct captures, canvas size and RGB opacity. It recomposes each export and compares the pixels. Inspect the native UI in both languages for legibility, missing content, open alerts and cropping. The older images in `Archive` are excluded.
 
 ## Mac windows
 
@@ -47,4 +51,43 @@ The optional `./compose.swift "iPhone 6.3"` export reuses the iPhone captures. G
 
 Use the commands above for capture and composition. The UI test target can also check an already staged screen. Set SCREENSHOT_EXPECTED in its test environment to a visible localized label or accessibility identifier. This check targets only the isolated bundle and skips when the variable is unset.
 
-Archive holds earlier images. The composer ignores that folder.
+## Shot list
+
+### iPhone
+
+| ID | English | 日本語 |
+| --- | --- | --- |
+| `01-more-than-rss` | More than just RSS | 読みたい情報を一か所に |
+| `02-follow` | Follow and organize | フィードを整理 |
+| `03-reader` | Read in peace | じっくり読めるリーダー |
+| `04-bookmarks` | Bookmark anything | なんでもブックマーク |
+| `05-podcasts` | Podcast episodes | ポッドキャストのエピソード |
+| `06-list` | Club reading list | 部活のフィードリスト |
+| `07-videos` | Video feeds | 動画フィード |
+| `08-tabs` | Open tabs | タブ一覧 |
+
+### iPad
+
+| ID | English | 日本語 |
+| --- | --- | --- |
+| `01-more-than-rss` | More than just RSS | 読みたい情報を一か所に |
+| `02-follow` | Follow and organize | フィードを整理 |
+| `03-reader` | Read in peace | じっくり読めるリーダー |
+| `04-bookmarks` | Bookmark anything | なんでもブックマーク |
+| `05-podcasts` | Podcast episodes | ポッドキャストのエピソード |
+| `06-list` | Club reading list | 部活のフィードリスト |
+| `07-videos` | Video feeds | 動画フィード |
+| `08-tabs` | Open tabs | タブ一覧 |
+
+### Mac
+
+| ID | English | 日本語 |
+| --- | --- | --- |
+| `01-more-than-rss` | More than just RSS | 読みたい情報を一か所に |
+| `02-media` | Browse media feeds | 動画や音声のフィード |
+| `03-reader` | Read in peace | じっくり読めるリーダー |
+| `04-bookmarks` | Bookmarks | ブックマーク |
+| `05-list` | Club reading list | 部活のフィードリスト |
+| `06-videos` | Video feeds | 動画フィード |
+| `07-status` | Service updates | サービスの稼働状況 |
+| `08-later` | Read Later folder | あとで読むフォルダ |

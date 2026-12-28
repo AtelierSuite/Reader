@@ -251,7 +251,7 @@ def main():
     root = Path(os.environ.get("SCREENSHOT_ROOT", base))
     ids = [row.split("\t")[1] for row in output([base / "compose.swift", "--list", "Mac"]).splitlines()]
     only = set(filter(None, os.getenv("ONLY", "").split(",")))
-    if not 3 <= len(ids) <= 10 or set(ids) != set(SCENES) or not only.issubset(SCENES):
+    if len(ids) != 8 or set(ids) != set(SCENES) or not only.issubset(SCENES):
         raise ValueError("Mac staging does not match compose.swift")
     with MacSession(APP, args.build) as session:
         for lang in args.languages or ["en", "ja"]:
@@ -272,12 +272,17 @@ def main():
 
 
 APP = "Reader"
-def view(feed, article=None, collapse=False):
+def view(feed, article=None, collapse=False, style=None):
     def stage(text, folder):
         language = Path(folder).name
         local = Path(os.environ["ATELIER_SEED_ROOT"]) / language / "ids.tsv"
         ids = dict(line.split("\t") for line in local.read_text().splitlines())
-        token = "allContent" if feed is None else "feed:" + ids[feed]
+        if feed is None or feed == "bookmarks":
+            token = feed or "allContent"
+        elif ":" in feed:
+            token = feed.split(":", 1)[0] + ":" + ids[feed]
+        else:
+            token = "feed:" + ids[feed]
         options = ["-ScreenshotRun", Path(folder).parent.name, "-ScreenshotLanguage", language,
                    "-Bookmarks.DefaultFoldersCreated", "YES", "-DebugShowLocation", token,
                    "-DebugWindowSize", "1220x752", "-AtelierWaitForStage", "YES"]
@@ -285,13 +290,25 @@ def view(feed, article=None, collapse=False):
             options += ["-DebugSelectContent", ids["article:" + article]]
         if collapse:
             options += ["-DebugCollapseSidebar", "YES"]
+        else:
+            options += ["-DebugShowSidebar", "YES"]
+        if style:
+            key = token.replace("list:", "list.").replace("bookmarkFolder:", "bookmarks.folder.")
+            options += ["-Display.Style." + key, style]
         return options, folder, "main"
     return stage
 
 
-SCENES = {"01-more-than-rss": view(None, "engineering-railgun"), "02-media": view("after-hours"),
-          "03-reader": view("kronos", "schale-open-house", True)}
-
+SCENES = {
+    "01-more-than-rss": view(None, "engineering-railgun"),
+    "02-media": view("after-hours"),
+    "03-reader": view("kronos", "schale-open-house", True),
+    "04-bookmarks": view("bookmarks", style="magazine"),
+    "05-list": view("list:Millennium", "pixel-art"),
+    "06-videos": view("list:Videos", collapse=True, style="video"),
+    "07-status": view("network-status", "momotalk-delays"),
+    "08-later": view("bookmarkFolder:book.closed", "ramen-review", style="feed")
+}
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@
   "articles": [
     {
       "slug": "ramen-review",
+      "body": "gourmet-ramen-review",
       "age": 100,
       "author": "Haruna",
       "title": {

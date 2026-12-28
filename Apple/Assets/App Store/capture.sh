@@ -34,7 +34,7 @@ for lang in $languages; do
     container=$(xcrun simctl get_app_container "$UDID" com.tsubuzaki.AtelierScreenshots.Reader data)
     [[ -n $container && $container == */Containers/Data/Application/* ]] || exit 1
     export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(date +%s)}
-    PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/Seed/seed.py" --language "$lang" --container "$container/Library/Caches/$SCREENSHOT_RUN"
+    PYTHONDONTWRITEBYTECODE=1 python3 "$HERE/Seed/seed.py" --media-grid --language "$lang" --container "$container/Library/Caches/$SCREENSHOT_RUN"
     DYLD_FRAMEWORK_PATH="$DEVELOPER/Library/Frameworks" DYLD_LIBRARY_PATH="$DEVELOPER/usr/lib" \
         xcrun swift -F "$DEVELOPER/Library/Frameworks" -I "$DEVELOPER/usr/lib" -L "$DEVELOPER/usr/lib" \
         -lXCTestSwiftSupport "$HERE/Capture/AppStoreScreenshots.swift"

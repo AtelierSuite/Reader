@@ -15,7 +15,10 @@
         "ja": "モモトークでメッセージの遅延"
       },
       "updates": [
-        {"after": 0, "status": {"en": "Investigating", "ja": "調査中"}, "text": {"en": "Some messages are taking several minutes to arrive. We are looking into it.", "ja": "一部のメッセージの到着に数分かかっています。原因を調査しています。"}}
+        {"after": 0, "status": {"en": "Investigating", "ja": "調査中"}, "text": {"en": "Some messages are taking several minutes to arrive. We are looking into it.", "ja": "一部のメッセージの到着に数分かかっています。原因を調査しています。"}},
+        {"after": 8, "status": {"en": "Identified", "ja": "原因を特定"}, "text": {"en": "Messages are waiting at the relay between the library and the club annex. No messages have been lost.", "ja": "図書館と部室棟の間の中継局で送信待ちが発生しています。メッセージの消失はありません。"}},
+        {"after": 19, "status": {"en": "Monitoring", "ja": "経過観察中"}, "text": {"en": "The second relay is carrying the afternoon traffic. The robotics club confirms its room change reached all members.", "ja": "午後の通信を第2中継局に切り替えました。ロボット部からは部屋変更の連絡が全員に届いたと報告がありました。"}},
+        {"after": 38, "status": {"en": "Resolved", "ja": "復旧済み"}, "text": {"en": "All queued messages have arrived. The next scheduled check will take place after evening practice.", "ja": "送信待ちのメッセージはすべて届きました。夕練のあとにもう一度、通信状況を点検します。"}}
       ]
     },
     {
