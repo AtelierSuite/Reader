@@ -16,18 +16,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, RefreshActions {
     private var schedulingSettings = SchedulingSettings.current
 
     func applicationDidBecomeActive(_ notification: Notification) {
+        #if !(DEBUG && ATELIER_SCREENSHOTS)
         TodayQuickAccessPreferences.shared.retryIfNeeded()
         registry.feedManager.retryPendingPagePreferences()
         CloudSyncEngine.shared.resumeIfNeeded()
+        #endif
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
+        #if DEBUG && ATELIER_SCREENSHOTS && os(macOS)
+        ScreenshotWindow.listen()
+        URLProtocol.registerClass(ScreenshotNetwork.self)
+        UserDefaults.standard.set(false, forKey: "App.FetchOnStartup")
+        UserDefaults.standard.set(false, forKey: "Intelligence.ContentInsights.Enabled")
+        UserDefaults.standard.set(false, forKey: "BackgroundRefresh.Enabled")
+        #endif
         // The same defaults iOS registers at launch.
         UserDefaults.standard.register(defaults: ["Intelligence.ContentInsights.Enabled": true])
         UnreadBadgeMode.migrateRemovedHomeTabModes(defaults: .standard)
         NSApp.mainMenu = MainMenuBuilder.build()
+        #if !(DEBUG && ATELIER_SCREENSHOTS)
         NewContentNotificationResponder.shared.activate()
         ArticleEntity.linkSpotlightItems()
+        #endif
+        #if !(DEBUG && ATELIER_SCREENSHOTS)
+        configureBrowser()
+        #endif
+    }
+
+    private func configureBrowser() {
         let feedManager = FeedManager()
         registry = BrowserWindowRegistry(feedManager: feedManager)
         refreshCoordinator = RefreshCoordinator(feedManager: feedManager)
@@ -38,9 +55,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, RefreshActions {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG && ATELIER_SCREENSHOTS
+        configureBrowser()
+        #endif
         if registry.controllers.isEmpty {
             registry.openWindow()
         }
+        #if DEBUG && ATELIER_SCREENSHOTS
+        DebugCaptureScene.perform(with: registry)
+        #else
         connectServices()
         registry.feedManager.reindexSpotlightIfSchemaChanged()
         PodcastTranscriptionQueue.shared.resumeQueuedWork()
@@ -58,6 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, RefreshActions {
         DebugLaunchActions.perform(with: registry)
         DebugCaptureScene.perform(with: registry)
         DebugSnapshotRenderer.scheduleIfRequested()
+        #endif
         #endif
     }
 

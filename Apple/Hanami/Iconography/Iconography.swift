@@ -12,6 +12,9 @@ public actor Iconography {
     /// Dedicated short-timeout URLSession for icon fetches.
     public nonisolated static let urlSession: URLSession = {
         let config = URLSessionConfiguration.default
+        #if DEBUG && ATELIER_SCREENSHOTS && (targetEnvironment(simulator) || os(macOS))
+        config.protocolClasses = [ScreenshotNetwork.self]
+        #endif
         config.timeoutIntervalForRequest = 3
         config.timeoutIntervalForResource = 3
         config.waitsForConnectivity = false

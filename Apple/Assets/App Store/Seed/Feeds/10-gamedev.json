@@ -1,8 +1,8 @@
 {
   "key": "gamedev",
-  "title": {"en": "Game Development Dept. Devlog", "ja": "ゲーム開発部 開発日誌"},
-  "url": "https://gamedev.millennium.kivotos/devlog/feed",
-  "site": "https://gamedev.millennium.kivotos",
+  "title": {"en": "Game Lab", "ja": "ゲーム開発日誌"},
+  "url": "https://gamedev.kivotos.example/feed",
+  "site": "https://gamedev.kivotos.example",
   "hue": 276,
   "icon": {"style": "glyph", "glyph": "gamepad", "foreground": "#FFFFFF", "accent": "#5B2A86"},
   "articles": [
@@ -22,6 +22,7 @@
     },
     {
       "slug": "pixel-art",
+      "body": "gamedev-pixel-art",
       "age": 230,
       "author": "Midori",
       "title": {

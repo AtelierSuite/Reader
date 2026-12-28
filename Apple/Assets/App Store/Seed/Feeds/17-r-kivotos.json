@@ -2,8 +2,8 @@
   "key": "r-kivotos",
   "kind": "reddit",
   "title": {"en": "r/Kivotos", "ja": "r/Kivotos"},
-  "url": "https://www.reddit.com/r/Kivotos/hot/",
-  "site": "https://www.reddit.com/r/Kivotos/hot/",
+  "url": "https://r-kivotos.kivotos.example/feed",
+  "site": "https://r-kivotos.kivotos.example",
   "hue": 16,
   "icon": {"style": "solid", "background": "#FF4500", "foreground": "#FFFFFF", "text": "r/", "font": "rounded"},
   "articles": [

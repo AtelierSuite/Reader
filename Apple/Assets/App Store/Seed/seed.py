@@ -1,18 +1,10 @@
 #!/usr/bin/env python3
-"""Fills a simulator's Sakura database with the sample library used for screenshots.
-
-    seed.py --language en --container <app group container> --ids-out ids.tsv
-
-Everything comes from Feeds/*.json, Bodies/<language>/*.md and library.json, so nothing
-is fetched: articles are dated relative to now, and images are mesh gradients written
-straight into the app's image cache under made-up URLs.
-"""
 
 import argparse
-import hashlib
+import os
 import json
 import sqlite3
-import time
+import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -21,24 +13,27 @@ from artwork import feed_icon, jpeg_bytes, mesh_gradient, rng_for
 
 SEED_DIR = Path(__file__).resolve().parent
 IMAGE_HOST = "https://images.kivotos.example"
-# Matches ContentResolver.parserVersion, so the reader shows the stored body instead of fetching.
-PARSER_VERSION = 20261003000000
-
-SAMPLE_TABLES = [
-    "bookmark_tag_items", "bookmark_tags", "bookmark_folder_items", "list_feeds", "list_rules", "lists",
-    "nlp_entities", "similar_articles", "summary_headlines", "comments", "image_cache", "articles", "feeds",
-]
+RESOLVER = SEED_DIR.parents[2] / "Hanami" / "Content Resolver" / "ContentResolver.swift"
+PARSER_VERSION = int(re.search(r"let parserVersion = ([0-9_]+)", RESOLVER.read_text())[1])
 
 
 class Seeder:
 
-    def __init__(self, language, container):
+    def __init__(self, language, container, media_grid=False):
         self.language = language
         self.container = container
+        container.mkdir(parents=True, exist_ok=False)
         self.database = sqlite3.connect(container / "Sakura.feeds")
+        schema = SEED_DIR / "schema.sql"
+        self.database.executescript(schema.read_text())
         self.library = json.loads((SEED_DIR / "library.json").read_text())
         self.feeds = [json.loads(path.read_text()) for path in sorted((SEED_DIR / "Feeds").glob("*.json"))]
-        self.now = time.time()
+        self.media_grid = media_grid
+        if media_grid:
+            show = next(feed for feed in self.feeds if feed["key"] == "after-hours")
+            show["articles"].extend(json.loads((SEED_DIR / "Episodes.json").read_text()))
+        self.now = int(os.getenv("SOURCE_DATE_EPOCH", "1779266460"))
+        self.collection_ids = {}
         self.feed_ids = {}
         self.article_ids = {}
 
@@ -56,15 +51,13 @@ class Seeder:
         )
         return url
 
-    def clear(self):
-        for table in SAMPLE_TABLES:
-            self.database.execute(f"DELETE FROM {table}")
-        icon_dir = self.container / "FaviconCache"
-        for path in icon_dir.glob("custom-feed-*"):
-            path.unlink()
-
     def seed(self):
-        self.clear()
+        for order, (icon, name) in enumerate(self.library["bookmarkFolders"].items()):
+            folder = self.database.execute(
+                "INSERT INTO bookmark_folders (icon, name, sort_order) VALUES (?, ?, ?)",
+                (icon, self.text(name), order),
+            )
+            self.collection_ids[f"bookmarkFolder:{icon}"] = folder.lastrowid
         for feed in self.feeds:
             self.insert_feed(feed)
         self.insert_lists()
@@ -74,15 +67,17 @@ class Seeder:
             [(self.article_ids[slug],) for slug in self.library["read"]],
         )
         self.database.commit()
+        self.database.close()
 
     def insert_feed(self, feed):
         kind = feed.get("kind", "news")
+        site = f"https://{feed['key']}.kivotos.example"
         cursor = self.database.execute(
             """INSERT INTO feeds (title, url, site_url, last_fetched, is_podcast, is_fediverse,
                    custom_icon_url, is_title_customized, sync_id, user_modified_at)
                VALUES (?, ?, ?, ?, ?, ?, 'photo', 1, ?, ?)""",
-            (self.text(feed["title"]), feed["url"], feed["site"], self.now,
-             int(kind == "podcast"), int(kind == "fediverse"), str(uuid.uuid4()).upper(), self.now),
+            (self.text(feed["title"]), site + "/feed", site, self.now,
+             int(kind == "podcast"), int(kind == "fediverse"), str(uuid.uuid5(uuid.NAMESPACE_URL, site)).upper(), self.now),
         )
         feed_id = cursor.lastrowid
         self.feed_ids[feed["key"]] = feed_id
@@ -105,8 +100,8 @@ class Seeder:
                    published_date, audio_url, duration, has_full_text, parser_version,
                    sentiment_processed, entities_processed, similar_computed)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 1)""",
-            (feed_id, self.text(article["title"]), self.article_url(feed, kind, article),
-             article.get("author"), summary, content, image_url, published, audio_url,
+            (feed_id, self.text(article["title"]), self.article_url(feed, article),
+             self.text(feed["title"]), summary, content, image_url, published, audio_url,
              article.get("duration"), int(content is not None),
              PARSER_VERSION if content is not None else 0),
         )
@@ -117,21 +112,16 @@ class Seeder:
             [(article_id, self.entity_name(name), kind_name) for name, kind_name in article.get("entities", [])],
         )
 
-    def article_url(self, feed, kind, article):
-        slug = article["slug"]
-        if kind == "video":
-            # YouTube-shaped, so the app treats it as a video. Made-up IDs never play, so the
-            # one opened in the iPad player names a real, openly licensed video instead.
-            video_id = article.get("youtube", {}).get("id") or hashlib.sha256(slug.encode()).hexdigest()[:11]
-            return "https://www.youtube.com/watch?v=" + video_id
-        if kind == "reddit":
-            return f"https://www.reddit.com/r/Kivotos/comments/{hashlib.sha256(slug.encode()).hexdigest()[:6]}/{slug}/"
-        return f"{feed['site'].rstrip('/')}/{slug}"
+    def article_url(self, feed, article):
+        return f"https://{feed['key']}.kivotos.example/{article['slug']}"
 
     def article_image(self, feed, kind, article):
         if kind == "status" or not article.get("image", True):
             return None
         if kind == "podcast":
+            if self.media_grid and feed["key"] == "after-hours":
+                number = int(article["slug"].split("-")[-1])
+                return self.cache_image(article["slug"], 900, 900, (number * 137) % 360)
             return self.cache_image(feed["key"] + "-cover", 1000, 1000, feed["hue"])
         if kind == "video":
             return self.cache_image(article["slug"], 1280, 720, feed["hue"])
@@ -167,16 +157,13 @@ class Seeder:
             cursor = self.database.execute(
                 "INSERT INTO lists (name, sort_order) VALUES (?, ?)", (self.text(sample_list["name"]), order)
             )
+            self.collection_ids["list:" + sample_list["name"]["en"]] = cursor.lastrowid
             self.database.executemany(
                 "INSERT INTO list_feeds (list_id, feed_id) VALUES (?, ?)",
                 [(cursor.lastrowid, self.feed_ids[key]) for key in sample_list["feeds"]],
             )
 
     def file_bookmarks(self):
-        """The app creates its default folders on first launch; they are renamed into this language."""
-        for icon, name in self.library["bookmarkFolders"].items():
-            self.database.execute("UPDATE bookmark_folders SET name = ? WHERE icon = ?", (self.text(name), icon))
-        # "unsorted" bookmarks sit in no folder, which is the group the Bookmarks page opens on.
         for icon, slugs in self.library["bookmarks"].items():
             folder = self.database.execute("SELECT id FROM bookmark_folders WHERE icon = ?", (icon,)).fetchone()
             for slug in slugs:
@@ -203,18 +190,20 @@ class Seeder:
     def write_ids(self, path):
         lines = [f"{key}\t{feed_id}" for key, feed_id in self.feed_ids.items()]
         lines += [f"article:{slug}\t{article_id}" for slug, article_id in self.article_ids.items()]
-        path.write_text("\n".join(lines) + "\n")
+        lines += [f"{key}\t{identifier}" for key, identifier in self.collection_ids.items()]
+        with path.open("x") as output:
+            output.write("\n".join(lines) + "\n")
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--language", default="en")
+    parser.add_argument("--language", choices=["en", "ja"], required=True)
     parser.add_argument("--container", type=Path, required=True)
-    parser.add_argument("--ids-out", type=Path, required=True)
+    parser.add_argument("--media-grid", action="store_true")
     arguments = parser.parse_args()
-    seeder = Seeder(arguments.language, arguments.container)
+    seeder = Seeder(arguments.language, arguments.container, arguments.media_grid)
     seeder.seed()
-    seeder.write_ids(arguments.ids_out)
+    seeder.write_ids(arguments.container / "ids.tsv")
     print(f"seeded {len(seeder.feed_ids)} feeds and {len(seeder.article_ids)} articles ({arguments.language})")
 
 

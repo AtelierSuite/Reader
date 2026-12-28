@@ -1,8 +1,8 @@
 {
   "key": "schale-notices",
   "title": {"en": "Schale Notices", "ja": "シャーレ公報"},
-  "url": "https://schale.kivotos/notices/feed",
-  "site": "https://schale.kivotos",
+  "url": "https://schale-notices.kivotos.example/feed",
+  "site": "https://schale-notices.kivotos.example",
   "hue": 202,
   "icon": {"style": "solid", "background": "#E8F4FF", "foreground": "#1E7BD8", "text": "S", "font": "rounded"},
   "articles": [

@@ -49,6 +49,9 @@ struct ContentGridPage: View {
             }
             allArticles = loaded
             articles = presentation.present(loaded)
+            #if DEBUG && ATELIER_SCREENSHOTS
+            if !articles.isEmpty { ScreenshotWindow.staged() }
+            #endif
             queryLimit = ContentQuery.limit(for: location)
             if revealsNextBatchAfterLoad, presentation.canLoadMore(loaded) {
                 presentation.loadMore(of: loaded)

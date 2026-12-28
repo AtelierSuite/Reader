@@ -1,8 +1,8 @@
 {
   "key": "red-winter",
-  "title": {"en": "Red Winter Federal Press", "ja": "レッドウィンター連邦通信"},
-  "url": "https://press.redwinter.kivotos/feed",
-  "site": "https://press.redwinter.kivotos",
+  "title": {"en": "Winter Press", "ja": "赤冬通信"},
+  "url": "https://red-winter.kivotos.example/feed",
+  "site": "https://red-winter.kivotos.example",
   "hue": 4,
   "icon": {"style": "glyph", "glyph": "snowflake", "background": "#8E1B1B", "foreground": "#FFFFFF", "accent": "#FFD24A"},
   "articles": [

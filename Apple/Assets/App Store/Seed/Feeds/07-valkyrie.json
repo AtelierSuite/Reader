@@ -1,8 +1,8 @@
 {
   "key": "valkyrie",
-  "title": {"en": "Valkyrie Police Bulletin", "ja": "ヴァルキューレ警察だより"},
-  "url": "https://valkyrie.kivotos/bulletin/rss",
-  "site": "https://valkyrie.kivotos",
+  "title": {"en": "Valkyrie Post", "ja": "警察だより"},
+  "url": "https://valkyrie.kivotos.example/feed",
+  "site": "https://valkyrie.kivotos.example",
   "hue": 228,
   "icon": {"style": "stripes", "bands": ["#1E3A8A", "#FFFFFF", "#1E3A8A"], "foreground": "#F2C230", "text": "V"},
   "articles": [

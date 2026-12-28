@@ -1,8 +1,8 @@
 {
   "key": "gehenna-bulletin",
-  "title": {"en": "Gehenna Prefect Bulletin", "ja": "ゲヘナ風紀委員会だより"},
-  "url": "https://prefects.gehenna.kivotos/feed",
-  "site": "https://prefects.gehenna.kivotos",
+  "title": {"en": "Prefect Post", "ja": "風紀委員会だより"},
+  "url": "https://gehenna-bulletin.kivotos.example/feed",
+  "site": "https://gehenna-bulletin.kivotos.example",
   "hue": 352,
   "icon": {"style": "solid", "background": "#B3122E", "foreground": "#FFFFFF", "text": "風", "font": "kanji", "fill": 0.58},
   "articles": [

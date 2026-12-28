@@ -1,8 +1,8 @@
 {
   "key": "kronos",
   "title": {"en": "Kronos News", "ja": "クロノス報道部"},
-  "url": "https://news.kronos.kivotos/feed",
-  "site": "https://news.kronos.kivotos",
+  "url": "https://kronos.kivotos.example/feed",
+  "site": "https://kronos.kivotos.example",
   "hue": 212,
   "icon": {"style": "solid", "background": "#F5F1E8", "foreground": "#1C2B4A", "text": "K", "font": "serif", "fill": 0.66},
   "articles": [
@@ -12,12 +12,12 @@
       "author": "Kronos School of Journalism",
       "body": "kronos-schale-open-house",
       "title": {
-        "en": "Schale opens its doors to every school in Kivotos for its first open house",
-        "ja": "シャーレ、初のオープンハウスでキヴォトス全校に門戸を開く"
+        "en": "An open house for every club",
+        "ja": "シャーレの部室で見学会"
       },
       "summary": {
-        "en": "Students from Millennium, Trinity, Gehenna and Abydos lined up outside the Federal Investigation Club's office as Sensei gave tours, handed out snacks, and took questions.",
-        "ja": "ミレニアム、トリニティ、ゲヘナ、アビドスの生徒たちが連邦捜査部の前に列を作り、先生自らが案内役となって質問にも答えた。"
+        "en": "A star chart, a city map and an invitation to ride through six districts.",
+        "ja": "星図と街の地図から、六地区を自転車で巡る計画が生まれた。"
       },
       "entities": [["Schale", "organization"], ["Kivotos", "place"], ["Sensei", "person"]]
     },
