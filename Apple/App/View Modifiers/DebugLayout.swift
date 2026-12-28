@@ -4,7 +4,7 @@ import Hanami
 struct DebugLayout: ViewModifier {
 
     func body(content: Content) -> some View {
-        #if DEBUG
+        #if DEBUG && !ATELIER_SCREENSHOTS
         content
             .overlay(
                 Rectangle()
